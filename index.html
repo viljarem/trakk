@@ -25,6 +25,7 @@
   --red:light-dark(#ff3b30,#ff453a);
   --pink:light-dark(#ff2d55,#ff375f);
   --teal:light-dark(#30b0c7,#40c8e0);
+  --indigo:light-dark(#5856d6,#7d7aff);
   --power:light-dark(#2fb600,#a6ff00);
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,system-ui,sans-serif;
 }
@@ -78,6 +79,9 @@ main{max-width:1180px;margin:0 auto;padding:20px;display:grid;gap:20px}
 .t-cad .v,.t-cad .h{color:var(--teal)}
 .t-hr .v,.t-hr .h{color:var(--pink)}
 .t-time .h{color:var(--ink2)}
+.t-vp .v,.t-vp .h{color:var(--indigo)}
+.tiles.vp .t-left{grid-column:auto;flex-direction:column;align-items:flex-start;gap:4px}
+.tiles.vp .t-left .grow{display:none}.tiles.vp #vNext{text-align:start;font-size:14px}
 .t-left{grid-column:1/-1;flex-direction:row;align-items:center;gap:16px}
 .t-left .v{font-size:clamp(34px,4.2vw,44px);margin:0}
 .t-left .grow{flex:1}
@@ -209,6 +213,7 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 <button class="pill" id="cPm" aria-label="Koble til wattmåler"><svg viewBox="0 0 24 24" fill="currentColor" style="color:var(--yellow)"><path d="M13.5 2 4 14h7l-1.5 8L19 10h-7z"/></svg>Wattmåler<span class="st" id="dPm"></span></button>
 <button class="pill" id="cCk" aria-label="Koble til Zwift Click"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="5"/><path d="M12 6.5v3M10.5 8h3M10.5 16h3"/></svg>Click <small id="ckBat"></small><span class="st" id="dCk"></span></button>
 <button class="pill" id="cDi" aria-label="Koble til Shimano Di2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21V9a4 4 0 0 1 8 0v4"/><path d="M16 13l3 3M8 6V3"/></svg>Di2<span class="st" id="dDi"></span></button>
+<button class="pill" id="cVp" aria-label="Koble til Tymewear VitalPro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--indigo)"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg>Pust <small id="vpBat"></small><span class="st" id="dVp"></span></button>
 </div></nav>
 
 <main>
@@ -226,6 +231,7 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 <div class="tile t-cad"><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg><span class="lbl" style="color:inherit">Kadens</span></div><div class="v"><span id="vC">–</span><small>rpm</small></div><div class="s">omdreininger per minutt</div></div>
 <div class="tile t-hr"><div class="h"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg><span class="lbl" style="color:inherit">Puls</span></div><div class="v"><span id="vH">–</span><small>bpm</small></div><div class="s">slag per minutt</div></div>
 <div class="tile t-time"><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span class="lbl" style="color:inherit">Tid</span></div><div class="v" id="vTime">0:00</div><div class="s" id="vStats">snitt – W · 0 kJ</div></div>
+<div class="tile t-vp" id="tVp" hidden><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3"/></svg><span class="lbl" style="color:inherit">Pust</span></div><div class="v"><span id="vBr">–</span><small>/min</small></div><div class="s" id="vVe">VE – L/min</div></div>
 <div class="tile t-left"><div><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="lbl" style="color:inherit" id="lblLeft">Intervall igjen</span></div><div class="v" id="vLeft">–</div></div><div class="grow"></div><div id="vNext">Ingen økt lastet</div></div>
 </div>
 </section>
@@ -372,7 +378,7 @@ for(const [id,k,def] of [['sRing','ring',50],['sCog','cog',17],['sKg','kg',75],[
 $('sDiUp').addEventListener('change',e=>{S.diUp=e.target.value;saveS()});
 
 /* ---------- live data ---------- */
-const L={tW:null,tC:null,spd:null,hr:null,pmW:null,pmC:null,tHr:null};
+const L={tW:null,tC:null,spd:null,hr:null,pmW:null,pmC:null,tHr:null,br:null,tv:null,ve:null};
 const curW=()=>S.src==='pm'&&L.pmW!=null?L.pmW:L.tW;
 const curC=()=>S.src==='pm'&&L.pmC!=null?L.pmC:L.tC;
 
@@ -719,6 +725,34 @@ $('cDi').addEventListener('click',async()=>{
   }catch(e){setDot('dDi','');log('Di2: '+e.message);if(/service/i.test(e.message))toast('Fant ikke D-FLY. Sjekk E-TUBE-oppsettet.')}
 });
 
+/* ---------- Tymewear VitalPro (pust) ----------
+   Protokoll fra det åpne prosjektet Tyme4All (MIT), kontrollert mot Tymewear-filer:
+   tjeneste 40b50000-…, pustepakker type 0x01 (17 byte) på 40b50004.
+   VE er et anslag (rå volum × 0,01), best egnet til å følge utvikling. */
+const VP=n=>'40b5000'+n+'-30b5-11e5-a151-feff819cdc90';
+const vp={prevTs:-1,br:[],tv:[],last:0};
+function onVp(v){
+  const b=new DataView(v.buffer,v.byteOffset,v.byteLength);if(b.byteLength<17||b.getUint8(0)!==0x01)return;
+  const ts=b.getUint32(1,true),a=b.getUint16(5,true),bb=b.getUint16(7,true),c=b.getUint16(9,true);if(!a&&!bb)return;
+  let br=0;if(vp.prevTs>=0&&ts>vp.prevTs){br=60/((ts-vp.prevTs)*0.04);if(br<4)br=a+bb?6000/(a+bb):0}else br=a+bb?6000/(a+bb):0;
+  vp.prevTs=ts;const tv=c*0.01;if(!br||br>120||br*tv>250)return;
+  vp.br.push(br);vp.tv.push(tv);if(vp.br.length>8){vp.br.shift();vp.tv.shift()}
+  const avg=x=>x.reduce((p,q)=>p+q,0)/x.length;L.br=avg(vp.br);L.tv=avg(vp.tv);L.ve=L.br*L.tv;vp.last=Date.now();paintLive();
+}
+$('cVp').addEventListener('click',async()=>{
+  try{
+    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[VP(0)]},{namePrefix:'VitalPro'},{namePrefix:'TYME'},{namePrefix:'Tyme'},{namePrefix:'tyme'}],optionalServices:[VP(0),0x180f]});
+    setDot('dVp','wait');log('Pustesensor valgt: '+(dev.name||'ukjent'));
+    await withReconnect(dev,async srv=>{
+      const svc=await srv.getPrimaryService(VP(0));vp.prevTs=-1;vp.br=[];vp.tv=[];let n=0;
+      for(const id of [1,4,7]){try{const c=await svc.getCharacteristic(VP(id));if(c.properties.notify||c.properties.indicate){c.addEventListener('characteristicvaluechanged',e=>onVp(e.target.value));await c.startNotifications();n++}}catch(e){log('Pust '+id+': '+e.message)}}
+      if(!n)throw new Error('Fant ingen pustedata-kanal');
+      try{const bat=await (await (await srv.getPrimaryService(0x180f)).getCharacteristic(0x2a19)).readValue();$('vpBat').textContent=bat.getUint8(0)+' %'}catch{}
+    },'dVp','Pustesensor');
+    $('tVp').hidden=false;document.querySelector('.tiles').classList.add('vp');toast('Pustesensor tilkoblet');
+  }catch(e){setDot('dVp','');log('Pust: '+e.message)}
+});
+
 /* ---------- økter ---------- */
 const ZONE_MID=[0,.5,.66,.83,.98,1.13,1.35,1.6];
 function zoneColor(f){return f<.55?'#8e8e93':f<.75?'#0a84ff':f<.9?'#30d158':f<1.05?'#ffd60a':f<1.2?'#ff9f0a':'#ff453a'}
@@ -876,6 +910,7 @@ setInterval(()=>{
     if(R.route&&R.pos>=R.route.total){const nm=R.route.name;R.pos=R.route.total;endRoute();sheet({title:'Bra jobba!',text:nm+' er fullført. '+(S.auto&&S.key?'Turen lagres og lastes opp til intervals.icu.':'Turen lagres nå.'),ok:'Lagre nå',no:'Sykle videre',auto:30,onOk:finishRide})}
     const sp=R.route?R.v*3.6:(L.spd||0);R.dist+=sp/3.6;R.kj+=(w||0)/1000;
     const smp={t:Date.now(),e:R.el,w:w??0,c:curC()??0,h:L.hr??L.tHr??0,s:sp,d:R.dist,tg:targetW()};
+    if(Date.now()-vp.last<15000&&L.br){smp.br=+L.br.toFixed(1);smp.ve=+L.ve.toFixed(1)}
     if(R.route){const i=routeIdx(R.pos);smp.la=R.route.lat[i];smp.lo=R.route.lon[i];smp.al=R.route.ele[i]}
     R.samples.push(smp);
     applyTrainer();
@@ -891,6 +926,8 @@ function paintLive(){
   $('vC').textContent=curC()??'–';
   $('vH').textContent=L.hr??L.tHr??'–';
   $('vTime').textContent=fmt(R.el);
+  const fresh=Date.now()-vp.last<15000;$('vBr').textContent=fresh&&L.br?Math.round(L.br):'–';
+  $('vVe').textContent=fresh&&L.ve?'VE '+L.ve.toFixed(0)+' L/min · '+L.tv.toFixed(2)+' L/pust':'VE – L/min';
   const avg=R.samples.length?Math.round(R.samples.reduce((x,s)=>x+s.w,0)/R.samples.length):'–';
   $('vStats').textContent=`snitt ${avg} W · ${Math.round(R.kj)} kJ · ${(R.dist/1000).toFixed(1)} km`;
 }
