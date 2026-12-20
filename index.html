@@ -169,9 +169,37 @@ canvas{display:block;width:100%;height:100%}
 .bump{animation:bump .25s}
 @keyframes bump{40%{transform:scale(1.12)}}
 .pill small{font-size:11px;color:var(--ink2);font-weight:500}
+/* ruter */
+#map,#rideMap{isolation:isolate;position:relative;z-index:0}
+#map{height:min(55vh,460px);border-radius:22px;overflow:hidden;background:var(--card2)}
+.routeEd{display:grid;gap:12px}
+.edbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.edbar input[type=text],.edbar #rName{font:17px var(--font);height:40px;padding:0 14px;border-radius:12px;border:0;background:var(--card);color:var(--ink);flex:1;min-width:180px}
+#rHint{font-size:14px;color:var(--ink2);margin-right:auto}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:15px}
+.profcard{background:var(--card);border-radius:22px;padding:16px}
+.profcard canvas{height:150px}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin:0 4px 10px}
+.stats div{font-size:13px;color:var(--ink2)}
+.stats b{display:block;font:600 24px var(--font);letter-spacing:-.02em;color:var(--ink)}
+.rideRoute{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px}
+@media(max-width:820px){.rideRoute{grid-template-columns:minmax(0,1fr)}}
+#rideMap{height:250px;border-radius:28px;overflow:hidden;background:var(--card2)}
+.rp{background:var(--card);border-radius:28px;padding:18px}
+.rp .hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 4px 10px;flex-wrap:wrap}
+.rp h2{font:700 20px var(--font);letter-spacing:-.02em;margin:0}
+#rideInfo{font-size:14px;color:var(--ink2)}
+#rideProf{height:180px}
+.leaflet-container{font-family:var(--font)}
+@media(prefers-color-scheme:dark){.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}}
+#gearBox{display:flex;flex-direction:column;align-items:center;line-height:1;padding:0 8px;flex:none}
+#gearBox .lbl{font-size:11px}
+#gearN{font:700 26px var(--font);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--blue)}
 kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:2px 6px;color:var(--ink2)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body>
 <nav class="top"><div class="in">
@@ -180,6 +208,7 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 <button class="pill" id="cHr" aria-label="Koble til pulsbelte"><svg viewBox="0 0 24 24" fill="currentColor" style="color:var(--pink)"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg>Puls<span class="st" id="dHr"></span></button>
 <button class="pill" id="cPm" aria-label="Koble til wattmåler"><svg viewBox="0 0 24 24" fill="currentColor" style="color:var(--yellow)"><path d="M13.5 2 4 14h7l-1.5 8L19 10h-7z"/></svg>Wattmåler<span class="st" id="dPm"></span></button>
 <button class="pill" id="cCk" aria-label="Koble til Zwift Click"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="5"/><path d="M12 6.5v3M10.5 8h3M10.5 16h3"/></svg>Click <small id="ckBat"></small><span class="st" id="dCk"></span></button>
+<button class="pill" id="cDi" aria-label="Koble til Shimano Di2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21V9a4 4 0 0 1 8 0v4"/><path d="M16 13l3 3M8 6V3"/></svg>Di2<span class="st" id="dDi"></span></button>
 </div></nav>
 
 <main>
@@ -197,8 +226,13 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 <div class="tile t-cad"><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg><span class="lbl" style="color:inherit">Kadens</span></div><div class="v"><span id="vC">–</span><small>rpm</small></div><div class="s">omdreininger per minutt</div></div>
 <div class="tile t-hr"><div class="h"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg><span class="lbl" style="color:inherit">Puls</span></div><div class="v"><span id="vH">–</span><small>bpm</small></div><div class="s">slag per minutt</div></div>
 <div class="tile t-time"><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span class="lbl" style="color:inherit">Tid</span></div><div class="v" id="vTime">0:00</div><div class="s" id="vStats">snitt – W · 0 kJ</div></div>
-<div class="tile t-left"><div><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="lbl" style="color:inherit">Intervall igjen</span></div><div class="v" id="vLeft">–</div></div><div class="grow"></div><div id="vNext">Ingen økt lastet</div></div>
+<div class="tile t-left"><div><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="lbl" style="color:inherit" id="lblLeft">Intervall igjen</span></div><div class="v" id="vLeft">–</div></div><div class="grow"></div><div id="vNext">Ingen økt lastet</div></div>
 </div>
+</section>
+
+<section class="rideRoute" id="rideRoute" hidden>
+<div id="rideMap"></div>
+<div class="rp"><div class="hd"><h2>Profil</h2><span id="rideInfo"></span></div><canvas id="rideProf"></canvas></div>
 </section>
 
 <section class="chart">
@@ -209,6 +243,7 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 <div class="segbar"><div class="segc tabs" role="tablist">
 <button data-t="okter" class="act">Økter</button>
 <button data-t="ferdig">Siste økt</button>
+<button data-t="ruter">Ruter</button>
 <button data-t="innst">Innstillinger</button>
 </div></div>
 
@@ -216,6 +251,21 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 <div class="sect"><h2>Økter</h2>
 <div style="display:flex;gap:4px;flex-wrap:wrap"><button class="lnk" id="bFetch">Hent fra intervals.icu</button><button class="lnk" id="bZwo">Importer .zwo</button><input type="file" id="fZwo" accept=".zwo,.xml" multiple hidden></div></div>
 <div class="list" id="wlist"></div>
+</section>
+
+<section class="panel" id="p-ruter">
+<div class="sect"><h2>Ruter</h2>
+<div style="display:flex;gap:4px;flex-wrap:wrap"><button class="lnk" id="bLoc">Min posisjon</button><button class="lnk" id="bGpx">Importer GPX</button><input type="file" id="fGpx" accept=".gpx" hidden></div></div>
+<div class="routeEd">
+<div id="map"></div>
+<div class="edbar"><span id="rHint">Klikk i kartet for å legge til punkter.</span>
+<label class="chk"><input type="checkbox" id="rFollow" class="sw" checked> Følg veier</label>
+<button class="btn sec" id="rUndo">Angre</button><button class="btn sec" id="rClear">Tøm</button></div>
+<div class="profcard"><div class="stats" id="rStats"></div><canvas id="rProf"></canvas></div>
+<div class="edbar"><input id="rName" type="text" placeholder="Navn på ruten" autocomplete="off"><button class="btn sec" id="rSave" disabled>Lagre</button><button class="btn" id="rRide" disabled>Sykle ruten</button></div>
+</div>
+<div class="sect" style="margin-top:22px"><h2 style="font-size:22px">Lagrede ruter</h2></div>
+<div class="list" id="rlist"></div>
 </section>
 
 <section class="panel" id="p-ferdig">
@@ -243,6 +293,21 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 <div class="cell"><button id="bFtp">Hent FTP fra intervals.icu</button></div>
 </div>
 <div class="gf">Nøkkelen finner du under Settings → Developer på intervals.icu. Alt lagres bare i denne nettleseren.</div>
+<div class="gh">Virtuelle gir og terreng</div>
+<div class="group">
+<div class="cell"><label for="sVg">Virtuelle gir</label><input id="sVg" type="checkbox" class="sw"></div>
+<div class="cell"><label for="sRing">Klinge foran (tenner)</label><input id="sRing" type="number" min="28" max="60" inputmode="numeric"></div>
+<div class="cell"><label for="sCog">Tannhjul bak / Cog (tenner)</label><input id="sCog" type="number" min="10" max="34" inputmode="numeric"></div>
+<div class="cell"><label for="sKg">Din vekt (kg)</label><input id="sKg" type="number" min="30" max="200" inputmode="numeric"></div>
+<div class="cell"><label for="sBike">Sykkelvekt (kg)</label><input id="sBike" type="number" min="4" max="30" inputmode="numeric"></div>
+<div class="cell"><label for="sFeel">Tyngde (%)</label><input id="sFeel" type="number" min="50" max="150" inputmode="numeric"></div>
+</div>
+<div class="gf">Kjedet står fast på Cog-en, og Click eller Di2 bytter mellom 24 virtuelle gir. Føles alt for tungt eller lett, juster «Tyngde».</div>
+<div class="gh">Shimano Di2</div>
+<div class="group">
+<div class="cell"><label for="sDiUp">Gir opp (tyngre) på</label><select id="sDiUp"><option value="1">D-FLY kanal 1</option><option value="2">D-FLY kanal 2</option></select></div>
+</div>
+<div class="gf">Tildel toppknappene til D-FLY kanal 1 og 2 i appen E-TUBE Project først. Den andre kanalen blir gir ned.</div>
 <div class="gh">Zwift Click</div>
 <div class="group">
 <div class="cell"><label for="sCkW">Steg i ERG (W)</label><input id="sCkW" type="number" min="1" max="50" inputmode="numeric"></div>
@@ -262,6 +327,7 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 <div class="segc" id="modeSeg"><button data-m="erg" class="act">ERG</button><button data-m="slope">Stigning</button></div>
 <button class="txt" id="bSkip" hidden>Neste ›</button>
 <button class="txt" id="bEnd" hidden style="color:var(--red)">Avbryt</button>
+<div id="gearBox" hidden><span class="lbl">Gir</span><b id="gearN">12</b></div>
 <div class="stepper">
 <button id="dn" aria-label="Ned"><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 8h10"/></svg></button>
 <output id="adjVal">150 W</output>
@@ -289,9 +355,9 @@ let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('s
 
 /* ---------- innstillinger ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('trakk.'+k);return v===null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('trakk.'+k,JSON.stringify(v))}catch{}}};
-const S=Object.assign({ftp:250,key:'',ath:'0',src:'trainer',step:10,auto:true,ckW:10,ckP:5},store.get('settings',{}));
+const S=Object.assign({ftp:250,key:'',ath:'0',src:'trainer',step:10,auto:true,ckW:10,ckP:5,vgear:true,ring:50,cog:17,kg:75,bike:8,feel:100,diUp:'1'},store.get('settings',{}));
 const saveS=()=>store.set('settings',S);
-$('sFtp').value=S.ftp;$('sKey').value=S.key;$('sAth').value=S.ath;$('sSrc').value=S.src;$('sStep').value=S.step;$('sAuto').checked=S.auto;$('sCkW').value=S.ckW;$('sCkP').value=S.ckP;
+$('sFtp').value=S.ftp;$('sKey').value=S.key;$('sAth').value=S.ath;$('sSrc').value=S.src;$('sStep').value=S.step;$('sAuto').checked=S.auto;$('sCkW').value=S.ckW;$('sCkP').value=S.ckP;$('sVg').checked=S.vgear;$('sRing').value=S.ring;$('sCog').value=S.cog;$('sKg').value=S.kg;$('sBike').value=S.bike;$('sFeel').value=S.feel;$('sDiUp').value=S.diUp;
 $('sFtp').addEventListener('change',e=>{S.ftp=+e.target.value||250;saveS();renderList();draw()});
 $('sKey').addEventListener('change',e=>{S.key=e.target.value.trim();saveS()});
 $('sAth').addEventListener('change',e=>{S.ath=e.target.value.trim()||'0';saveS()});
@@ -300,6 +366,10 @@ $('sStep').addEventListener('change',e=>{S.step=Math.max(1,+e.target.value||10);
 $('sAuto').addEventListener('change',e=>{S.auto=e.target.checked;saveS()});
 $('sCkW').addEventListener('change',e=>{S.ckW=Math.max(1,+e.target.value||10);saveS()});
 $('sCkP').addEventListener('change',e=>{S.ckP=Math.max(1,+e.target.value||5);saveS()});
+$('sVg').addEventListener('change',e=>{S.vgear=e.target.checked;saveS();lastSent=null;applyTrainer(true)});
+for(const [id,k,def] of [['sRing','ring',50],['sCog','cog',17],['sKg','kg',75],['sBike','bike',8],['sFeel','feel',100]])
+  $(id).addEventListener('change',e=>{S[k]=+e.target.value||def;saveS();simUpdate(true)});
+$('sDiUp').addEventListener('change',e=>{S.diUp=e.target.value;saveS()});
 
 /* ---------- live data ---------- */
 const L={tW:null,tC:null,spd:null,hr:null,pmW:null,pmC:null,tHr:null};
@@ -330,9 +400,9 @@ function sendPower(w){
   if(!cp)return;const b=new DataView(new ArrayBuffer(3));b.setUint8(0,0x05);b.setInt16(1,Math.round(w),true);
   cpWrite(b.buffer,'ERG '+Math.round(w)+' W');
 }
-function sendGrade(g){
-  if(!cp)return;const b=new DataView(new ArrayBuffer(7));b.setUint8(0,0x11);b.setInt16(1,0,true);b.setInt16(3,Math.round(g*100),true);b.setUint8(5,40);b.setUint8(6,51);
-  cpWrite(b.buffer,'Stigning '+g.toFixed(1)+' %');
+function sendGrade(g,crr=40,cw=51,quiet){
+  if(!cp)return;const b=new DataView(new ArrayBuffer(7));b.setUint8(0,0x11);b.setInt16(1,0,true);b.setInt16(3,Math.round(g*100),true);b.setUint8(5,crr);b.setUint8(6,cw);
+  cpWrite(b.buffer,quiet?null:'Stigning '+g.toFixed(1)+' %');
 }
 
 function parseBike(v){
@@ -420,6 +490,7 @@ function ckPress(dir,down){
   if(down){ckStep(dir);ck.rep=setTimeout(()=>{ck.rep=setInterval(()=>ckStep(dir),220)},550)}
 }
 function ckStep(dir){
+  if(gearsActive())return shiftGear(dir);
   if(R.wo)R.scale=Math.max(50,Math.min(150,R.scale+dir*S.ckP));
   else if(R.mode==='slope')R.grade=Math.max(-10,Math.min(20,Math.round((R.grade+dir*.5)*10)/10));
   else R.ergW=Math.max(0,Math.min(1500,R.ergW+dir*S.ckW));
@@ -448,6 +519,204 @@ $('cCk').addEventListener('click',async()=>{
     },'dCk','Click');
     toast('Zwift Click tilkoblet');
   }catch(e){setDot('dCk','');log('Click: '+e.message);if(/not found|No Services/i.test(e.message))toast('Fant ikke Click-tjenesten. Oppdater Click i Zwift Companion.')}
+});
+
+/* ---------- virtuelle gir, simulering og ruter ---------- */
+const LM=window.L;
+const GEARS=Array.from({length:24},(_,i)=>+(0.75*Math.pow(5.5/0.75,i/23)).toFixed(2));
+const G=9.81,CRR=0.004,CDA=0.32,RHO=1.2;
+const simActive=()=>!R.wo&&(!!R.route||R.mode==='slope');
+const gearsActive=()=>S.vgear&&simActive();
+let simLast={g:null,t:0};
+function routeIdx(p){return Math.max(0,Math.min(R.route.gr.length-1,Math.floor(p/10)))}
+const routeGradeAt=p=>R.route.gr[routeIdx(p)];
+function baseGrade(){return R.route?routeGradeAt(R.pos):R.grade}
+function simGrade(){
+  const base=baseGrade();
+  if(!S.vgear)return {g:base,crr:40,cw:51};
+  const k=GEARS[R.gear-1]/(S.ring/S.cog),vv=(L.spd||0)/3.6*k,m=S.kg+S.bike,th=Math.atan(base/100);
+  const F=m*G*(Math.sin(th)+CRR*Math.cos(th))+0.5*RHO*CDA*vv*vv;
+  return {g:Math.max(-10,Math.min(20,k*F*(S.feel/100)/(m*G)*100)),crr:0,cw:0};
+}
+function simUpdate(force){
+  if(!simActive()||!cp)return;
+  let {g,crr,cw}=simGrade();g=Math.round(g*10)/10;const now=Date.now();
+  if(force||simLast.g===null||(Math.abs(g-simLast.g)>=0.1&&now-simLast.t>300)||now-simLast.t>3000){simLast={g,t:now};sendGrade(g,crr,cw,true)}
+}
+function shiftGear(dir){
+  const n=Math.max(1,Math.min(GEARS.length,R.gear+dir));if(n===R.gear)return;R.gear=n;
+  simUpdate(true);paintTarget();
+  for(const id of ['gearN','adjVal']){const a=$(id);a.classList.remove('bump');void a.offsetWidth;a.classList.add('bump')}
+}
+/* fysikk for fart langs ruten */
+setInterval(()=>{
+  if(simActive())simUpdate(false);
+  if(!R.route||!R.running)return;
+  const dt=.25,P=curW()||0,m=S.kg+S.bike,th=Math.atan(routeGradeAt(R.pos)/100);
+  const F=m*G*(Math.sin(th)+CRR*Math.cos(th))+0.5*RHO*CDA*R.v*R.v;
+  R.v=Math.max(0,R.v+(P/Math.max(R.v,2)-F)/(m*1.05)*dt);R.pos+=R.v*dt;
+},250);
+
+/* rutebygging: rå punkter [[lat,lon,ele],…] -> 10 m-steg, glattet høyde og stigning */
+const hav=(a,b)=>{const r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 12742000*Math.asin(Math.sqrt(x))};
+function buildRoute(raw,name){
+  const pts=raw.filter(p=>isFinite(p[0])&&isFinite(p[1]));if(pts.length<2)throw new Error('For få punkter i ruten');
+  const d=[0];for(let i=1;i<pts.length;i++)d.push(d[i-1]+hav(pts[i-1],pts[i]));
+  const total=d[d.length-1];if(total<50)throw new Error('Ruten er for kort');
+  const lat=[],lon=[],raw_e=[];let j=0;
+  for(let s=0;s<=total;s+=10){while(j<d.length-2&&d[j+1]<s)j++;const f=(s-d[j])/((d[j+1]-d[j])||1),a=pts[j],b=pts[j+1];
+    lat.push(a[0]+(b[0]-a[0])*f);lon.push(a[1]+(b[1]-a[1])*f);raw_e.push((a[2]??0)+((b[2]??a[2]??0)-(a[2]??0))*f)}
+  const n=raw_e.length,W=5,ele=raw_e.map((_,i)=>{let s=0,c=0;for(let k=Math.max(0,i-W);k<=Math.min(n-1,i+W);k++){s+=raw_e[k];c++}return s/c});
+  const gr=ele.map((_,i)=>{const a=Math.max(0,i-3),b=Math.min(n-1,i+3);return b>a?Math.max(-25,Math.min(25,(ele[b]-ele[a])/((b-a)*10)*100)):0});
+  let ascent=0;for(let i=1;i<n;i++)if(ele[i]>ele[i-1])ascent+=ele[i]-ele[i-1];
+  let maxGr=0;for(let i=0;i+10<n;i++)maxGr=Math.max(maxGr,(ele[i+10]-ele[i])/100*100);
+  return {name:name||'Rute',lat,lon,ele,gr,total:(n-1)*10,ascent,maxGr};
+}
+const routeToStore=(rt,id)=>({id:id||'r'+Date.now(),name:rt.name,pts:rt.lat.filter((_,i)=>i%3===0||i===rt.lat.length-1).map((_,k,arr)=>{const i=Math.min(k*3,rt.lat.length-1);return [+rt.lat[i].toFixed(5),+rt.lon[i].toFixed(5),+rt.ele[i].toFixed(1)]})});
+function gradeColor(g){return g<1?'#30d158':g<4?'#a6e22e':g<7?'#ffd60a':g<10?'#ff9f0a':'#ff453a'}
+
+function drawProfile(cv,rt,pos){
+  const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+  cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+  const ink=getComputedStyle(document.body).color;
+  if(!rt){c.fillStyle=ink;c.globalAlpha=.45;c.font='14px '+getComputedStyle(document.body).fontFamily;c.fillText('Ingen rute ennå',12,H/2);return}
+  let lo=Math.min(...rt.ele),hi=Math.max(...rt.ele);if(hi-lo<40){const m=(hi+lo)/2;lo=m-20;hi=m+20}
+  const top=18,bot=H-18,Y=e=>bot-(e-lo)/(hi-lo)*(bot-top),n=rt.ele.length;
+  for(let x=0;x<W;x++){const i=Math.min(n-1,Math.floor(x/W*n));c.fillStyle=gradeColor(rt.gr[i]);c.globalAlpha=.85;c.fillRect(x,Y(rt.ele[i]),1.2,bot-Y(rt.ele[i]))}
+  c.globalAlpha=1;c.strokeStyle=ink;c.lineWidth=1.5;c.beginPath();for(let x=0;x<W;x++){const i=Math.min(n-1,Math.floor(x/W*n));x?c.lineTo(x,Y(rt.ele[i])):c.moveTo(x,Y(rt.ele[i]))}c.stroke();
+  c.fillStyle=ink;c.globalAlpha=.6;c.font='12px '+getComputedStyle(document.body).fontFamily;
+  c.fillText(Math.round(hi)+' moh',6,12);c.fillText(Math.round(lo)+' moh',6,H-4);const km=(rt.total/1000).toFixed(1)+' km';c.fillText(km,W-c.measureText(km).width-6,H-4);c.globalAlpha=1;
+  if(pos!=null){const x=pos/rt.total*W,i=routeIdx(pos),y=Y(rt.ele[i]);c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.moveTo(x,top-6);c.lineTo(x,bot);c.stroke();
+    c.fillStyle='#fff';c.beginPath();c.arc(x,y,6,0,7);c.fill();c.strokeStyle='#0a84ff';c.lineWidth=3;c.stroke()}
+}
+function profileSvgRoute(rt){
+  const n=rt.ele.length,lo=Math.min(...rt.ele),hi=Math.max(...rt.ele,lo+40),st=Math.max(1,Math.floor(n/200));let p='';
+  for(let i=0;i<n;i+=st)p+=`${(i/(n-1)*1000).toFixed(1)},${(52-(rt.ele[i]-lo)/(hi-lo)*46).toFixed(1)} `;
+  return `<svg viewBox="0 0 1000 52" preserveAspectRatio="none"><polygon points="0,52 ${p}1000,52" fill="#30d158aa"/></svg>`;
+}
+
+/* kart */
+const TILE='https://tile.openstreetmap.org/{z}/{x}/{y}.png',ATTR='© OpenStreetMap';
+let edMap=null,edLine=null,edMarkers=[],wp=[],draft=null,rideMap=null,rideLine=null,rideDot=null,routes=store.get('routes',[]);
+function initEdMap(){
+  if(edMap||!LM)return;
+  edMap=LM.map('map',{zoomControl:true}).setView(store.get('mapView',[62,10,5]).slice(0,2),store.get('mapView',[62,10,5])[2]);
+  LM.tileLayer(TILE,{maxZoom:18,attribution:ATTR}).addTo(edMap);
+  edMap.on('click',e=>{wp.push([e.latlng.lat,e.latlng.lng]);redrawWp();schedule()});
+  edMap.on('moveend',()=>{const c=edMap.getCenter();store.set('mapView',[c.lat,c.lng,edMap.getZoom()])});
+}
+function redrawWp(){
+  edMarkers.forEach(m=>m.remove());
+  edMarkers=wp.map((p,i)=>LM.circleMarker(p,{radius:i===0||i===wp.length-1?8:5,color:'#fff',weight:2,fillColor:i===0?'#30d158':i===wp.length-1?'#ff453a':'#0a84ff',fillOpacity:1}).addTo(edMap));
+}
+let schT=null;const schedule=()=>{clearTimeout(schT);schT=setTimeout(recompute,350)};
+async function brouter(points){
+  const ll=points.map(p=>p[1].toFixed(6)+','+p[0].toFixed(6)).join('|');
+  const r=await fetch('https://brouter.de/brouter?lonlats='+ll+'&profile=fastbike&alternativeidx=0&format=geojson');
+  if(!r.ok)throw new Error('Rutetjenesten svarte '+r.status);
+  const j=await r.json();return j.features[0].geometry.coordinates.map(c=>[c[1],c[0],c[2]]);
+}
+async function addElevation(pts){
+  const need=pts.filter(p=>p[2]==null||!isFinite(p[2]));if(!need.length)return pts;
+  for(let i=0;i<need.length;i+=100){const ch=need.slice(i,i+100);
+    const r=await fetch('https://api.open-meteo.com/v1/elevation?latitude='+ch.map(p=>p[0].toFixed(5)).join(',')+'&longitude='+ch.map(p=>p[1].toFixed(5)).join(','));
+    if(!r.ok)throw new Error('Høydetjenesten svarte '+r.status);const j=await r.json();ch.forEach((p,k)=>p[2]=j.elevation[k])}
+  return pts;
+}
+function densify(pts,step=50){const out=[pts[0]];for(let i=1;i<pts.length;i++){const d=hav(pts[i-1],pts[i]),n=Math.ceil(d/step);
+  for(let k=1;k<=n;k++)out.push([pts[i-1][0]+(pts[i][0]-pts[i-1][0])*k/n,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*k/n,null])}return out}
+async function recompute(){
+  if(wp.length<2){draft=null;edLine?.remove();edLine=null;showDraft();return}
+  $('rHint').textContent='Beregner rute …';
+  let raw;
+  try{raw=$('rFollow').checked?await brouter(wp):null}catch(e){log('Ruting: '+e.message);toast('Fant ikke vei, tegner rett linje')}
+  try{if(!raw)raw=densify(wp.map(p=>[p[0],p[1],null]));await addElevation(raw);
+    draft=buildRoute(raw,$('rName').value.trim()||'Ny rute');}
+  catch(e){toast(e.message);log('Rute: '+e.message);$('rHint').textContent='Klarte ikke å hente høydedata.';return}
+  showDraft();
+}
+function showDraft(fit){
+  edLine?.remove();edLine=null;
+  if(draft&&edMap){edLine=LM.polyline(draft.lat.map((a,i)=>[a,draft.lon[i]]),{color:'#0a84ff',weight:5,opacity:.9}).addTo(edMap);if(fit)edMap.fitBounds(edLine.getBounds(),{padding:[30,30]})}
+  $('rHint').textContent=draft?'Klikk for å forlenge ruten.':'Klikk i kartet for å legge til punkter.';
+  $('rStats').innerHTML=draft?[['Distanse',(draft.total/1000).toFixed(1)+' km'],['Høydemeter',Math.round(draft.ascent)+' m'],['Bratteste',draft.maxGr.toFixed(1)+' %']].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join(''):'';
+  $('rRide').disabled=$('rSave').disabled=!draft;drawProfile($('rProf'),draft);
+}
+function renderRoutes(){
+  $('rlist').innerHTML=routes.map(r=>{let rt;try{rt=buildRoute(r.pts,r.name)}catch{return ''}
+    return `<div class="card"><div class="src">Lagret rute</div><h3>${esc(r.name)}</h3><div class="meta"><span>${(rt.total/1000).toFixed(1)} km</span><span>${Math.round(rt.ascent)} hm</span><span>maks ${rt.maxGr.toFixed(1)} %</span></div>${profileSvgRoute(rt)}<div class="row"><button class="btn" data-rr="${esc(r.id)}">Sykle</button><button class="btn sec" data-rv="${esc(r.id)}">Vis</button><button class="btn del" data-rd="${esc(r.id)}">Fjern</button></div></div>`}).join('');
+}
+$('rlist').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const id=b.dataset.rr||b.dataset.rv||b.dataset.rd,r=routes.find(x=>x.id===id);if(!r)return;
+  if(b.dataset.rd){routes=routes.filter(x=>x.id!==id);store.set('routes',routes);renderRoutes();return}
+  const rt=buildRoute(r.pts,r.name);
+  if(b.dataset.rr)loadRoute(rt);else{draft=rt;wp=[];redrawWp();$('rName').value=r.name;showDraft(true)}
+});
+$('rUndo').addEventListener('click',()=>{wp.pop();redrawWp();schedule()});
+$('rClear').addEventListener('click',()=>{wp=[];draft=null;redrawWp();showDraft()});
+$('rFollow').addEventListener('change',schedule);
+$('rSave').addEventListener('click',()=>{if(!draft)return;draft.name=$('rName').value.trim()||draft.name;routes.unshift(routeToStore(draft));store.set('routes',routes);renderRoutes();toast('Rute lagret')});
+$('rRide').addEventListener('click',()=>{if(draft){draft.name=$('rName').value.trim()||draft.name;loadRoute(draft)}});
+$('bGpx').addEventListener('click',()=>$('fGpx').click());
+$('fGpx').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=new DOMParser().parseFromString(await f.text(),'application/xml');
+    let nodes=[...d.querySelectorAll('trkpt')];if(!nodes.length)nodes=[...d.querySelectorAll('rtept')];
+    const raw=nodes.map(n=>{const el=n.querySelector('ele');return [+n.getAttribute('lat'),+n.getAttribute('lon'),el?+el.textContent:null]});
+    await addElevation(raw);const nm=d.querySelector('trk > name, rte > name, metadata > name')?.textContent?.trim()||f.name.replace(/\.gpx$/i,'');
+    draft=buildRoute(raw,nm);wp=[];redrawWp();$('rName').value=nm;showDraft(true);toast('Importerte '+nm);
+  }catch(err){toast('GPX: '+err.message)}
+});
+$('bLoc').addEventListener('click',()=>{if(!navigator.geolocation||!edMap)return toast('Posisjon er ikke tilgjengelig');
+  navigator.geolocation.getCurrentPosition(p=>edMap.setView([p.coords.latitude,p.coords.longitude],13),()=>toast('Fikk ikke posisjon'))});
+
+function loadRoute(rt){
+  if(R.wo)endWorkout();
+  R.route=rt;R.pos=0;R.v=0;R.routeName=rt.name;
+  $('rideRoute').hidden=false;$('modeSeg').hidden=true;$('bEnd').hidden=false;$('bSkip').hidden=true;
+  if(LM&&!rideMap){rideMap=LM.map('rideMap',{zoomControl:false,attributionControl:true});LM.tileLayer(TILE,{maxZoom:18,attribution:ATTR}).addTo(rideMap)}
+  if(rideMap){rideMap.invalidateSize();rideLine?.remove();rideDot?.remove();
+    rideLine=LM.polyline(rt.lat.map((a,i)=>[a,rt.lon[i]]),{color:'#0a84ff',weight:5}).addTo(rideMap);
+    rideDot=LM.circleMarker([rt.lat[0],rt.lon[0]],{radius:9,color:'#fff',weight:3,fillColor:'#0a84ff',fillOpacity:1}).addTo(rideMap);
+    rideMap.setView([rt.lat[0],rt.lon[0]],15)}
+  lastSent=null;applyTrainer(true);drawRide();toast('Rute lastet: '+rt.name+'. Trykk Start.');scrollTo({top:0,behavior:'smooth'});
+}
+function endRoute(msg){R.route=null;$('rideRoute').hidden=true;$('modeSeg').hidden=false;$('bEnd').hidden=true;lastSent=null;applyTrainer(true);if(msg)toast(msg)}
+function drawRide(){
+  if(!R.route)return;drawProfile($('rideProf'),R.route,R.pos);
+  const i=routeIdx(R.pos);$('rideInfo').textContent=(R.pos/1000).toFixed(2)+' / '+(R.route.total/1000).toFixed(1)+' km · '+Math.round(R.route.ele[i])+' moh';
+  if(rideDot){const p=[R.route.lat[i],R.route.lon[i]];rideDot.setLatLng(p);rideMap.panTo(p,{animate:true,duration:.8})}
+}
+
+/* ---------- Shimano Di2 (D-FLY-kanaler, toppknappene) ----------
+   Tjeneste 18EF, karakteristikk 2AC2 (indikasjoner). Krever ingen paring.
+   Toppknappene må tildeles D-FLY kanal 1 og 2 i E-TUBE Project. */
+const DI_SVC='000018ef-5348-494d-414e-4f5f424c4500',DI_CH='00002ac2-5348-494d-414e-4f5f424c4500';
+const di={init:false,last:[],type:[],rep:null};
+function diDir(i){const up=(+S.diUp||1)-1,dn=up===0?1:0;return i===up?1:i===dn?-1:0}
+function onDi(v){
+  const b=[...new Uint8Array(v.buffer,v.byteOffset,v.byteLength)];if(b.length<2)return;const ch=b.slice(1);
+  if(!di.init){const first=b[0]===0x20;di.last=first?ch.map(()=>0xf0):ch.slice();di.type=ch.map(()=>'rel');di.init=true;if(!first)return}
+  ch.forEach((val,i)=>{
+    if(di.last[i]===val)return;di.last[i]=val;const dir=diDir(i);
+    if(val>>4===0xf){di.type[i]='rel';clearInterval(di.rep);return}
+    if(val&0x10){if(di.type[i]==='long')return;di.type[i]='short';if(dir)ckStep(dir)}
+    else if(val&0x20){di.type[i]='long';if(dir){ckStep(dir);clearInterval(di.rep);di.rep=setInterval(()=>ckStep(dir),300)}}
+    else if(val&0x40){di.type[i]='dbl';if(dir){ckStep(dir);ckStep(dir)}}
+    else{di.type[i]='rel';clearInterval(di.rep)}
+  });
+}
+$('cDi').addEventListener('click',async()=>{
+  try{
+    const dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'RDR'},{namePrefix:'EWWU'},{services:[DI_SVC]}],optionalServices:[DI_SVC]});
+    setDot('dDi','wait');log('Di2 valgt: '+(dev.name||'ukjent'));
+    await withReconnect(dev,async srv=>{
+      const c=await (await srv.getPrimaryService(DI_SVC)).getCharacteristic(DI_CH);
+      di.init=false;c.addEventListener('characteristicvaluechanged',e=>onDi(e.target.value));await c.startNotifications();
+      if(c.properties.read){try{const v=await c.readValue();const b=new Uint8Array(v.buffer);if(b.length>1){di.last=[...b.slice(1)];di.type=di.last.map(()=>'rel');di.init=true}}catch{}}
+    },'dDi','Di2');
+    toast('Di2 tilkoblet');
+  }catch(e){setDot('dDi','');log('Di2: '+e.message);if(/service/i.test(e.message))toast('Fant ikke D-FLY. Sjekk E-TUBE-oppsettet.')}
 });
 
 /* ---------- økter ---------- */
@@ -541,7 +810,7 @@ $('bFtp').addEventListener('click',async()=>{
 });
 
 /* ---------- økt-tilstand ---------- */
-const R={running:false,started:false,el:0,mode:'erg',ergW:150,grade:0,wo:null,woStart:0,scale:100,skipAt:null,samples:[],dist:0,kj:0,startTime:null,last3:[]};
+const R={running:false,started:false,el:0,mode:'erg',ergW:150,grade:0,wo:null,woStart:0,scale:100,skipAt:null,samples:[],dist:0,kj:0,startTime:null,last3:[],route:null,pos:0,v:0,gear:12};
 
 function segAt(t){
   if(!R.wo)return null;let a=0;
@@ -550,19 +819,20 @@ function segAt(t){
 }
 function woTime(){return R.el-R.woStart}
 function targetW(){
-  if(R.mode==='slope')return null;
+  if(R.mode==='slope'||R.route)return null;
   if(R.wo){const g=segAt(woTime());if(!g||g.s.free)return null;
     const fr=(woTime()-g.start)/g.s.dur,f=g.s.lo+(g.s.hi-g.s.lo)*fr;return Math.round(f*S.ftp*R.scale/100)}
   return R.ergW;
 }
 function applyTrainer(force){
   const t=targetW();
-  if(t==null){const g=R.mode==='slope'?R.grade:0;const key='g'+g;if(force||lastSent!==key){lastSent=key;sendGrade(g)}}
+  if(t==null){if(simActive()){simUpdate(force||lastSent!=='sim');lastSent='sim'}else{const key='g0';if(force||lastSent!==key){lastSent=key;sendGrade(0)}}}
   else{const key='w'+t;if(force||lastSent!==key){lastSent=key;sendPower(t)}}
   paintTarget();
 }
 
 function adjust(dir,big){
+  if(R.route)return shiftGear(dir);
   if(R.wo){R.scale=Math.max(50,Math.min(150,R.scale+dir*(big?10:5)))}
   else if(R.mode==='slope'){R.grade=Math.max(-10,Math.min(20,Math.round((R.grade+dir*(big?2:.5))*10)/10))}
   else{R.ergW=Math.max(0,Math.min(1500,R.ergW+dir*(big?S.step*5:S.step)))}
@@ -571,14 +841,15 @@ function adjust(dir,big){
 $('up').addEventListener('click',()=>adjust(1));$('dn').addEventListener('click',()=>adjust(-1));
 addEventListener('keydown',e=>{
   if(e.target.matches('input,select,textarea'))return;
-  if(e.key==='ArrowUp'||e.key==='+'){e.preventDefault();adjust(1,e.shiftKey)}
-  else if(e.key==='ArrowDown'||e.key==='-'){e.preventDefault();adjust(-1,e.shiftKey)}
+  if(e.key==='ArrowUp'||e.key==='+'){e.preventDefault();gearsActive()&&!e.shiftKey?shiftGear(1):adjust(1,e.shiftKey)}
+  else if(e.key==='ArrowDown'||e.key==='-'){e.preventDefault();gearsActive()&&!e.shiftKey?shiftGear(-1):adjust(-1,e.shiftKey)}
   else if(e.key===' '){e.preventDefault();toggleRun()}
 });
-$('modeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||R.wo)return;R.mode=b.dataset.m;
+$('modeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||R.wo||R.route)return;R.mode=b.dataset.m;
   for(const x of $('modeSeg').children)x.classList.toggle('act',x===b);applyTrainer()});
 
 function loadWorkout(w){
+  if(R.route)endRoute();
   R.wo=w;R.woStart=R.el;R.scale=100;R.mode='erg';
   for(const x of $('modeSeg').children)x.classList.toggle('act',x.dataset.m==='erg');
   $('bSkip').hidden=$('bEnd').hidden=false;$('modeSeg').hidden=true;
@@ -588,7 +859,7 @@ function endWorkout(msg){
   if(R.wo){const l=R.wo.segs[R.wo.segs.length-1];R.ergW=targetW()??(l&&!l.free?Math.round(l.hi*S.ftp*R.scale/100):R.ergW)}
   R.wo=null;$('bSkip').hidden=$('bEnd').hidden=true;$('modeSeg').hidden=false;applyTrainer();draw();if(msg)toast(msg);
 }
-$('bEnd').addEventListener('click',()=>endWorkout('Økt avbrutt, fri ERG'));
+$('bEnd').addEventListener('click',()=>R.route?endRoute('Rute avsluttet'):endWorkout('Økt avbrutt, fri ERG'));
 $('bSkip').addEventListener('click',()=>{const g=segAt(woTime());if(g){R.woStart-=g.left;applyTrainer()}});
 
 function toggleRun(){
@@ -602,11 +873,14 @@ setInterval(()=>{
   if(R.running){
     R.el++;
     if(R.wo&&!segAt(woTime())){const nm=R.wo.name;endWorkout();sheet({title:'Bra jobba!',text:nm+' er fullført. '+(S.auto&&S.key?'Den lagres og lastes opp til intervals.icu.':'Den lagres nå.'),ok:'Lagre nå',no:'Sykle videre',auto:30,onOk:finishRide})}
-    R.dist+=(L.spd||0)/3.6;R.kj+=(w||0)/1000;
-    R.samples.push({t:Date.now(),e:R.el,w:w??0,c:curC()??0,h:L.hr??L.tHr??0,s:L.spd||0,d:R.dist,tg:targetW()});
+    if(R.route&&R.pos>=R.route.total){const nm=R.route.name;R.pos=R.route.total;endRoute();sheet({title:'Bra jobba!',text:nm+' er fullført. '+(S.auto&&S.key?'Turen lagres og lastes opp til intervals.icu.':'Turen lagres nå.'),ok:'Lagre nå',no:'Sykle videre',auto:30,onOk:finishRide})}
+    const sp=R.route?R.v*3.6:(L.spd||0);R.dist+=sp/3.6;R.kj+=(w||0)/1000;
+    const smp={t:Date.now(),e:R.el,w:w??0,c:curC()??0,h:L.hr??L.tHr??0,s:sp,d:R.dist,tg:targetW()};
+    if(R.route){const i=routeIdx(R.pos);smp.la=R.route.lat[i];smp.lo=R.route.lon[i];smp.al=R.route.ele[i]}
+    R.samples.push(smp);
     applyTrainer();
   }
-  paintLive();paintTarget();draw();
+  paintLive();paintTarget();draw();drawRide();
 },1000);
 
 /* ---------- visning ---------- */
@@ -622,8 +896,14 @@ function paintLive(){
 }
 function setRing(f){const c=540.35;$('ringP').style.strokeDashoffset=c*(1-Math.max(0,Math.min(1,f||0)))}
 function paintTarget(){
-  const t=targetW();
-  if(R.mode==='slope'&&!R.wo){$('vT').innerHTML=R.grade.toFixed(1)+'<small>%</small>';$('vTsub').textContent='stigning';$('adjVal').textContent=R.grade.toFixed(1)+' %'}
+  const t=targetW(),ga=gearsActive();
+  $('gearBox').hidden=!(ga&&!R.route);$('gearN').textContent=R.gear;$('lblLeft').textContent=R.route?'Igjen':'Intervall igjen';
+  if(R.route){const gr=routeGradeAt(R.pos);$('vT').innerHTML=gr.toFixed(1)+'<small>%</small>';$('vTsub').textContent='stigning'+(ga?' · gir '+R.gear:'');$('adjVal').textContent=ga?'Gir '+R.gear:gr.toFixed(1)+' %';
+    $('vLeft').innerHTML=((R.route.total-R.pos)/1000).toFixed(1)+'<small> km</small>';
+    let n5=0,c=0;for(let p=R.pos;p<Math.min(R.route.total,R.pos+500);p+=10){n5+=routeGradeAt(p);c++}
+    $('vNext').innerHTML='Fart <b>'+(R.v*3.6).toFixed(1)+' km/t</b><br>Neste 500 m: <b>'+(c?n5/c:0).toFixed(1)+' %</b>';
+    $('seginfo').textContent=R.route.name+' · siste 10 min';setRing(R.pos/R.route.total);return}
+  if(R.mode==='slope'&&!R.wo){$('vT').innerHTML=R.grade.toFixed(1)+'<small>%</small>';$('vTsub').textContent='stigning'+(ga?' · gir '+R.gear:'');$('adjVal').textContent=R.grade.toFixed(1)+' %'}
   else if(R.wo){$('vT').innerHTML=t==null?'Fritt':t+'<small>W</small>';$('vTsub').textContent='økt · '+R.scale+' %';$('adjVal').textContent=R.scale+' %'}
   else{$('vT').innerHTML=t+'<small>W</small>';$('vTsub').textContent='ERG · fri sykling';$('adjVal').textContent=R.ergW+' W'}
   const g=segAt(woTime());
@@ -677,13 +957,13 @@ $('bStop').addEventListener('click',()=>{
 function finishRide(){
   if(!R.samples.length)return;
   R.running=false;
-  done={start:R.startTime,samples:R.samples.slice(),dist:R.dist,kj:R.kj,name:R.wo?R.wo.name:'Fri sykling'};
+  done={start:R.startTime,samples:R.samples.slice(),dist:R.dist,kj:R.kj,name:R.wo?R.wo.name:R.route?R.route.name:(R.routeName&&R.samples.some(x=>x.la!=null)?R.routeName:'Fri sykling')};
   const avg=Math.round(done.samples.reduce((a,s)=>a+s.w,0)/done.samples.length);
   const hs=done.samples.filter(x=>x.h),avgH=hs.length?Math.round(hs.reduce((a,x)=>a+x.h,0)/hs.length):'–',mx=Math.max(...done.samples.map(x=>x.w));
   $('doneTitle').textContent=done.name;$('doneInfo').textContent=done.start.toLocaleString('no',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
   $('doneGrid').innerHTML=[['Tid',fmt(done.samples.length)],['Snittwatt',avg+' W'],['Maks',mx+' W'],['Snittpuls',avgH],['Arbeid',Math.round(done.kj)+' kJ'],['Distanse',(done.dist/1000).toFixed(1)+' km']].map(([k,v])=>`<div>${k}<b>${esc(v)}</b></div>`).join('');
   $('bTcx').disabled=$('bUp').disabled=false;
-  if(R.wo)endWorkout();Object.assign(R,{started:false,el:0,samples:[],dist:0,kj:0,woStart:0});
+  if(R.wo)endWorkout();if(R.route)endRoute();Object.assign(R,{started:false,el:0,samples:[],dist:0,kj:0,woStart:0,pos:0,v:0});
   setPlay(false);$('bStop').disabled=true;
   showTab('ferdig');toast('Økt lagret');
   try{localStorage.setItem('trakk.lastRide',JSON.stringify(done))}catch{}
@@ -693,7 +973,7 @@ function finishRide(){
 function tcx(){
   const iso=t=>new Date(t).toISOString(),s=done.samples;
   const hr=s.filter(x=>x.h),avgH=hr.length?Math.round(hr.reduce((a,x)=>a+x.h,0)/hr.length):0;
-  const pts=s.map(x=>`<Trackpoint><Time>${iso(x.t)}</Time><DistanceMeters>${x.d.toFixed(1)}</DistanceMeters>${x.h?`<HeartRateBpm><Value>${x.h}</Value></HeartRateBpm>`:''}<Cadence>${Math.min(254,x.c|0)}</Cadence><Extensions><ns3:TPX><ns3:Speed>${(x.s/3.6).toFixed(2)}</ns3:Speed><ns3:Watts>${x.w|0}</ns3:Watts></ns3:TPX></Extensions></Trackpoint>`).join('');
+  const pts=s.map(x=>`<Trackpoint><Time>${iso(x.t)}</Time>${x.la!=null?`<Position><LatitudeDegrees>${x.la.toFixed(6)}</LatitudeDegrees><LongitudeDegrees>${x.lo.toFixed(6)}</LongitudeDegrees></Position><AltitudeMeters>${x.al.toFixed(1)}</AltitudeMeters>`:''}<DistanceMeters>${x.d.toFixed(1)}</DistanceMeters>${x.h?`<HeartRateBpm><Value>${x.h}</Value></HeartRateBpm>`:''}<Cadence>${Math.min(254,x.c|0)}</Cadence><Extensions><ns3:TPX><ns3:Speed>${(x.s/3.6).toFixed(2)}</ns3:Speed><ns3:Watts>${x.w|0}</ns3:Watts></ns3:TPX></Extensions></Trackpoint>`).join('');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Activities><Activity Sport="Biking"><Id>${iso(s[0].t)}</Id><Lap StartTime="${iso(s[0].t)}"><TotalTimeSeconds>${s.length}</TotalTimeSeconds><DistanceMeters>${done.dist.toFixed(1)}</DistanceMeters><Calories>${Math.round(done.kj)}</Calories>${avgH?`<AverageHeartRateBpm><Value>${avgH}</Value></AverageHeartRateBpm>`:''}<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>${pts}</Track></Lap><Notes>${esc(done.name)}</Notes></Activity></Activities></TrainingCenterDatabase>`;
 }
@@ -718,11 +998,13 @@ $('bUp').addEventListener('click',()=>upload(false));
 
 /* ---------- faner ---------- */
 function showTab(t){for(const b of document.querySelectorAll('.tabs button'))b.classList.toggle('act',b.dataset.t===t);
-  for(const p of document.querySelectorAll('.panel'))p.classList.toggle('act',p.id==='p-'+t)}
+  for(const p of document.querySelectorAll('.panel'))p.classList.toggle('act',p.id==='p-'+t);
+  if(t==='ruter'){initEdMap();setTimeout(()=>{edMap?.invalidateSize();showDraft()},50)}}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)showTab(b.dataset.t)});
 
 addEventListener('beforeunload',e=>{if(R.samples.length){e.preventDefault();e.returnValue=''}});
-setPlay(false);renderList();paintLive();paintTarget();
+setPlay(false);renderList();renderRoutes();paintLive();paintTarget();
+new ResizeObserver(()=>{drawRide();if(draft)drawProfile($('rProf'),draft)}).observe(document.body);
 }
 </script>
 </body>
