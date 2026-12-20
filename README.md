@@ -9,7 +9,9 @@ Treningsapp for sykkelrulle og tredemølle som kjører rett i nettleseren (Chrom
 - Ruter tegnet i kart, med motstand etter terreng og virtuelle gir (Click eller Di2)
 - Tymewear VitalPro: VE og pustefrekvens live, med Tyme-soner og tid i sone
 - Løpemodus for mølle uten Bluetooth: Stryd gir fart, kadens og watt (ellers stiller du farten selv), med tempo, km-tider, løpeøkter fra intervals.icu og tale ved intervallbytte
-- Ferdige økter lastes automatisk opp til intervals.icu (TCX), med nedlasting som reserve
+- Økta lagres underveis og kan hentes fram igjen etter krasj eller omlasting
+- Historikk over alle økter, med oppsummering per drag
+- Ferdige økter lastes automatisk opp til intervals.icu som FIT-fil (med pustedata og runder). Feiler det, prøver Tråkk igjen senere, og filen kan lastes ned
 
 ## Bruk
 
@@ -25,7 +27,30 @@ Legg inn terskeltempo, terskelwatt og terskelpuls under Innstillinger, eller hen
 Uten Stryd bruker Tråkk farten du stiller inn med + / −. I en økt med tempomål viser Tråkk hvilken fart du skal stille mølla på.
 Økta lastes opp som løping fra Tråkk, så ikke lagre den samme økta på klokka også.
 
+## Personvern
+
+Tråkk har ingen egen server, ingen innlogging og ingen sporing. Alt lagres bare i nettleseren din: innstillinger, API-nøkkel, ruter og økter.
+
+Data sendes bare hit:
+
+- **intervals.icu**, når du henter planlagte økter eller laster opp en økt. Da sendes API-nøkkelen og øktfilen.
+- **OpenStreetMap, BRouter og Open-Meteo**, når du bruker Ruter. Da sendes kartutsnittet og punktene i ruten.
+
+Siden laster ingen skrifttyper eller skript fra andre nettsteder, og en innholdsregel (CSP) i siden sperrer all annen kontakt. Under Innstillinger kan du slette alle data på enheten.
+
+Denne koden er åpen, men ingen av dataene dine ligger i den.
+
+## Tester
+
+```
+npm install
+npm test
+```
+
+Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. De kontrollerer klokke, automatisk lagring, historikk, opplasting og at FIT-filen kan leses av Garmins offisielle leser.
+
 ## Takk
 
 Zwift Click-protokollen er basert på det åpne prosjektet SwiftControl/BikeControl av Jonas Bark.
 Tymewear-protokollen er basert på det åpne prosjektet Tyme4All.
+Kartet bruker Leaflet (BSD-lisens), som ligger i `vendor/leaflet`.

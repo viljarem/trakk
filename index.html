@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <title>Tråkk</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://intervals.icu https://brouter.de https://api.open-meteo.com; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>
 :root{
   color-scheme:light dark;
@@ -27,7 +28,7 @@
   --teal:light-dark(#30b0c7,#40c8e0);
   --indigo:light-dark(#5856d6,#7d7aff);
   --power:light-dark(#2fb600,#a6ff00);
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,system-ui,sans-serif;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI Variable","Segoe UI",system-ui,sans-serif;
 }
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-font-smoothing:antialiased}
@@ -178,7 +179,16 @@ canvas{display:block;width:100%;height:100%}
 .sheetbox p{margin:0 0 8px;color:var(--ink2);font-size:15px}
 .sheetbox .btn{height:50px;border-radius:14px;font-size:17px}
 #upStat{margin:14px 0 0;font-size:14px;color:var(--ink2)}
-#upStat.ok{color:var(--green)}#upStat.bad{color:var(--red)}
+#upStat.ok{color:var(--green)}#upStat.bad{color:var(--red)}#upStat a{color:var(--blue)}
+.hist{max-width:720px;margin:0 auto;background:var(--card);border-radius:14px;overflow:hidden}.hist:empty{display:none}
+.hrow{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:8px 16px;text-align:start;font-weight:400;border-bottom:.5px solid var(--sep)}
+.hrow:last-child{border-bottom:0}.hrow.act{background:var(--card2)}.hrow:active{transform:none}
+.hrow .u{width:8px;height:8px;border-radius:50%;background:var(--ink3);flex:none}.hrow .u.ok{background:var(--green)}.hrow .u.err{background:var(--orange)}
+.hrow .d{color:var(--ink2);font-size:13px;min-width:104px}.hrow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.hrow .m{color:var(--ink2);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.laps{margin-top:16px;max-height:280px;overflow:auto;font-size:14px;font-variant-numeric:tabular-nums}
+.laps table{width:100%;border-collapse:collapse}.laps th{font-weight:500;color:var(--ink2);text-align:end;padding:4px 8px;font-size:12px;position:sticky;top:0;background:var(--card)}
+.laps td{text-align:end;padding:6px 8px;border-top:.5px solid var(--sep)}.laps th:first-child,.laps td:first-child{text-align:start}.laps tr.r td{color:var(--ink2)}
 .bump{animation:bump .25s}
 @keyframes bump{40%{transform:scale(1.12)}}
 .pill small{font-size:11px;color:var(--ink2);font-weight:500}
@@ -211,8 +221,8 @@ canvas{display:block;width:100%;height:100%}
 kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:2px 6px;color:var(--ink2)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<script src="vendor/leaflet/leaflet.js"></script>
 </head>
 <body>
 <nav class="top"><div class="in">
@@ -259,7 +269,7 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 
 <div class="segbar"><div class="segc tabs" role="tablist">
 <button data-t="okter" class="act">Økter</button>
-<button data-t="ferdig">Siste økt</button>
+<button data-t="ferdig">Historikk</button>
 <button data-t="ruter" class="bikeonly">Ruter</button>
 <button data-t="innst">Innstillinger</button>
 </div></div>
@@ -292,9 +302,12 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 <div class="grid" id="doneGrid"></div>
 <div id="doneVe"></div>
 <div id="doneSplits"></div>
+<div id="doneLaps"></div>
 <p id="upStat"></p>
-<div class="row" style="margin-top:14px"><button class="btn" id="bUp" disabled>Last opp til intervals.icu</button><button class="btn sec" id="bTcx" disabled>Last ned .TCX</button></div>
+<div class="row" style="margin-top:14px"><button class="btn" id="bUp" disabled>Last opp til intervals.icu</button><button class="btn sec" id="bFit" disabled>Last ned .FIT</button><button class="btn sec" id="bTcx" disabled>Last ned .TCX</button><button class="btn del" id="bDel" disabled>Slett</button></div>
 </div>
+<div class="sect" style="margin:26px auto 12px;max-width:720px"><h2 style="font-size:22px">Tidligere økter</h2></div>
+<div class="hist" id="hist"></div>
 </section>
 
 <section class="panel" id="p-innst">
@@ -361,6 +374,12 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 </div>
 <div class="gf">+ øker, − senker. Hold inne for å endre fortere. Click v1 er støttet; Click v2 er låst til Zwift av produsenten og virker kanskje ikke.</div>
 </div>
+<div class="gh">Personvern og data</div>
+<div class="group">
+<div class="cell" style="display:block;font-size:14px;line-height:1.45;color:var(--ink2);padding-block:12px">Alt lagres bare i denne nettleseren: innstillinger, API-nøkkel, ruter og økter. Tråkk har ingen egen server og ingen sporing. Data sendes bare til intervals.icu når du henter eller laster opp økter, og til karttjenestene (OpenStreetMap, BRouter og Open-Meteo) når du bruker Ruter.</div>
+<div class="cell"><label>Lagret på denne enheten</label><span id="dbInfo" style="color:var(--ink2);font-size:17px">–</span></div>
+<div class="cell"><button id="bWipe" style="color:var(--red)">Slett alle data på denne enheten</button></div>
+</div>
 <div class="gh">Tastatur</div>
 <div class="group"><div class="cell" style="font-size:15px;color:var(--ink2);flex-wrap:wrap;padding-block:12px"><span><kbd>↑</kbd> <kbd>↓</kbd> juster (watt, gir eller møllefart)</span><span><kbd>shift</kbd> større steg</span><span><kbd>mellomrom</kbd> start/pause</span></div></div>
 <div class="gh">Logg</div>
@@ -407,7 +426,7 @@ const RUN=()=>S.sport==='run';
 const saveS=()=>store.set('settings',S);
 $('sFtp').value=S.ftp;$('sKey').value=S.key;$('sAth').value=S.ath;$('sSrc').value=S.src;$('sStep').value=S.step;$('sAuto').checked=S.auto;$('sCkW').value=S.ckW;$('sCkP').value=S.ckP;$('sVg').checked=S.vgear;$('sRing').value=S.ring;$('sCog').value=S.cog;$('sKg').value=S.kg;$('sBike').value=S.bike;$('sFeel').value=S.feel;$('sDiUp').value=S.diUp;
 $('sFtp').addEventListener('change',e=>{S.ftp=+e.target.value||250;saveS();renderList();draw()});
-$('sKey').addEventListener('change',e=>{S.key=e.target.value.trim();saveS()});
+$('sKey').addEventListener('change',e=>{S.key=e.target.value.trim();saveS();for(const m of hist)if(m.up&&m.up.auth)m.up.auth=false;paintUp();retryPending()});
 $('sAth').addEventListener('change',e=>{S.ath=e.target.value.trim()||'0';saveS()});
 $('sSrc').addEventListener('change',e=>{S.src=e.target.value;saveS()});
 $('sStep').addEventListener('change',e=>{S.step=Math.max(1,+e.target.value||10);saveS()});
@@ -444,6 +463,17 @@ const beep=(f=880,d=.12)=>{if(!S.speak)return;try{actx=actx||new (window.AudioCo
 const say=t=>{if(!S.speak||!('speechSynthesis' in window))return;try{const u=new SpeechSynthesisUtterance(t);u.lang='nb-NO';const v=speechSynthesis.getVoices().find(x=>/^(nb|no|nn)/i.test(x.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}};
 const sayDur=s=>{s=Math.round(s);const m=Math.floor(s/60),x=s%60;return [m?m+(m===1?' minutt':' minutter'):'',x?x+' sekunder':''].filter(Boolean).join(' og ')};
 const sayPace=kmh=>{const t=Math.round(3600/kmh);return Math.floor(t/60)+' '+String(t%60).padStart(2,'0')};
+
+/* ---------- lokal database (IndexedDB): pågående økt og historikk ----------
+   rides = oppsummering per økt, streams = sekunddata, kv = pågående økt. Alt blir på denne enheten. */
+const DB=(()=>{let p=null;
+  const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('trakk',1);
+    r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('rides',{keyPath:'id'});d.createObjectStore('streams',{keyPath:'id'});d.createObjectStore('kv')};
+    r.onsuccess=()=>res(r.result);r.onerror=()=>{p=null;rej(r.error)}}));
+  const tx=async(st,mode,f)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction(st,mode),q=f(t.objectStore(st));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error||new Error('lagring avbrutt'))})};
+  return {get:(st,k)=>tx(st,'readonly',o=>o.get(k)),all:st=>tx(st,'readonly',o=>o.getAll()),put:(st,v,k)=>tx(st,'readwrite',o=>k===undefined?o.put(v):o.put(v,k)),del:(st,k)=>tx(st,'readwrite',o=>o.delete(k)),
+    async wipe(){try{(await open()).close()}catch{}p=null;return new Promise(res=>{const r=indexedDB.deleteDatabase('trakk');r.onsuccess=r.onerror=r.onblocked=()=>res()})}};
+})();
 
 /* ---------- live data ---------- */
 const L={tW:null,tC:null,spd:null,hr:null,pmW:null,pmC:null,tHr:null,br:null,tv:null,ve:null,sSpd:null,sC:null,sW:null,sLast:0,sWLast:0};
@@ -489,7 +519,7 @@ function parseBike(v){
   if(f&64){L.tW=v.getInt16(o,true);o+=2}
   if(f&128)o+=2;if(f&256)o+=5;
   if(f&512){L.tHr=v.getUint8(o);o+=1}
-  paintLive();
+  dataIn();
 }
 
 $('cTr').addEventListener('click',async()=>{
@@ -519,7 +549,7 @@ $('cHr').addEventListener('click',async()=>{
     setDot('dHr','wait');
     await withReconnect(dev,async srv=>{
       const ch=await (await srv.getPrimaryService(0x180d)).getCharacteristic(0x2a37);
-      ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;L.hr=v.getUint8(0)&1?v.getUint16(1,true):v.getUint8(1);paintLive()});
+      ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;L.hr=v.getUint8(0)&1?v.getUint16(1,true):v.getUint8(1);dataIn()});
       await ch.startNotifications();
     },'dHr','Pulsbelte');
     toast('Pulsbelte tilkoblet');
@@ -541,7 +571,7 @@ $('cPm').addEventListener('click',async()=>{
             if(dt>0&&dr>0){L.pmC=Math.round(dr/dt*60);crank={rev,t,seen:Date.now()}}
             else if(Date.now()-crank.seen>3000)L.pmC=0}
           else crank={rev,t,seen:Date.now()}}
-        paintLive();
+        dataIn();
       });
       await ch.startNotifications();
     },'dPm','Wattmåler');
@@ -625,13 +655,17 @@ function shiftGear(dir){
   for(const id of ['gearN','adjVal']){const a=$(id);a.classList.remove('bump');void a.offsetWidth;a.classList.add('bump')}
 }
 /* fysikk for fart langs ruten */
-setInterval(()=>{
+let physT=Date.now();
+function phys(){
+  const now=Date.now();let rem=Math.min((now-physT)/1000,120);physT=now;
   if(simActive())simUpdate(false);
   if(!R.route||!R.running)return;
-  const dt=.25,P=curW()||0,m=S.kg+S.bike,th=Math.atan(routeGradeAt(R.pos)/100);
-  const F=m*G*(Math.sin(th)+CRR*Math.cos(th))+0.5*RHO*CDA*R.v*R.v;
-  R.v=Math.max(0,R.v+(P/Math.max(R.v,2)-F)/(m*1.05)*dt);R.pos+=R.v*dt;
-},250);
+  const P=curW()||0,m=S.kg+S.bike;
+  while(rem>.001&&R.pos<R.route.total){const dt=Math.min(.25,rem);rem-=dt;
+    const th=Math.atan(routeGradeAt(R.pos)/100),F=m*G*(Math.sin(th)+CRR*Math.cos(th))+0.5*RHO*CDA*R.v*R.v;
+    R.v=Math.max(0,R.v+(P/Math.max(R.v,2)-F)/(m*1.05)*dt);R.pos+=R.v*dt}
+}
+setInterval(phys,250);
 
 /* rutebygging: rå punkter [[lat,lon,ele],…] -> 10 m-steg, glattet høyde og stigning */
 const hav=(a,b)=>{const r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 12742000*Math.asin(Math.sqrt(x))};
@@ -807,7 +841,7 @@ function onVp(v){
   let br=0;if(vp.prevTs>=0&&ts>vp.prevTs){br=60/((ts-vp.prevTs)*0.04);if(br<4)br=a+bb?6000/(a+bb):0}else br=a+bb?6000/(a+bb):0;
   vp.prevTs=ts;const tv=c*0.01;if(!br||br>120||br*tv>250)return;
   vp.br.push(br);vp.tv.push(tv);if(vp.br.length>8){vp.br.shift();vp.tv.shift()}
-  const avg=x=>x.reduce((p,q)=>p+q,0)/x.length;L.br=avg(vp.br);L.tv=avg(vp.tv)*(S.veCal||100)/100;L.ve=L.br*L.tv;vp.last=Date.now();paintLive();
+  const avg=x=>x.reduce((p,q)=>p+q,0)/x.length;L.br=avg(vp.br);L.tv=avg(vp.tv)*(S.veCal||100)/100;L.ve=L.br*L.tv;vp.last=Date.now();dataIn();
 }
 $('cVp').addEventListener('click',async()=>{
   try{
@@ -829,7 +863,7 @@ $('cVp').addEventListener('click',async()=>{
 function onRsc(v){
   if(v.byteLength<4)return;const fl=v.getUint8(0);let spd=v.getUint16(1,true)/256,c=v.getUint8(3);
   if(spd>2.2&&c&&c<110)c*=2;   // noen sender skritt (halve steg)
-  L.sSpd=spd;L.sC=c;L.sLast=Date.now();if(fl&1&&v.byteLength>=6)L.sStride=v.getUint16(4,true)/100;
+  L.sSpd=spd;L.sC=c;L.sLast=Date.now();if(fl&1&&v.byteLength>=6)L.sStride=v.getUint16(4,true)/100;dataIn();
 }
 $('cSt').addEventListener('click',async()=>{
   try{
@@ -957,7 +991,7 @@ $('bFetch').addEventListener('click',async()=>{
   try{
     const a=new Date(),b=new Date();b.setDate(b.getDate()+7);
     const ev=await icu(`/events?oldest=${ymd(a)}&newest=${ymd(b)}&category=WORKOUT`);
-    planned=ev.filter(x=>x.workout_doc&&x.workout_doc.steps&&/ride|run/i.test(x.type||'Ride')).map(x=>{const run=/run/i.test(x.type||'');return {id:'icu'+x.id,name:x.name||'Økt',src:'intervals.icu',...(run?{sport:'run'}:{}),when:new Date(x.start_date_local).toLocaleDateString('no',{weekday:'short',day:'numeric',month:'short'}),segs:stepsToSegs(x.workout_doc.steps,[],run)}}).filter(w=>w.segs.length);
+    planned=ev.filter(x=>x.workout_doc&&x.workout_doc.steps&&/ride|run/i.test(x.type||'Ride')).map(x=>{const run=/run/i.test(x.type||'');return {id:'icu'+x.id,eventId:x.id,name:x.name||'Økt',src:'intervals.icu',...(run?{sport:'run'}:{}),when:new Date(x.start_date_local).toLocaleDateString('no',{weekday:'short',day:'numeric',month:'short'}),segs:stepsToSegs(x.workout_doc.steps,[],run)}}).filter(w=>w.segs.length);
     renderList();const n=allW().filter(w=>w.src==='intervals.icu').length;toast(n?n+' økter hentet':RUN()?'Ingen løpeøkter neste 7 dager':'Ingen sykkeløkter neste 7 dager');
   }catch(e){toast(e.message);log('Henting: '+e.message+(e instanceof TypeError?' (nettverk/CORS)':''))}
 });
@@ -973,7 +1007,7 @@ $('bFtp').addEventListener('click',async()=>{
 });
 
 /* ---------- økt-tilstand ---------- */
-const R={running:false,started:false,el:0,mode:'erg',ergW:150,grade:0,wo:null,woStart:0,scale:100,skipAt:null,samples:[],dist:0,kj:0,startTime:null,last3:[],route:null,pos:0,v:0,gear:12,segI:null,spd5:[],nextKm:1000,kmT:0,splits:[]};
+const R={running:false,started:false,el:0,mode:'erg',ergW:150,grade:0,wo:null,woStart:0,scale:100,skipAt:null,samples:[],dist:0,kj:0,startTime:null,last3:[],route:null,pos:0,v:0,gear:12,segI:null,spd5:[],nextKm:1000,kmT:0,splits:[],woInfo:null,segMap:{},gBase:0};
 
 function segAt(t){
   if(!R.wo)return null;let a=0;
@@ -1039,9 +1073,11 @@ addEventListener('keydown',e=>{
 $('modeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||R.wo||R.route)return;R.mode=b.dataset.m;
   for(const x of $('modeSeg').children)x.classList.toggle('act',x===b);applyTrainer()});
 
-function loadWorkout(w){
+function loadWorkout(w,keep){
   if(R.route)endRoute();
   R.wo=w;R.woStart=R.el;R.scale=100;R.mode='erg';R.segI=-1;
+  if(!keep){R.gBase+=1000;R.woInfo={name:w.name,eventId:w.eventId||null};
+    w.segs.forEach((g,i)=>{R.segMap[R.gBase+i]={l:g.label||'',t:segValTxt(g,false),k:g.free?'free':g.kind||'power',f:g.free?0:(g.lo+g.hi)/2}})}
   for(const x of $('modeSeg').children)x.classList.toggle('act',x.dataset.m==='erg');
   $('bSkip').hidden=$('bEnd').hidden=false;$('modeSeg').hidden=true;
   toast('Økt lastet: '+w.name+'. Trykk Start.');applyTrainer();draw();scrollTo({top:0,behavior:'smooth'});
@@ -1050,13 +1086,13 @@ function endWorkout(msg){
   if(R.wo&&!RUN()){const l=R.wo.segs[R.wo.segs.length-1];R.ergW=targetW()??(l&&!l.free?Math.round(l.hi*S.ftp*R.scale/100):R.ergW)}
   R.wo=null;R.segI=null;$('bSkip').hidden=$('bEnd').hidden=true;$('modeSeg').hidden=false;applyTrainer();draw();if(msg)toast(msg);
 }
-$('bEnd').addEventListener('click',()=>R.route?endRoute('Rute avsluttet'):endWorkout('Økt avbrutt, fri ERG'));
+$('bEnd').addEventListener('click',()=>{if(R.route)return endRoute('Rute avsluttet');if(woTime()<300)R.woInfo=null;endWorkout(RUN()?'Økt avbrutt, fri løping':'Økt avbrutt, fri ERG')});
 $('bSkip').addEventListener('click',()=>{const g=segAt(woTime());if(g){R.woStart-=g.left;applyTrainer()}});
 
 function toggleRun(){
   if(!R.started){R.started=true;R.startTime=new Date();$('bStop').disabled=false;R.nextKm=1000;R.kmT=0;R.splits=[]}
   if(S.speak&&!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch{}}
-  R.running=!R.running;setPlay(R.running);
+  R.running=!R.running;setPlay(R.running);wake(R.running);if(!R.running)saveCurrent();
 }
 $('bStart').addEventListener('click',toggleRun);
 
@@ -1073,30 +1109,76 @@ function setSport(sp,init){
 }
 $('sportSeg').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setSport(b.dataset.s)});
 
-setInterval(()=>{
+/* ---------- klokke ----------
+   Ett steg per faktisk sekund. Sensordata driver også klokka (dataIn), så økta går riktig
+   selv om nettleseren bremser tidtakere når fanen ligger i bakgrunnen. */
+function step(now,live){
+  const bp=(f,d)=>{if(live)beep(f,d)},sy=t=>{if(live)say(t)};
   const w=curW();R.last3.push(w??0);if(R.last3.length>3)R.last3.shift();
   if(RUN()){R.spd5.push(runSpd());if(R.spd5.length>5)R.spd5.shift()}
-  if(R.running){
-    R.el++;
-    if(R.wo){const g=segAt(woTime());
-      if(g){if(g.i!==R.segI){const pv=R.segI>=0?R.wo.segs[R.segI]:null,pre=pv&&pv.dur>=45&&g.s.dur>=45;if(pv)beep(1320,.3);
-          if(R.segI===-1||(!pre&&g.s.dur>=45))say((g.s.label?g.s.label+'. ':'')+sayDur(g.s.dur)+(g.s.free?' fritt':' på '+segSay(g.s)));R.segI=g.i}
-        else{const nx=R.wo.segs[g.i+1];if(nx&&Math.round(g.left)===10&&g.s.dur>=45&&nx.dur>=45)say('Om ti sekunder. '+(nx.label?nx.label+'. ':'')+sayDur(nx.dur)+(nx.free?' fritt':' på '+segSay(nx)));
-          const l=Math.round(g.left);if(l>=1&&l<=3)beep(880,.12)}}}
-    if(R.wo&&!segAt(woTime())){const nm=R.wo.name;endWorkout();beep(1320,.5);say('Økta er ferdig. Bra jobba!');sheet({title:'Bra jobba!',text:nm+' er fullført. '+(S.auto&&S.key?'Den lagres og lastes opp til intervals.icu.':'Den lagres nå.'),ok:'Lagre nå',no:RUN()?'Løp videre':'Sykle videre',auto:30,onOk:finishRide})}
-    if(R.route&&R.pos>=R.route.total){const nm=R.route.name;R.pos=R.route.total;endRoute();sheet({title:'Bra jobba!',text:nm+' er fullført. '+(S.auto&&S.key?'Turen lagres og lastes opp til intervals.icu.':'Turen lagres nå.'),ok:'Lagre nå',no:'Sykle videre',auto:30,onOk:finishRide})}
-    const sp=RUN()?runSpd():R.route?R.v*3.6:(L.spd||0);R.dist+=sp/3.6;R.kj+=(w||0)/1000;
-    if(RUN()&&R.dist>=R.nextKm){const st=R.el-R.kmT;R.splits.push(st);R.kmT=R.el;const k=R.nextKm/1000;R.nextKm+=1000;
-      toast(k+' km · '+fmt(st)+' /km');if(!R.wo)say(k+(k===1?' kilometer. ':' kilometer. ')+'Tempo '+sayPace(3600/st))}
-    const rt=RUN()?runTarget():null;
-    const smp={t:Date.now(),e:R.el,w:w??0,c:curC()??0,h:L.hr??L.tHr??0,s:sp,d:R.dist,tg:RUN()?(rt&&rt.kind==='pace'?+rt.v.toFixed(2):null):targetW()};
-    if(Date.now()-vp.last<15000&&L.br){smp.br=+L.br.toFixed(1);smp.ve=+L.ve.toFixed(1)}
-    if(R.route){const i=routeIdx(R.pos);smp.la=R.route.lat[i];smp.lo=R.route.lon[i];smp.al=R.route.ele[i]}
-    R.samples.push(smp);
-    applyTrainer();
-  }
-  paintLive();paintTarget();draw();drawRide();
-},1000);
+  if(!R.running)return;
+  R.el++;
+  let gi=null;
+  if(R.wo){const gs=segAt(woTime()-.5);if(gs)gi=R.gBase+gs.i;
+    const g=segAt(woTime());
+    if(g){if(g.i!==R.segI){const pv=R.segI>=0?R.wo.segs[R.segI]:null,pre=pv&&pv.dur>=45&&g.s.dur>=45;if(pv)bp(1320,.3);
+        if(R.segI===-1||(!pre&&g.s.dur>=45))sy((g.s.label?g.s.label+'. ':'')+sayDur(g.s.dur)+(g.s.free?' fritt':' på '+segSay(g.s)));R.segI=g.i}
+      else{const nx=R.wo.segs[g.i+1];if(nx&&Math.round(g.left)===10&&g.s.dur>=45&&nx.dur>=45)sy('Om ti sekunder. '+(nx.label?nx.label+'. ':'')+sayDur(nx.dur)+(nx.free?' fritt':' på '+segSay(nx)));
+        const l=Math.round(g.left);if(l>=1&&l<=3)bp(880,.12)}}}
+  const willUp=S.auto&&S.key;
+  if(R.wo&&!segAt(woTime())){const nm=R.wo.name;endWorkout();bp(1320,.5);sy('Økta er ferdig. Bra jobba!');sheet({title:'Bra jobba!',text:nm+' er fullført. '+(willUp?'Den lagres og lastes opp til intervals.icu.':'Den lagres nå.'),ok:'Lagre nå',no:RUN()?'Løp videre':'Sykle videre',auto:30,onOk:finishRide})}
+  if(R.route&&R.pos>=R.route.total){const nm=R.route.name;R.pos=R.route.total;endRoute();sheet({title:'Bra jobba!',text:nm+' er fullført. '+(willUp?'Turen lagres og lastes opp til intervals.icu.':'Turen lagres nå.'),ok:'Lagre nå',no:'Sykle videre',auto:30,onOk:finishRide})}
+  const sp=RUN()?runSpd():R.route?R.v*3.6:(L.spd||0);R.dist+=sp/3.6;R.kj+=(w||0)/1000;
+  if(RUN()&&R.dist>=R.nextKm){const st=R.el-R.kmT;R.splits.push(st);R.kmT=R.el;const k=R.nextKm/1000;R.nextKm+=1000;
+    toast(k+' km · '+fmt(st)+' /km');if(!R.wo)sy(k+' kilometer. Tempo '+sayPace(3600/st))}
+  const rt=RUN()?runTarget():null;
+  const smp={t:now,e:R.el,w:w??0,c:curC()??0,h:L.hr??L.tHr??0,s:sp,d:R.dist,tg:RUN()?(rt&&rt.kind==='pace'?+rt.v.toFixed(2):null):targetW()};
+  if(gi!=null)smp.g=gi;
+  if(Date.now()-vp.last<15000&&L.br){smp.br=+L.br.toFixed(1);smp.ve=+L.ve.toFixed(1)}
+  if(R.route){const i=routeIdx(R.pos);smp.la=R.route.lat[i];smp.lo=R.route.lon[i];smp.al=R.route.ele[i]}
+  R.samples.push(smp);
+  applyTrainer();
+  if(R.el%5===0)saveCurrent();
+}
+let clk=Date.now();
+function pump(){
+  const now=Date.now();if(now-clk<1000)return false;
+  if(now-clk>120000){if(R.running)log('Opphold på '+fmt((now-clk)/1000)+' uten klokke (dvale?). Regnes som pause.');clk=now-1000}
+  while(now-clk>=1000){clk+=1000;step(clk,now-clk<1000)}
+  return true;
+}
+function repaint(){paintLive();paintTarget();draw();drawRide()}
+function dataIn(){phys();if(pump()){if(!document.hidden)repaint()}else if(!document.hidden)paintLive()}
+setInterval(()=>{if(pump()&&!document.hidden)repaint()},250);
+
+/* hold skjermen våken mens økta går */
+let wl=null;
+async function wake(on){
+  try{if(on){if(!wl&&'wakeLock' in navigator&&!document.hidden){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}
+    else if(wl){const x=wl;wl=null;await x.release()}}catch(e){log('Skjermlås: '+e.message)}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveCurrent();else{if(R.running)wake(true);pump();repaint()}});
+addEventListener('pagehide',()=>{saveCurrent()});
+
+/* pågående økt lagres hvert 5. sekund, så den kan hentes fram etter krasj eller omlasting */
+let saving=false;
+async function saveCurrent(){
+  if(saving||!R.started||!R.samples.length)return;saving=true;
+  try{await DB.put('kv',{v:1,savedAt:Date.now(),sport:S.sport,startTime:R.startTime.getTime(),el:R.el,dist:R.dist,kj:R.kj,samples:R.samples,splits:R.splits,nextKm:R.nextKm,kmT:R.kmT,
+    wo:R.wo,woStart:R.woStart,scale:R.scale,woInfo:R.woInfo,segMap:R.segMap,gBase:R.gBase,route:R.route,routeName:R.routeName||null,pos:R.pos,gear:R.gear,mode:R.mode,ergW:R.ergW,grade:R.grade},'current')}
+  catch(e){log('Autolagring: '+e.message)}finally{saving=false}
+}
+function restore(sn){
+  if(sn.sport&&sn.sport!==S.sport){S.sport=sn.sport;saveS();setSport(S.sport,true)}
+  if(sn.route)loadRoute(sn.route);
+  if(sn.wo)loadWorkout(sn.wo,true);
+  Object.assign(R,{started:true,running:false,startTime:new Date(sn.startTime),el:sn.el,dist:sn.dist,kj:sn.kj,samples:sn.samples,splits:sn.splits||[],nextKm:sn.nextKm||1000,kmT:sn.kmT||0,
+    woStart:sn.woStart||0,scale:sn.scale||100,woInfo:sn.woInfo||null,segMap:sn.segMap||{},gBase:sn.gBase||0,routeName:sn.routeName,pos:sn.pos||0,v:0,gear:sn.gear||12,ergW:sn.ergW??R.ergW,grade:sn.grade||0});
+  if(sn.mode==='slope'&&!sn.wo&&!sn.route){R.mode='slope';for(const x of $('modeSeg').children)x.classList.toggle('act',x.dataset.m==='slope')}
+  if(R.wo){const g=segAt(woTime());R.segI=g?g.i:null}
+  $('bStop').disabled=false;setPlay(false);lastSent=null;applyTrainer(true);repaint();
+  toast('Økta er hentet fram. Koble til sensorene og trykk Start.');
+}
 
 /* ---------- visning ---------- */
 function paintLive(){
@@ -1170,7 +1252,7 @@ function draw(){
   if(R.wo)for(const s of R.wo.segs)if(!s.free)ymax=Math.max(ymax,sv(s,s.hi)*1.1,sv(s,s.lo)*1.1);
   const X=t=>(t-t0)/(t1-t0)*W,Y=w=>H-6-w/ymax*(H-16);
   ctx.globalAlpha=.25;ctx.strokeStyle=ink;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(0,Y(ref));ctx.lineTo(W,Y(ref));ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
-  ctx.fillStyle=ink;ctx.globalAlpha=.6;ctx.font='12px Inter,sans-serif';ctx.fillText(run?'Terskel '+fmt(S.tPace)+' /km · '+ref.toFixed(1)+' km/t':'FTP '+S.ftp,6,Y(ref)-4);ctx.globalAlpha=1;
+  ctx.fillStyle=ink;ctx.globalAlpha=.6;ctx.font='12px '+getComputedStyle(document.body).fontFamily;ctx.fillText(run?'Terskel '+fmt(S.tPace)+' /km · '+ref.toFixed(1)+' km/t':'FTP '+S.ftp,6,Y(ref)-4);ctx.globalAlpha=1;
   if(R.wo){let a=t0;for(const s of R.wo.segs){const x0=X(a),x1=X(a+=s.dur);
     if(s.free){ctx.fillStyle='#8e8e9333';ctx.fillRect(x0,Y(ref*.5),x1-x0,H)}
     else{ctx.fillStyle=segColor(s);ctx.globalAlpha=.4;ctx.beginPath();ctx.moveTo(x0,H);ctx.lineTo(x0,Y(sv(s,s.lo)));ctx.lineTo(x1,Y(sv(s,s.hi)));ctx.lineTo(x1,H);ctx.fill();ctx.globalAlpha=1}}
@@ -1195,63 +1277,209 @@ function sheet({title,text,ok,no,onOk,onNo,auto}){
 }
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)$('shNo').click()},true);
 
-/* ---------- lagring ---------- */
-let done=null;
+/* ---------- lagring, historikk og opplasting ---------- */
+let done=null,hist=[];
 $('bStop').addEventListener('click',()=>{
   if(!R.samples.length){toast('Ingen data å lagre');return}
   sheet({title:'Avslutte økta?',text:S.auto&&S.key?'Økta lagres og lastes opp til intervals.icu.':'Økta lagres, og du kan laste den ned eller opp.',ok:'Avslutt og lagre',no:RUN()?'Fortsett å løpe':'Fortsett å sykle',onOk:finishRide});
 });
-function finishRide(){
+const avgNz=(a,f)=>{let t=0,n=0;for(const x of a){const v=f(x);if(v){t+=v;n++}}return n?t/n:0};
+const maxOf=(a,f)=>a.reduce((m,x)=>Math.max(m,f(x)||0),0);
+function stats(r){
+  const a=r.samples,n=a.length||1;
+  return {dur:a.length,avgW:Math.round(a.reduce((t,x)=>t+x.w,0)/n),maxW:maxOf(a,x=>x.w),avgH:Math.round(avgNz(a,x=>x.h)),maxH:maxOf(a,x=>x.h),avgC:Math.round(avgNz(a,x=>x.c)),avgVe:+avgNz(a,x=>x.ve).toFixed(1)};
+}
+/* runder: ett drag per steg i økta, ellers én per km (løp) eller hele økta */
+function lapsOf(r){
+  const a=r.samples||[],out=[];if(!a.length)return out;
+  const byKm=r.sport==='run'&&!a.some(x=>x.g!=null),key=x=>byKm?Math.floor(Math.max(0,x.d-.01)/1000):(x.g??-1);
+  let i0=0;
+  for(let i=1;i<=a.length;i++){if(i<a.length&&key(a[i])===key(a[i0]))continue;
+    const seg=a.slice(i0,i),k=key(a[i0]),info=!byKm&&r.segs?r.segs[k]:null;
+    out.push({i0,i1:i-1,dur:seg.length,dist:a[i-1].d-(i0?a[i0-1].d:0),w:Math.round(seg.reduce((t,x)=>t+x.w,0)/seg.length),mw:maxOf(seg,x=>x.w),h:Math.round(avgNz(seg,x=>x.h)),mh:maxOf(seg,x=>x.h),c:Math.round(avgNz(seg,x=>x.c)),ve:avgNz(seg,x=>x.ve),
+      label:byKm?'Km '+(k+1):info?(info.l||info.t):'Fritt',tgt:info?info.t:'',kind:info?info.k:'',rest:!!info&&info.k!=='free'&&info.f<(info.k==='hr'?.85:.6)});
+    i0=i}
+  return out;
+}
+async function saveRide(r){
+  const {samples,...meta}=r;
+  await DB.put('rides',meta);await DB.put('streams',{id:r.id,samples});
+  const i=hist.findIndex(x=>x.id===r.id);if(i>=0)hist[i]=meta;else hist.unshift(meta);hist.sort((a,b)=>b.start-a.start);
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
+}
+async function finishRide(){
   if(!R.samples.length)return;
-  R.running=false;
-  done={sport:S.sport,start:R.startTime,samples:R.samples.slice(),dist:R.dist,kj:R.kj,splits:R.splits.slice(),name:R.wo?R.wo.name:RUN()?'Løping (mølle)':R.route?R.route.name:(R.routeName&&R.samples.some(x=>x.la!=null)?R.routeName:'Fri sykling')};
-  const avg=Math.round(done.samples.reduce((a,s)=>a+s.w,0)/done.samples.length);
-  const hs=done.samples.filter(x=>x.h),avgH=hs.length?Math.round(hs.reduce((a,x)=>a+x.h,0)/hs.length):'–',mx=Math.max(...done.samples.map(x=>x.w));
-  $('doneTitle').textContent=done.name;$('doneInfo').textContent=done.start.toLocaleString('no',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
-  let cells;
-  if(done.sport==='run'){const cs=done.samples.filter(x=>x.c),avgC=cs.length?Math.round(cs.reduce((a,x)=>a+x.c,0)/cs.length):'–',ws=done.samples.filter(x=>x.w);
-    cells=[['Tid',fmt(done.samples.length)],['Distanse',(done.dist/1000).toFixed(2)+' km'],['Snittempo',fmtPace(done.dist/done.samples.length*3.6)+' /km'],['Snittpuls',avgH],['Kadens',avgC+(cs.length?' spm':'')],['Stryd-watt',ws.length?Math.round(ws.reduce((a,x)=>a+x.w,0)/ws.length)+' W':'–']]}
-  else cells=[['Tid',fmt(done.samples.length)],['Snittwatt',avg+' W'],['Maks',mx+' W'],['Snittpuls',avgH],['Arbeid',Math.round(done.kj)+' kJ'],['Distanse',(done.dist/1000).toFixed(1)+' km']];
+  R.running=false;wake(false);
+  const ride={id:R.startTime.getTime(),sport:S.sport,start:R.startTime.getTime(),samples:R.samples.slice(),dist:R.dist,kj:R.kj,splits:R.splits.slice(),segs:R.segMap,eventId:R.woInfo?R.woInfo.eventId:null,up:{state:'no'},
+    name:R.woInfo?R.woInfo.name:RUN()?'Løping (mølle)':R.route?R.route.name:(R.routeName&&R.samples.some(x=>x.la!=null)?R.routeName:'Fri sykling')};
+  Object.assign(ride,stats(ride));
+  if(R.wo)endWorkout();if(R.route)endRoute();
+  Object.assign(R,{started:false,el:0,samples:[],dist:0,kj:0,woStart:0,pos:0,v:0,nextKm:1000,kmT:0,splits:[],spd5:[],woInfo:null,segMap:{},gBase:0,routeName:null});
+  setPlay(false);$('bStop').disabled=true;
+  done=ride;showRide();showTab('ferdig');
+  try{await saveRide(ride);await DB.del('kv','current');toast('Økt lagret')}
+  catch(e){log('Lagring feilet: '+e.message);toast('Kunne ikke lagre i nettleseren. Filen lastes ned i stedet.');download(ride,'fit')}
+  renderHist();
+  if(S.auto&&S.key)uploadRide(ride,true);else paintUp();
+}
+function showRide(){
+  const has=!!done;for(const id of ['bUp','bFit','bTcx','bDel'])$(id).disabled=!has;
+  if(!has){$('doneTitle').textContent='Ingen økt ennå';$('doneInfo').textContent='Når du avslutter en økt, ser du oppsummeringen her.';for(const id of ['doneGrid','doneVe','doneSplits','doneLaps','upStat'])$(id).innerHTML='';renderHist();return}
+  const d=done,run=d.sport==='run',a=d.samples;if(d.dur==null)Object.assign(d,stats(d));
+  $('doneTitle').textContent=d.name;$('doneInfo').textContent=new Date(d.start).toLocaleString('no',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+  const hasW=a.some(x=>x.w);
+  const cells=run?[['Tid',fmt(d.dur)],['Distanse',(d.dist/1000).toFixed(2)+' km'],['Snittempo',fmtPace(d.dist/Math.max(1,d.dur)*3.6)+' /km'],['Snittpuls',d.avgH||'–'],['Kadens',d.avgC?d.avgC+' spm':'–'],['Stryd-watt',hasW?Math.round(avgNz(a,x=>x.w))+' W':'–']]
+    :[['Tid',fmt(d.dur)],['Snittwatt',d.avgW+' W'],['Maks',d.maxW+' W'],['Snittpuls',d.avgH||'–'],['Arbeid',Math.round(d.kj)+' kJ'],['Distanse',(d.dist/1000).toFixed(1)+' km']];
   $('doneGrid').innerHTML=cells.map(([k,v])=>`<div>${k}<b>${esc(v)}</b></div>`).join('');
-  const ves=done.samples.filter(x=>x.ve);
+  const ves=a.filter(x=>x.ve);
   if(ves.length&&veSet()){const n=[0,0,0,0,0];for(const x of ves)n[veZone(x.ve)]++;
     $('doneVe').innerHTML='<div class="zsum"><h4 style="margin:0 0 8px;font-size:15px">Tid i Tyme-soner</h4><div class="bar">'+n.map((c,i)=>c?`<span style="flex:${c};background:${VZC[i]}"></span>`:'').join('')+'</div><div class="leg">'+n.map((c,i)=>`<span><i style="background:${VZC[i]}"></i>${VZ[i]} ${fmt(c)}</span>`).join('')+'</div></div>'}
-  else $('doneVe').innerHTML=ves.length?'<p class="zsum" style="color:var(--ink2);font-size:14px">Snitt-VE '+(ves.reduce((a,x)=>a+x.ve,0)/ves.length).toFixed(0)+' L/min. Legg inn Tyme-tersklene under Innstillinger for å se tid i soner.</p>':'';
-  $('doneSplits').innerHTML=done.splits&&done.splits.length?'<div class="splits">Km-tider: '+done.splits.map((t,i)=>`${i+1}: <b>${fmt(t)}</b>`).join(' ')+'</div>':'';
-  $('bTcx').disabled=$('bUp').disabled=false;
-  if(R.wo)endWorkout();if(R.route)endRoute();Object.assign(R,{started:false,el:0,samples:[],dist:0,kj:0,woStart:0,pos:0,v:0,nextKm:1000,kmT:0,splits:[],spd5:[]});
-  setPlay(false);$('bStop').disabled=true;
-  showTab('ferdig');toast('Økt lagret');
-  try{localStorage.setItem('trakk.lastRide',JSON.stringify(done))}catch{}
-  $('upStat').className='';$('upStat').textContent='';
-  if(S.auto&&S.key)upload(true);else if(S.auto)$('upStat').textContent='Legg inn API-nøkkel under Innstillinger for automatisk opplasting.';
+  else $('doneVe').innerHTML=ves.length?'<p class="zsum" style="color:var(--ink2);font-size:14px">Snitt-VE '+d.avgVe.toFixed(0)+' L/min. Legg inn Tyme-tersklene under Innstillinger for å se tid i soner.</p>':'';
+  const laps=lapsOf(d),hasVe=ves.length>0;
+  $('doneSplits').innerHTML='';
+  $('doneLaps').innerHTML=laps.length>1?'<div class="laps"><table><tr><th>Drag</th><th>Tid</th>'+(run?'<th>Tempo</th>':'')+(hasW?'<th>Watt</th>':'')+'<th>Puls</th>'+(hasVe?'<th>VE</th>':'')+'</tr>'+
+    laps.map(l=>`<tr${l.rest?' class="r"':''}><td>${esc(l.label)}${l.tgt&&l.tgt!==l.label?' <span style="color:var(--ink2)">· '+esc(l.tgt)+'</span>':''}</td><td>${fmt(l.dur)}</td>${run?'<td>'+fmtPace(l.dist/l.dur*3.6)+'</td>':''}${hasW?'<td>'+l.w+'</td>':''}<td>${l.h||'–'}</td>${hasVe?'<td>'+(l.ve?l.ve.toFixed(0):'–')+'</td>':''}</tr>`).join('')+'</table></div>':'';
+  paintUp();renderHist();
 }
-function tcx(){
-  const iso=t=>new Date(t).toISOString(),s=done.samples;
-  const hr=s.filter(x=>x.h),avgH=hr.length?Math.round(hr.reduce((a,x)=>a+x.h,0)/hr.length):0;
-  const run=done.sport==='run';
-  const pts=s.map(x=>`<Trackpoint><Time>${iso(x.t)}</Time>${x.la!=null?`<Position><LatitudeDegrees>${x.la.toFixed(6)}</LatitudeDegrees><LongitudeDegrees>${x.lo.toFixed(6)}</LongitudeDegrees></Position><AltitudeMeters>${x.al.toFixed(1)}</AltitudeMeters>`:''}<DistanceMeters>${x.d.toFixed(1)}</DistanceMeters>${x.h?`<HeartRateBpm><Value>${x.h}</Value></HeartRateBpm>`:''}${run?'':`<Cadence>${Math.min(254,x.c|0)}</Cadence>`}<Extensions><ns3:TPX><ns3:Speed>${(x.s/3.6).toFixed(2)}</ns3:Speed>${run&&x.c?`<ns3:RunCadence>${Math.min(254,Math.round(x.c/2))}</ns3:RunCadence>`:''}<ns3:Watts>${x.w|0}</ns3:Watts></ns3:TPX></Extensions></Trackpoint>`).join('');
+function renderHist(){
+  $('hist').innerHTML=hist.map(m=>{const dt=new Date(m.start),u=m.up?m.up.state:'no';
+    return `<button class="hrow${done&&done.id===m.id?' act':''}" data-h="${m.id}"><span class="u ${u==='ok'?'ok':u==='err'?'err':''}" title="${u==='ok'?'Lastet opp':u==='err'?'Ikke lastet opp ennå':'Bare lagret her'}"></span><span class="d">${dt.toLocaleDateString('no',{day:'numeric',month:'short'})} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}</span><span class="n">${esc(m.name)}</span><span class="m">${fmt(m.dur||0)} · ${m.sport==='run'?(m.dist/1000).toFixed(1)+' km':(m.avgW||0)+' W'}</span></button>`}).join('');
+  $('dbInfo').textContent=hist.length+(hist.length===1?' økt':' økter');
+}
+async function openRide(id){
+  const m=hist.find(x=>x.id===id);if(!m)return;
+  let st=null;try{st=await DB.get('streams',id)}catch(e){log('Henting: '+e.message)}
+  done={...m,samples:st&&st.samples||[]};showRide();
+}
+$('hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)openRide(+b.dataset.h)});
+$('bDel').addEventListener('click',()=>{
+  if(!done)return;const id=done.id;
+  sheet({title:'Slette økta?',text:'Økta fjernes fra denne enheten. Er den lastet opp, ligger den fortsatt på intervals.icu.',ok:'Slett',no:'Behold',onOk:async()=>{
+    try{await DB.del('rides',id);await DB.del('streams',id)}catch(e){log('Sletting: '+e.message)}
+    hist=hist.filter(x=>x.id!==id);done=null;if(hist.length)openRide(hist[0].id);else showRide();toast('Økt slettet')}});
+});
+$('bWipe').addEventListener('click',()=>{
+  if(R.started){toast('Avslutt økta først');return}
+  sheet({title:'Slette alle data?',text:'Innstillinger, API-nøkkel, ruter og alle økter fjernes fra denne nettleseren. Økter som er lastet opp til intervals.icu, blir liggende der.',ok:'Slett alt',no:'Avbryt',onOk:async()=>{
+    for(const k of Object.keys(localStorage))if(k.startsWith('trakk.'))localStorage.removeItem(k);
+    await DB.wipe();location.reload()}});
+});
+
+/* ---------- filer ---------- */
+function tcx(r){
+  const iso=t=>new Date(t).toISOString(),a=r.samples,run=r.sport==='run';
+  const pts=a.map(x=>`<Trackpoint><Time>${iso(x.t)}</Time>${x.la!=null?`<Position><LatitudeDegrees>${x.la.toFixed(6)}</LatitudeDegrees><LongitudeDegrees>${x.lo.toFixed(6)}</LongitudeDegrees></Position><AltitudeMeters>${x.al.toFixed(1)}</AltitudeMeters>`:''}<DistanceMeters>${x.d.toFixed(1)}</DistanceMeters>${x.h?`<HeartRateBpm><Value>${x.h}</Value></HeartRateBpm>`:''}${run?'':`<Cadence>${Math.min(254,x.c|0)}</Cadence>`}<Extensions><ns3:TPX><ns3:Speed>${(x.s/3.6).toFixed(2)}</ns3:Speed>${run&&x.c?`<ns3:RunCadence>${Math.min(254,Math.round(x.c/2))}</ns3:RunCadence>`:''}<ns3:Watts>${x.w|0}</ns3:Watts></ns3:TPX></Extensions></Trackpoint>`).join('');
   return `<?xml version="1.0" encoding="UTF-8"?>
-<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Activities><Activity Sport="${run?'Running':'Biking'}"><Id>${iso(s[0].t)}</Id><Lap StartTime="${iso(s[0].t)}"><TotalTimeSeconds>${s.length}</TotalTimeSeconds><DistanceMeters>${done.dist.toFixed(1)}</DistanceMeters><Calories>${Math.round(done.kj)}</Calories>${avgH?`<AverageHeartRateBpm><Value>${avgH}</Value></AverageHeartRateBpm>`:''}<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>${pts}</Track></Lap><Notes>${esc(done.name)}</Notes></Activity></Activities></TrainingCenterDatabase>`;
+<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Activities><Activity Sport="${run?'Running':'Biking'}"><Id>${iso(a[0].t)}</Id><Lap StartTime="${iso(a[0].t)}"><TotalTimeSeconds>${a.length}</TotalTimeSeconds><DistanceMeters>${r.dist.toFixed(1)}</DistanceMeters><Calories>${Math.round(r.kj)}</Calories>${r.avgH?`<AverageHeartRateBpm><Value>${r.avgH}</Value></AverageHeartRateBpm>`:''}<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>${pts}</Track></Lap><Notes>${esc(r.name)}</Notes></Activity></Activities></TrainingCenterDatabase>`;
 }
-const fname=()=>'trakk-'+ymd(done.start)+'-'+String(done.start.getHours()).padStart(2,'0')+String(done.start.getMinutes()).padStart(2,'0')+'.tcx';
-$('bTcx').addEventListener('click',downloadTcx);
-function downloadTcx(){
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([tcx()],{type:'application/vnd.garmin.tcx+xml'}));a.download=fname();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+/* FIT (Garmins format): har plass til pustefrekvens, VE og runder, som TCX mangler.
+   VE og volum per pust skrives som egne utviklerfelt. */
+function fit(r){
+  const a=r.samples,run=r.sport==='run',gps=a.some(x=>x.la!=null),br=a.some(x=>x.ve);
+  const o=[],u8=v=>o.push(v&255),u16=v=>o.push(v&255,(v>>>8)&255),u32=v=>{v=v>>>0;o.push(v&255,(v>>>8)&255,(v>>>16)&255,v>>>24)};
+  const T={e:[1,0,u8,255],u8:[1,2,u8,255],u16:[2,0x84,u16,65535],u32:[4,0x86,u32,4294967295],s32:[4,0x85,u32,2147483647]};
+  const fl=v=>{if(v==null||!isFinite(v))return u32(4294967295);const d=new DataView(new ArrayBuffer(4));d.setFloat32(0,v,true);u32(d.getUint32(0,true))};
+  const txt=(v,n)=>{const b=new TextEncoder().encode(v);for(let i=0;i<n;i++)u8(i<n-1&&i<b.length?b[i]:0)};
+  const D={};
+  const def=(l,g,f,dev)=>{D[l]=f;u8(0x40|l|(dev?0x20:0));u8(0);u8(0);u16(g);u8(f.length);
+    for(const [n,t,len] of f){u8(n);u8(len||T[t][0]);u8(t==='str'?7:t==='byte'?13:T[t][1])}
+    if(dev){u8(dev.length);for(const n of dev){u8(n);u8(4);u8(0)}}};
+  const msg=(l,v,dv)=>{u8(l);D[l].forEach(([n,t,len],i)=>{const x=v[i];
+    if(t==='str')txt(x,len);else if(t==='byte')for(let k=0;k<len;k++)u8(x[k]);else T[t][2](x==null||!isFinite(x)?T[t][3]:Math.round(x))});
+    if(dv)for(const x of dv)fl(x)};
+  const ts=t=>Math.round(t/1000)-631065600,t0=a[0].t-1000,t1=a[a.length-1].t,sport=run?1:2,sub=run?1:gps?58:6;
+  def(0,0,[[0,'e'],[1,'u16'],[2,'u16'],[4,'u32']]);msg(0,[4,255,1,ts(t0)]);
+  if(br){def(1,207,[[1,'byte',16],[3,'u8']]);msg(1,[[0x54,0x72,0xc3,0xa5,0x6b,0x6b,0x2d,0x56,0x45,0x2d,0x70,0x75,0x73,0x74,0x30,0x31],0]);
+    def(2,206,[[0,'u8'],[1,'u8'],[2,'u8'],[3,'str',16],[8,'str',8]]);msg(2,[0,0,136,'VE','L/min']);msg(2,[0,1,136,'TidalVolume','L'])}
+  def(3,21,[[253,'u32'],[0,'e'],[1,'e']]);msg(3,[ts(t0),0,0]);
+  const rf=[[253,'u32'],[5,'u32'],[73,'u32'],[3,'u8'],[4,'u8'],[7,'u16']];
+  if(gps)rf.push([0,'s32'],[1,'s32'],[78,'u32']);if(br)rf.push([99,'u8'],[108,'u16']);
+  def(4,20,rf,br?[0,1]:null);
+  const SC=2147483648/180;let pv=null;
+  for(const x of a){
+    if(pv&&x.t-pv.t>5000){msg(3,[ts(pv.t),0,4]);msg(3,[ts(x.t-1000),0,0])}
+    const v=[ts(x.t),x.d*100,x.s/3.6*1000,x.h||null,run?(x.c?x.c/2:null):x.c,run?(x.w||null):x.w];
+    if(gps)v.push(x.la!=null?x.la*SC:null,x.la!=null?x.lo*SC:null,x.la!=null?(x.al+500)*5:null);
+    if(br)v.push(x.br||null,x.br?x.br*100:null);
+    msg(4,v,br?[x.ve??null,x.ve&&x.br?x.ve/x.br:null]:null);pv=x}
+  msg(3,[ts(t1),0,4]);
+  const laps=lapsOf(r);
+  def(5,19,[[254,'u16'],[253,'u32'],[2,'u32'],[7,'u32'],[8,'u32'],[9,'u32'],[0,'e'],[1,'e'],[15,'u8'],[16,'u8'],[17,'u8'],[19,'u16'],[20,'u16'],[23,'e'],[24,'e'],[25,'e'],[39,'e']]);
+  laps.forEach((l,i)=>{const ls=a[l.i0].t-1000,le=a[l.i1].t;
+    msg(5,[i,ts(le),ts(ls),le-ls,l.dur*1000,l.dist*100,9,1,l.h||null,l.mh||null,run?(l.c?l.c/2:null):l.c,run?(l.w||null):l.w,run?(l.mw||null):l.mw,/oppvarm/i.test(l.label)?2:/nedkj|nedjogg/i.test(l.label)?3:l.rest?1:0,0,sport,sub])});
+  def(6,18,[[254,'u16'],[253,'u32'],[2,'u32'],[7,'u32'],[8,'u32'],[9,'u32'],[0,'e'],[1,'e'],[5,'e'],[6,'e'],[11,'u16'],[16,'u8'],[17,'u8'],[18,'u8'],[20,'u16'],[21,'u16'],[25,'u16'],[26,'u16'],[28,'e']]);
+  msg(6,[0,ts(t1),ts(t0),t1-t0,a.length*1000,r.dist*100,8,1,sport,sub,r.kj,r.avgH||null,r.maxH||null,run?(r.avgC?r.avgC/2:null):r.avgC,run?(r.avgW||null):r.avgW,run?(r.maxW||null):r.maxW,0,laps.length,0]);
+  def(7,34,[[253,'u32'],[0,'u32'],[1,'u16'],[2,'e'],[3,'e'],[4,'e'],[5,'u32']]);
+  msg(7,[ts(t1),a.length*1000,1,0,26,1,ts(t1)-new Date(t1).getTimezoneOffset()*60]);
+  const CT=[0,0xCC01,0xD801,0x1400,0xF001,0x3C00,0x2800,0xE401,0xA001,0x6C00,0x7800,0xB401,0x5000,0x9C01,0x8801,0x4400];
+  const crc=(c,b)=>{let x=CT[c&15];c=(c>>4)&0xFFF;c=c^x^CT[b&15];x=CT[c&15];c=(c>>4)&0xFFF;return c^x^CT[(b>>4)&15]};
+  const n=o.length,head=[14,0x20,0x88,0x08,n&255,(n>>>8)&255,(n>>>16)&255,n>>>24,0x2E,0x46,0x49,0x54];
+  let c=0;for(const b of head)c=crc(c,b);head.push(c&255,c>>8);
+  c=0;for(const b of head)c=crc(c,b);for(const b of o)c=crc(c,b);
+  const out=new Uint8Array(16+n);out.set(head);out.set(o,14);out[14+n]=c&255;out[15+n]=c>>8;return out;
 }
-async function upload(auto){
-  const st=$('upStat');st.className='';st.textContent='Laster opp til intervals.icu …';$('bUp').disabled=true;
+const fname=(r,ext)=>{const d=new Date(r.start);return 'trakk-'+ymd(d)+'-'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+'.'+ext};
+function download(r,ext){
+  if(!r||!r.samples.length)return toast('Økta mangler data');
+  const blob=ext==='fit'?new Blob([fit(r)],{type:'application/octet-stream'}):new Blob([tcx(r)],{type:'application/vnd.garmin.tcx+xml'});
+  const el=document.createElement('a');el.href=URL.createObjectURL(blob);el.download=fname(r,ext);el.click();setTimeout(()=>URL.revokeObjectURL(el.href),5000);
+}
+$('bFit').addEventListener('click',()=>download(done,'fit'));
+$('bTcx').addEventListener('click',()=>download(done,'tcx'));
+
+/* ---------- opplasting til intervals.icu ----------
+   Prøver FIT først (med kobling til planlagt økt), så FIT uten kobling, så TCX.
+   Feiler det, blir økta liggende i historikken og prøves igjen automatisk. */
+const upBusy=new Set();let retryT=null,retryN=0;
+async function icuUp(q,blob,name){
+  if(!S.key)throw new Error('mangler API-nøkkel');
+  const fd=new FormData();fd.append('file',blob,name);
+  const r=await fetch('https://intervals.icu/api/v1/athlete/'+encodeURIComponent(S.ath||'0')+'/activities'+q,{method:'POST',headers:auth(),body:fd});
+  const body=await r.text().catch(()=>'');
+  if(!r.ok){const e=new Error('intervals.icu svarte '+r.status);e.status=r.status;throw e}
+  try{return JSON.parse(body)}catch{return {}}
+}
+async function setUp(id,up){
+  const m=hist.find(x=>x.id===id);if(m){m.up=up;try{await DB.put('rides',m)}catch(e){log('Lagring: '+e.message)}}
+  if(done&&done.id===id)done.up=up;
+  paintUp();renderHist();
+}
+function paintUp(){
+  const st=$('upStat');st.className='';if(!done){st.textContent='';return}
+  const u=done.up||{state:'no'};
+  if(upBusy.has(done.id)){st.textContent='Laster opp til intervals.icu …';$('bUp').disabled=true;return}
+  $('bUp').disabled=false;$('bUp').textContent=u.state==='ok'?'Last opp på nytt':'Last opp til intervals.icu';
+  if(u.state==='ok'){st.className='ok';st.innerHTML='Lastet opp til intervals.icu'+(u.icuId?' · <a href="https://intervals.icu/activities/'+encodeURIComponent(u.icuId)+'" target="_blank" rel="noopener noreferrer">Åpne</a>':'')}
+  else if(u.state==='err'){st.className='bad';st.textContent='Ikke lastet opp ennå ('+u.err+'). '+(u.auth?'Sjekk API-nøkkelen under Innstillinger.':S.auto&&S.key?'Tråkk prøver igjen automatisk. Du kan også laste ned filen og legge den inn selv.':'Prøv igjen, eller last ned filen og legg den inn selv.')}
+  else st.textContent=S.key?'':'Legg inn API-nøkkel under Innstillinger for å laste opp.';
+}
+async function uploadRide(r,auto){
+  if(upBusy.has(r.id))return;upBusy.add(r.id);paintUp();
+  let up;
   try{
-    const fd=new FormData();fd.append('file',new Blob([tcx()],{type:'application/xml'}),fname());
-    await icu('/activities?name='+encodeURIComponent(done.name),{method:'POST',body:fd});
-    st.className='ok';st.textContent='Lastet opp til intervals.icu.';toast('Lastet opp til intervals.icu');
+    if(!r.samples){const st=await DB.get('streams',r.id);r={...r,samples:st&&st.samples||[]}}
+    if(!r.samples.length)throw new Error('økta mangler data');
+    const base='?name='+encodeURIComponent(r.name)+'&external_id=trakk-'+r.id,pair=r.eventId?'&paired_event_id='+encodeURIComponent(r.eventId):'';
+    const tries=[...(pair?[['fit',base+pair]]:[]),['fit',base],['tcx',base]];let res=null,used=null,last=null;
+    for(const [ext,q] of tries){
+      try{res=await icuUp(q,ext==='fit'?new Blob([fit(r)],{type:'application/octet-stream'}):new Blob([tcx(r)],{type:'application/xml'}),fname(r,ext));used=ext;break}
+      catch(e){last=e;if(!(e.status>=400&&e.status<500)||[401,403,429].includes(e.status))throw e;log('Opplasting som '+ext+' ble avvist ('+e.message+')')}}
+    if(!used)throw last;
+    up={state:'ok',at:Date.now(),fmt:used,icuId:res.id||(res.activities&&res.activities[0]&&res.activities[0].id)||null};retryN=0;
+    toast('Lastet opp til intervals.icu');
   }catch(e){
-    log('Opplasting: '+e.message+(e instanceof TypeError?' (nettverk/CORS)':''));
-    st.className='bad';st.textContent='Opplastingen feilet ('+e.message+').'+(auto?' TCX-filen er lastet ned i stedet, så den kan lastes opp manuelt.':'');
-    if(auto)downloadTcx();$('bUp').disabled=false;
+    const net=e instanceof TypeError;log('Opplasting: '+e.message+(net?' (nettverk/CORS)':''));
+    up={state:'err',at:Date.now(),err:net?'fikk ikke kontakt med intervals.icu':e.message,tries:((r.up&&r.up.tries)||0)+1,auth:e.status===401||e.status===403};
+    if(auto&&!up.auth&&up.tries<20){clearTimeout(retryT);retryT=setTimeout(retryPending,[15,60,300,900][Math.min(retryN++,3)]*1000)}
   }
+  upBusy.delete(r.id);await setUp(r.id,up);
 }
-$('bUp').addEventListener('click',()=>upload(false));
+async function retryPending(){
+  if(!S.auto||!S.key||navigator.onLine===false)return;
+  for(const m of hist.filter(x=>x.up&&x.up.state==='err'&&!x.up.auth&&(x.up.tries||0)<20))await uploadRide(m,true);
+}
+addEventListener('online',()=>retryPending());
+$('bUp').addEventListener('click',()=>{if(done)uploadRide(done,false)});
 
 /* ---------- faner ---------- */
 function showTab(t){for(const b of document.querySelectorAll('.tabs button'))b.classList.toggle('act',b.dataset.t===t);
@@ -1261,6 +1489,18 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
 
 addEventListener('beforeunload',e=>{if(R.samples.length){e.preventDefault();e.returnValue=''}});
 setPlay(false);renderRoutes();setSport(S.sport,true);
+(async()=>{
+  try{
+    const old=localStorage.getItem('trakk.lastRide');
+    if(old){try{const q=JSON.parse(old);if(q&&q.samples&&q.samples.length){const t=new Date(q.start).getTime(),r={...q,id:t,start:t,sport:q.sport||'bike',up:{state:'no'}};Object.assign(r,stats(r));await saveRide(r)}}catch{}localStorage.removeItem('trakk.lastRide')}
+    hist=(await DB.all('rides')).sort((a,b)=>b.start-a.start);
+    if(hist.length)await openRide(hist[0].id);else showRide();
+    const cur=await DB.get('kv','current');
+    if(cur&&cur.samples&&cur.samples.length>=5)sheet({title:'Fortsette økta?',text:'Du har en økt fra '+new Date(cur.startTime).toLocaleString('no',{weekday:'long',hour:'2-digit',minute:'2-digit'})+' på '+fmt(cur.el)+' som ikke ble avsluttet.',ok:'Fortsett økta',no:'Lagre og avslutt',onOk:()=>restore(cur),onNo:()=>{restore(cur);finishRide()}});
+    else if(cur)DB.del('kv','current');
+    retryPending();
+  }catch(e){log('Database: '+e.message);showRide()}
+})();
 new ResizeObserver(()=>{drawRide();if(draft)drawProfile($('rProf'),draft)}).observe(document.body);
 }
 </script>

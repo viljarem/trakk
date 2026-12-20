@@ -1,0 +1,11 @@
+{
+  "name": "trakk",
+  "private": true,
+  "description": "Treningsapp for sykkelrulle og tredemølle i nettleseren",
+  "scripts": {
+    "test": "node tests/run.js"
+  },
+  "devDependencies": {
+    "@garmin/fitsdk": "^21.0.0"
+  }
+}
