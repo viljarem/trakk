@@ -1459,7 +1459,7 @@ async function uploadRide(r,auto){
   try{
     if(!r.samples){const st=await DB.get('streams',r.id);r={...r,samples:st&&st.samples||[]}}
     if(!r.samples.length)throw new Error('økta mangler data');
-    const base='?name='+encodeURIComponent(r.name)+'&external_id=trakk-'+r.id,pair=r.eventId?'&paired_event_id='+encodeURIComponent(r.eventId):'';
+    const base='?name='+encodeURIComponent(r.name)+'&device_name='+encodeURIComponent('Tråkk')+'&external_id=trakk-'+r.id,pair=r.eventId?'&paired_event_id='+encodeURIComponent(r.eventId):'';
     const tries=[...(pair?[['fit',base+pair]]:[]),['fit',base],['tcx',base]];let res=null,used=null,last=null;
     for(const [ext,q] of tries){
       try{res=await icuUp(q,ext==='fit'?new Blob([fit(r)],{type:'application/octet-stream'}):new Blob([tcx(r)],{type:'application/xml'}),fname(r,ext));used=ext;break}
