@@ -226,7 +226,7 @@ body.ride .pill small{display:none}
 .sum .row{display:flex;gap:10px;flex-wrap:wrap}
 #doneInfo{color:var(--ink2);margin:0}
 
-#toast{position:fixed;left:50%;top:12px;transform:translate(-50%,-80px) scale(.9);z-index:50;background:#000;color:#fff;padding:12px 22px;border-radius:24px;font-size:15px;font-weight:600;box-shadow:0 8px 30px #0000004d;transition:transform .45s cubic-bezier(.2,1.2,.3,1),opacity .3s;opacity:0;pointer-events:none;max-width:calc(100% - 24px);text-align:center}
+#toast{position:fixed;left:50%;top:12px;transform:translate(-50%,-80px) scale(.9);z-index:70;background:#000;color:#fff;padding:12px 22px;border-radius:24px;font-size:15px;font-weight:600;box-shadow:0 8px 30px #0000004d;transition:transform .45s cubic-bezier(.2,1.2,.3,1),opacity .3s;opacity:0;pointer-events:none;max-width:calc(100% - 24px);text-align:center}
 #toast.show{transform:translate(-50%,0) scale(1);opacity:1}
 /* bryter */
 .sw{appearance:none;-webkit-appearance:none;width:51px!important;min-height:31px!important;height:31px;border-radius:16px;background:var(--card2);position:relative;cursor:pointer;transition:background .2s;flex:none;margin:0}
@@ -281,6 +281,123 @@ body.ride .pill small{display:none}
 #gearBox .lbl{font-size:11px}
 #gearN{font:700 26px var(--font);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--blue)}
 kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:2px 6px;color:var(--ink2)}
+
+/* styrke og kjerne */
+body.str .bikeonly{display:none!important}body:not(.str) .stronly{display:none!important}body.str .strhide{display:none!important}
+body.str #warn,body.str.nobt .pill{display:none!important}
+#strLive,#strBar{display:none}
+body.live .segbar,body.live .panel,body.live #sportSeg{display:none!important}
+body.live #clock{display:block}
+body.live #strLive{display:grid;gap:12px;width:100%;max-width:720px;margin:0 auto}
+.exl{font-size:14px;color:var(--ink2);line-height:1.45}
+.qhead{background:var(--card);border-radius:22px;padding:16px 18px}
+.qtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.qtop h2{margin:2px 0 0;font:700 24px/1.15 var(--font);letter-spacing:-.02em}
+.btn.qend{background:color-mix(in srgb,var(--red) 14%,var(--card2));color:var(--red);flex:none}
+.qstats{display:flex;gap:26px;margin-top:12px;flex-wrap:wrap}
+.qstats div{font-size:13px;color:var(--ink2)}
+.qstats b{display:block;font:600 26px/1.15 var(--font);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.qstats small{font-size:15px;color:var(--ink2);font-weight:600}
+#qHr{color:var(--pink)}
+#qNote{margin:12px 0 0;font-size:14px;color:var(--ink2);white-space:pre-line;max-height:7.2em;overflow:auto}
+.qx{background:var(--card);border-radius:22px;padding:10px 10px 4px}
+.qempty{padding:18px;color:var(--ink2);font-size:15px;text-align:center}
+.qxh{display:flex;align-items:center;gap:8px;padding:0 2px 0 0}
+.qxn{flex:1;text-align:start;font:600 19px/1.25 var(--font);letter-spacing:-.015em;color:var(--blue);padding:6px;min-height:40px}
+.qxn small{font-size:13px;font-weight:500;color:var(--ink2);margin-left:4px}
+.qxm{width:36px;height:36px;border-radius:18px;background:var(--card2);display:grid;place-items:center;flex:none;color:var(--ink2)}
+.qxm svg{width:18px;height:18px}
+.qsub{font-size:13px;color:var(--ink2);margin:0 6px 6px;line-height:1.4}
+.qsub b{color:var(--green);font-weight:600}
+.qrow{display:grid;grid-template-columns:30px minmax(0,1fr) 76px 64px 44px;gap:8px;align-items:center;min-height:46px;padding:3px 4px;border-radius:12px}
+.qx.t .qrow{grid-template-columns:30px minmax(0,1fr) 72px 40px 44px}
+.qx.t.wt .qrow{grid-template-columns:30px minmax(0,1fr) 60px 56px 40px 44px;gap:6px}
+.qrow.hd{min-height:22px;padding-block:0;font-size:12px;font-weight:600;color:var(--ink2)}
+.qrow.hd span:nth-child(n+3){text-align:center}
+.qrow.done{background:color-mix(in srgb,var(--green) 14%,transparent)}
+.qn{height:34px;border-radius:9px;font-size:15px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.qrow.wu .qn{color:var(--orange)}
+.qp{font-size:14px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.qrow input{width:100%;height:38px;border:0;border-radius:10px;background:var(--card2);color:var(--ink);font:600 17px var(--font);text-align:center;font-variant-numeric:tabular-nums;outline:none;padding:0 4px}
+.qrow input:focus{box-shadow:0 0 0 2px var(--blue)}
+.qrow input::placeholder{color:color-mix(in srgb,var(--ink) 42%,transparent);font-weight:500}
+.qrow.done input{background:none}
+.qok,.qgo{height:38px;border-radius:10px;background:var(--card2);display:grid;place-items:center;color:var(--ink2)}
+.qok svg,.qgo svg{width:18px;height:18px}
+.qgo{color:var(--orange)}
+.qrow.done .qok{background:var(--green);color:#fff}
+.qft{display:flex;justify-content:space-between;align-items:center}
+.qft button{color:var(--blue);font-weight:500;font-size:15px;height:40px;padding:0 8px}
+.qft .rs{color:var(--ink2);font-weight:400}
+.prb{display:inline-block;font:700 11px/1 var(--font);padding:3px 5px;border-radius:6px;background:color-mix(in srgb,var(--orange) 22%,transparent);color:var(--orange);vertical-align:1px}
+.qadd{justify-self:center;height:46px;padding:0 24px;border-radius:23px}
+.shake{animation:shake .3s;box-shadow:0 0 0 2px var(--red)!important}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#strBar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;width:min(calc(100% - 24px),720px);background:var(--glass);backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);border:.5px solid var(--sep);border-radius:26px;padding:10px 10px 10px 18px;align-items:center;gap:14px;box-shadow:0 10px 40px #0000002e;overflow:hidden}
+body.live #strBar{display:flex}
+#sbBig{font:700 32px/1 var(--font);letter-spacing:-.03em;font-variant-numeric:tabular-nums;flex:none}
+#sbBig:empty{display:none}
+#strBar.rest #sbBig{color:var(--blue)}#strBar.lead #sbBig,#strBar.work #sbBig{color:var(--orange)}
+#sbTxt{flex:1;min-width:0;font-size:14px;line-height:1.3;color:var(--ink2)}
+#sbTxt b{color:var(--ink);font-weight:600}
+#sbBtns{display:flex;gap:6px;flex:none}
+#sbBtns button{height:44px;min-width:52px;padding:0 14px;border-radius:22px;background:var(--card2);font-size:15px}
+#sbBtns .pri{background:var(--blue);color:#fff}
+#strBar.work #sbBtns .pri,#strBar.work #sbProg{background:var(--orange)}
+#sbProg{position:absolute;left:0;bottom:0;height:3px;background:var(--blue);width:0}
+@media(max-width:400px){#strBar{gap:10px;padding-left:14px}#sbBig{font-size:28px}#sbBtns button{min-width:46px;padding:0 11px}}
+/* smal skjerm: tidtaker og knapper på første linje, teksten under på én linje */
+@media(max-width:560px){#strBar.rest,#strBar.lead,#strBar.work{flex-wrap:wrap;row-gap:4px}
+  #strBar.rest #sbBtns,#strBar.lead #sbBtns,#strBar.work #sbBtns{margin-left:auto}
+  #strBar.rest #sbTxt,#strBar.lead #sbTxt,#strBar.work #sbTxt{order:3;flex-basis:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:430px){.qstats{gap:4px 14px}.qstats b{font-size:21px}.hrow .mv{display:none}}
+/* stort ark: velg øvelse, mal, historikk og avslutning */
+#xs{z-index:55}
+.xsbox{width:min(100%,560px);max-height:min(86dvh,780px);background:var(--card);border-radius:28px;display:flex;flex-direction:column;overflow:hidden;animation:up .35s cubic-bezier(.2,1,.3,1);margin-bottom:max(12px,env(safe-area-inset-bottom))}
+.xshd{display:flex;align-items:center;gap:10px;padding:18px 18px 10px}
+.xshd h3{flex:1;margin:0;font:700 21px/1.2 var(--font);letter-spacing:-.02em}
+.xsx{width:32px;height:32px;border-radius:16px;background:var(--card2);display:grid;place-items:center;color:var(--ink2);flex:none}
+.xsx svg{width:14px;height:14px}
+.xsbd{overflow:auto;padding:2px 18px 18px;overscroll-behavior:contain}
+.xsft{display:flex;gap:10px;flex-wrap:wrap;padding:12px 18px 16px;border-top:.5px solid var(--sep)}
+.xsft .btn{flex:1 1 auto;height:48px;border-radius:14px;font-size:16px}
+.srch{position:sticky;top:0;z-index:1;width:100%;height:40px;border:0;border-radius:12px;background:var(--card2);color:var(--ink);font:17px var(--font);padding:0 14px;outline:none;margin-bottom:4px;box-shadow:0 -8px 0 var(--card)}
+.pkg{font-size:13px;font-weight:600;color:var(--ink2);margin:14px 8px 2px}
+.pk{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 10px;border-radius:12px;text-align:start;font-weight:500;font-size:16px}
+.pk:hover{background:var(--card2)}
+.pk span{flex:1}.pk small{color:var(--ink2);font-size:13px;font-weight:400}
+.mi{display:block;width:100%;min-height:48px;text-align:start;padding:0 4px;font-size:17px;font-weight:400;color:var(--blue);border-top:.5px solid var(--sep);border-radius:0}
+.mi.red{color:var(--red)}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;font-size:16px}
+.stp{display:flex;align-items:center;gap:6px}
+.stp button{width:38px;height:38px;border-radius:19px;background:var(--card2);font-size:20px;line-height:1}
+.stp b{min-width:56px;text-align:center;font-variant-numeric:tabular-nums}
+.fl{display:grid;gap:6px;font-size:13px;color:var(--ink2);margin:6px 0 12px}
+.fl input{height:42px;border:0;border-radius:12px;background:var(--card2);color:var(--ink);font:17px var(--font);padding:0 12px;outline:none}
+.fl .segc{justify-self:start}
+.ted{border-top:.5px solid var(--sep);padding:10px 0}
+.ted .tn{display:flex;align-items:center;gap:6px}.ted .tn b{flex:1;font-weight:600}
+.ted .tn button{width:34px;height:34px;border-radius:17px;background:var(--card2);color:var(--ink2);font-size:15px}
+.ted .tv{display:flex;gap:14px;margin-top:8px;flex-wrap:wrap;font-size:13px;color:var(--ink2)}
+.ted .tv label{display:flex;align-items:center;gap:6px}
+.ted .tv input{width:58px;height:36px;border:0;border-radius:9px;background:var(--card2);color:var(--ink);font:600 16px var(--font);text-align:center;outline:none}
+.rpe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0 6px}
+.rpe button{height:44px;border-radius:12px;background:var(--card2);font-size:17px;font-variant-numeric:tabular-nums;transition:transform .15s,background .2s,color .2s}
+.rpe button.act{background:var(--blue);color:#fff}
+#rpeL{font-size:14px;color:var(--ink2);min-height:20px;text-align:center}
+.xsum{font-size:15px;color:var(--ink2);margin:0 0 8px;line-height:1.45}
+.xsum b{color:var(--ink);font-variant-numeric:tabular-nums}
+.hchart{margin:6px 0 10px}
+.hchart svg{display:block;width:100%;height:150px;overflow:visible;touch-action:pan-y}
+.hchart .gl{stroke:var(--sep);stroke-width:1}
+.hchart text{font:500 11px var(--font);fill:var(--ink2)}
+.hchart .ln{fill:none;stroke:var(--blue);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.hchart circle{fill:var(--blue);stroke:var(--card);stroke-width:2}
+.hread{font-size:13px;color:var(--ink2);min-height:19px;margin-top:4px}
+.hread b{color:var(--ink)}
+.hl{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-top:.5px solid var(--sep);font-size:14px}
+.hl span:first-child{color:var(--ink2);flex:none}.hl span:last-child{text-align:end}
+.laps.sx td:nth-child(2),.laps.sx th:nth-child(2){text-align:start;white-space:normal}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
@@ -289,14 +406,14 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 <body>
 <nav class="top"><div class="in">
 <h1>Tråkk</h1>
-<div class="segc" id="sportSeg" role="group" aria-label="Sport"><button data-s="bike">Sykkel</button><button data-s="run">Løp</button></div>
+<div class="segc" id="sportSeg" role="group" aria-label="Sport"><button data-s="bike">Sykkel</button><button data-s="run">Løp</button><button data-s="str">Styrke</button></div>
 <button class="pill bikeonly" id="cTr" aria-label="Koble til rulle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M15 6h2l1.5 11M5.5 17 9 9h7l-4.5 8H5.5M9 9 8 6.5"/></svg>Rulle<span class="st" id="dTr"></span></button>
 <button class="pill" id="cHr" aria-label="Koble til pulsbelte"><svg viewBox="0 0 24 24" fill="currentColor" style="color:var(--pink)"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg>Puls<span class="st" id="dHr"></span></button>
 <button class="pill bikeonly" id="cPm" aria-label="Koble til wattmåler"><svg viewBox="0 0 24 24" fill="currentColor" style="color:var(--yellow)"><path d="M13.5 2 4 14h7l-1.5 8L19 10h-7z"/></svg>Wattmåler<span class="st" id="dPm"></span></button>
 <button class="pill bikeonly" id="cCk" aria-label="Koble til Zwift Click"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="5"/><path d="M12 6.5v3M10.5 8h3M10.5 16h3"/></svg>Click <small id="ckBat"></small><span class="st" id="dCk"></span></button>
 <button class="pill bikeonly" id="cDi" aria-label="Koble til Shimano Di2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21V9a4 4 0 0 1 8 0v4"/><path d="M16 13l3 3M8 6V3"/></svg>Di2<span class="st" id="dDi"></span></button>
 <button class="pill runonly" id="cSt" aria-label="Koble til Stryd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--orange)"><path d="M4 17c3 0 4-1 6-4l2-3c1-1.5 2-2 4-2h1l3 3v3c0 2-1 3-3 3H4z"/><path d="M9 14l2 2M12 11l2 2"/></svg>Stryd <small id="stBat"></small><span class="st" id="dSt"></span></button>
-<button class="pill" id="cVp" aria-label="Koble til Tymewear VitalPro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--indigo)"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg>Pust <small id="vpBat"></small><span class="st" id="dVp"></span></button>
+<button class="pill strhide" id="cVp" aria-label="Koble til Tymewear VitalPro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--indigo)"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg>Pust <small id="vpBat"></small><span class="st" id="dVp"></span></button>
 <span id="clock" aria-hidden="true"></span>
 <button class="pill ico" id="bFull" aria-label="Fullskjerm" title="Fullskjerm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </div></nav>
@@ -304,7 +421,7 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 <main>
 <div id="warn">Denne nettleseren har ikke Web Bluetooth. Åpne Tråkk i Chrome eller Edge.</div>
 
-<section class="hero">
+<section class="hero strhide">
 <div class="ringcard">
 <div class="ring" id="ring">
 <svg viewBox="0 0 200 200"><circle class="track" cx="100" cy="100" r="86"/><circle class="prog" id="ringP" cx="100" cy="100" r="86" stroke-dasharray="540.35" stroke-dashoffset="540.35"/></svg>
@@ -321,12 +438,12 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 </div>
 </section>
 
-<section class="rideRoute" id="rideRoute" hidden>
+<section class="rideRoute strhide" id="rideRoute" hidden>
 <div id="rideMap"></div>
 <div class="rp"><div class="hd"><h2>Profil</h2><span id="rideInfo"></span></div><canvas id="rideProf"></canvas></div>
 </section>
 
-<section class="chart">
+<section class="chart strhide">
 <div class="hd"><h2 id="chartH">Fri sykling</h2><span class="lg" id="chartLg"></span><span id="seginfo"></span></div>
 <div id="chartWrap"><canvas id="chart" role="img" aria-label="Graf over økta: plan og effekt eller fart, puls og pust"></canvas><div id="tip" hidden></div></div>
 </section>
@@ -338,10 +455,21 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 <button data-t="innst">Innstillinger</button>
 </div></div>
 
+<section id="strLive" class="stronly" aria-label="Styrkeøkt">
+<div class="qhead">
+<div class="qtop"><div><div class="lbl">Styrke</div><h2 id="qName">Styrkeøkt</h2></div><button class="btn qend" id="qEnd">Avslutt</button></div>
+<div class="qstats"><div>Tid<b id="qTime">0:00</b></div><div>Sett<b id="qSets">0/0</b></div><div>Volum<b id="qVol">0</b></div><div id="qHrBox" hidden>Puls<b id="qHr">–</b></div></div>
+<p id="qNote" hidden></p>
+</div>
+<div id="qList"></div>
+<button class="btn sec qadd" id="qAdd">+ Legg til øvelse</button>
+</section>
+
 <section class="panel act" id="p-okter">
-<div class="sect"><h2>Økter</h2>
-<div style="display:flex;gap:4px;flex-wrap:wrap"><button class="lnk" id="bFetch">Hent fra intervals.icu</button><button class="lnk" id="bZwo">Importer .zwo</button><input type="file" id="fZwo" accept=".zwo,.xml" multiple hidden></div></div>
-<div class="list" id="wlist"></div>
+<div class="sect"><h2 id="okH">Økter</h2>
+<div style="display:flex;gap:4px;flex-wrap:wrap"><button class="lnk" id="bFetch">Hent fra intervals.icu</button><button class="lnk strhide" id="bZwo">Importer .zwo</button><button class="lnk stronly" id="bNewTpl">Ny mal</button><input type="file" id="fZwo" accept=".zwo,.xml" multiple hidden></div></div>
+<div class="list strhide" id="wlist"></div>
+<div class="list stronly" id="slist"></div>
 </section>
 
 <section class="panel" id="p-ruter">
@@ -368,7 +496,7 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 <div id="doneSplits"></div>
 <div id="doneLaps"></div>
 <p id="upStat"></p>
-<div class="row" style="margin-top:14px"><button class="btn" id="bUp" disabled>Last opp til intervals.icu</button><button class="btn sec" id="bFit" disabled>Last ned .FIT</button><button class="btn sec" id="bTcx" disabled>Last ned .TCX</button><button class="btn del" id="bDel" disabled>Slett</button></div>
+<div class="row" style="margin-top:14px"><button class="btn" id="bUp" disabled>Last opp til intervals.icu</button><button class="btn sec" id="bFit" disabled>Last ned .FIT</button><button class="btn sec" id="bTcx" disabled>Last ned .TCX</button><button class="btn sec" id="bRepeat" hidden>Gjenta økta</button><button class="btn sec" id="bMkTpl" hidden>Lagre som mal</button><button class="btn del" id="bDel" disabled>Slett</button></div>
 </div>
 <div class="sect" style="margin:26px auto 12px;max-width:720px"><h2 style="font-size:22px">Tidligere økter</h2></div>
 <div class="hist" id="hist"></div>
@@ -394,14 +522,24 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 </div>
 <div class="gf">Uten Stryd bruker Tråkk farten du stiller inn med + / −, så still den likt med mølla. I en økt med tempomål regner Tråkk med at du løper på målfarten. Puls fra Garmin-klokka virker hvis du slår på «Kringkast puls» på klokka.</div>
 </div>
+<div class="stronly">
+<div class="gh">Styrke og kjerne</div>
+<div class="group">
+<div class="cell"><label for="sRestS">Pause i styrkeøvelser (s)</label><input id="sRestS" type="number" min="0" max="600" inputmode="numeric"></div>
+<div class="cell"><label for="sRestC">Pause i kjerneøvelser (s)</label><input id="sRestC" type="number" min="0" max="600" inputmode="numeric"></div>
+<div class="cell"><label for="sKgStep">Vektøkning (kg)</label><input id="sKgStep" type="text" inputmode="decimal" autocomplete="off"></div>
+</div>
+<div class="gf">Klarte du alle repsene i alle settene sist, foreslår Tråkk så mye mer vekt neste gang. Uten vekt foreslår den én rep mer, og i tidsøvelser fem sekunder mer. Pausen kan også endres per øvelse underveis.</div>
+</div>
 <div class="gh">intervals.icu</div>
 <div class="group">
 <div class="cell"><label for="sKey">API-nøkkel</label><input id="sKey" type="password" autocomplete="off" placeholder="Lim inn"></div>
 <div class="cell"><label for="sAth">Atlet-ID</label><input id="sAth" placeholder="0"></div>
 <div class="cell"><label for="sAuto">Last opp automatisk</label><input id="sAuto" type="checkbox" class="sw"></div>
-<div class="cell"><button id="bFtp">Hent terskler fra intervals.icu</button></div>
+<div class="cell strhide"><button id="bFtp">Hent terskler fra intervals.icu</button></div>
 </div>
 <div class="gf">Nøkkelen finner du under Settings → Developer på intervals.icu. Alt lagres bare i denne nettleseren.</div>
+<div class="strhide">
 <div class="gh">Tymewear-soner (VE)</div>
 <div class="group">
 <div class="cell"><label for="sVeE">Endurance (L/min)</label><input id="sVeE" type="number" min="0" max="250" step="0.1" inputmode="decimal" placeholder="–"></div>
@@ -411,9 +549,10 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 <div class="cell"><label for="sVeCal">VE-justering (%)</label><input id="sVeCal" type="number" min="50" max="200" inputmode="numeric"></div>
 </div>
 <div class="gf">Tallene fra Tymetest-analysen i Tyme-appen. Sonene er Z1 under Endurance, Z2 opp til VT1, Z3 opp til VT2, Z4 opp til Topp Z4 og Z5 over. Viser Tråkk en annen VE enn Tyme-appen, juster «VE-justering».</div>
+</div>
 <div class="gh">Lyd</div>
 <div class="group">
-<div class="cell"><label for="sSpeak">Tale og pip ved intervallbytte</label><input id="sSpeak" type="checkbox" class="sw"></div>
+<div class="cell"><label for="sSpeak">Tale og pip ved bytte og pauser</label><input id="sSpeak" type="checkbox" class="sw"></div>
 </div>
 <div class="bikeonly">
 <div class="gh">Virtuelle gir og terreng</div>
@@ -444,14 +583,14 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 <div class="cell"><label>Lagret på denne enheten</label><span id="dbInfo" style="color:var(--ink2);font-size:17px">–</span></div>
 <div class="cell"><button id="bWipe" style="color:var(--red)">Slett alle data på denne enheten</button></div>
 </div>
-<div class="gh">Tastatur</div>
-<div class="group"><div class="cell" style="font-size:15px;color:var(--ink2);flex-wrap:wrap;padding-block:12px"><span><kbd>↑</kbd> <kbd>↓</kbd> juster (watt, gir eller møllefart)</span><span><kbd>shift</kbd> større steg</span><span><kbd>mellomrom</kbd> start/pause</span><span><kbd>V</kbd> øktvisning av/på</span></div></div>
+<div class="gh strhide">Tastatur</div>
+<div class="group strhide"><div class="cell" style="font-size:15px;color:var(--ink2);flex-wrap:wrap;padding-block:12px"><span><kbd>↑</kbd> <kbd>↓</kbd> juster (watt, gir eller møllefart)</span><span><kbd>shift</kbd> større steg</span><span><kbd>mellomrom</kbd> start/pause</span><span><kbd>V</kbd> øktvisning av/på</span></div></div>
 <div class="gh">Logg</div>
 <div class="group"><div id="log"></div></div>
 </section>
 </main>
 
-<div class="dock">
+<div class="dock strhide">
 <button class="play" id="bStart" aria-label="Start"></button>
 <button class="stopb" id="bStop" aria-label="Avslutt og lagre" disabled><svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="2" width="12" height="12" rx="2.5"/></svg></button>
 <div class="segc bikeonly" id="modeSeg"><button data-m="erg" class="act">ERG</button><button data-m="slope">Stigning</button></div>
@@ -465,6 +604,12 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 </div>
 <button class="viewb" id="bView" aria-label="Øktvisning" aria-pressed="false" title="Øktvisning (V)"></button>
 </div>
+<div id="strBar" class="stronly"><b id="sbBig"></b><span id="sbTxt"></span><span id="sbBtns"></span><i id="sbProg"></i></div>
+<div class="sheet" id="xs" hidden><div class="xsbox" role="dialog" aria-modal="true" aria-labelledby="xsT">
+<div class="xshd"><h3 id="xsT"></h3><button class="xsx" data-x="close" aria-label="Lukk"><svg viewBox="0 0 14 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"/></svg></button></div>
+<div class="xsbd" id="xsB"></div>
+<div class="xsft" id="xsF" hidden></div>
+</div></div>
 <div class="sheet" id="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="shT">
 <h3 id="shT"></h3><p id="shP"></p>
 <button class="btn" id="shOk"></button>
@@ -486,8 +631,8 @@ let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('s
 
 /* ---------- innstillinger ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('trakk.'+k);return v===null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('trakk.'+k,JSON.stringify(v))}catch{}}};
-const S=Object.assign({ftp:250,key:'',ath:'0',src:'trainer',step:10,auto:true,ckW:10,ckP:5,vgear:true,ring:50,cog:17,kg:75,bike:8,feel:100,diUp:'1',sport:'bike',tPace:270,rFtp:280,lthr:170,spdSrc:'stryd',sCal:100,tmSpd:10,veE:0,ve1:0,ve2:0,veT:0,veCal:100,speak:true},store.get('settings',{}));
-const RUN=()=>S.sport==='run';
+const S=Object.assign({ftp:250,key:'',ath:'0',src:'trainer',step:10,auto:true,ckW:10,ckP:5,vgear:true,ring:50,cog:17,kg:75,bike:8,feel:100,diUp:'1',sport:'bike',tPace:270,rFtp:280,lthr:170,spdSrc:'stryd',sCal:100,tmSpd:10,veE:0,ve1:0,ve2:0,veT:0,veCal:100,speak:true,restS:90,restC:45,kgStep:2.5},store.get('settings',{}));
+const RUN=()=>S.sport==='run',STR=()=>S.sport==='str';
 const saveS=()=>store.set('settings',S);
 $('sFtp').value=S.ftp;$('sKey').value=S.key;$('sAth').value=S.ath;$('sSrc').value=S.src;$('sStep').value=S.step;$('sAuto').checked=S.auto;$('sCkW').value=S.ckW;$('sCkP').value=S.ckP;$('sVg').checked=S.vgear;$('sRing').value=S.ring;$('sCog').value=S.cog;$('sKg').value=S.kg;$('sBike').value=S.bike;$('sFeel').value=S.feel;$('sDiUp').value=S.diUp;
 $('sFtp').addEventListener('change',e=>{S.ftp=+e.target.value||250;saveS();renderList();draw()});
@@ -515,6 +660,10 @@ $('sSCal').addEventListener('change',e=>{S.sCal=+e.target.value||100;saveS()});
 $('sSpeak').addEventListener('change',e=>{S.speak=e.target.checked;saveS();if(S.speak){beep();say('Tale er på')}});
 for(const k of ['veE','ve1','ve2','veT'])$('s'+k[0].toUpperCase()+k.slice(1)).addEventListener('change',e=>{S[k]=+e.target.value||0;saveS();paintLive();if(!veSet()&&S.veE&&S.ve1&&S.ve2&&S.veT)toast('Tersklene må stige: Endurance < VT1 < VT2 < Topp Z4')});
 $('sVeCal').addEventListener('change',e=>{S.veCal=+e.target.value||100;saveS()});
+$('sRestS').value=S.restS;$('sRestC').value=S.restC;$('sKgStep').value=String(S.kgStep).replace('.',',');
+$('sRestS').addEventListener('change',e=>{S.restS=Math.max(0,Math.min(600,Math.round(+e.target.value||0)));e.target.value=S.restS;saveS()});
+$('sRestC').addEventListener('change',e=>{S.restC=Math.max(0,Math.min(600,Math.round(+e.target.value||0)));e.target.value=S.restC;saveS()});
+$('sKgStep').addEventListener('change',e=>{const v=+String(e.target.value).replace(',','.');if(v>0&&v<=50){S.kgStep=v;saveS()}else toast('Skriv vektøkningen i kg, for eksempel 2,5');e.target.value=String(S.kgStep).replace('.',',')});
 
 /* ---------- Tymewear-soner ---------- */
 const VZ=['Z1 Restitusjon','Z2 Utholdenhet','Z3 Tempo','Z4 Terskel','Z5 VO2maks'],VZC=['#8e8e93','#0a84ff','#30d158','#ff9f0a','#ff453a'];
@@ -541,13 +690,13 @@ const DB=(()=>{let p=null;
 })();
 
 /* ---------- live data ---------- */
-const L={tW:null,tC:null,spd:null,hr:null,pmW:null,pmC:null,tHr:null,br:null,tv:null,ve:null,sSpd:null,sC:null,sW:null,sLast:0,sWLast:0};
+const L={tW:null,tC:null,spd:null,hr:null,hrT:0,pmW:null,pmC:null,tHr:null,br:null,tv:null,ve:null,sSpd:null,sC:null,sW:null,sLast:0,sWLast:0};
 const strydOk=()=>Date.now()-L.sLast<5000;
 const curW=()=>RUN()?(Date.now()-L.sWLast<5000?L.sW:null):S.src==='pm'&&L.pmW!=null?L.pmW:L.tW;
 const curC=()=>RUN()?(strydOk()?L.sC:null):S.src==='pm'&&L.pmC!=null?L.pmC:L.tC;
 
 /* ---------- Bluetooth ---------- */
-if(!('bluetooth' in navigator))$('warn').style.display='block';
+if(!('bluetooth' in navigator)){$('warn').style.display='block';document.body.classList.add('nobt')}
 
 async function withReconnect(dev,setup,dotId,name){
   let tries=0;
@@ -614,7 +763,7 @@ $('cHr').addEventListener('click',async()=>{
     setDot('dHr','wait');
     await withReconnect(dev,async srv=>{
       const ch=await (await srv.getPrimaryService(0x180d)).getCharacteristic(0x2a37);
-      ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;L.hr=v.getUint8(0)&1?v.getUint16(1,true):v.getUint8(1);dataIn()});
+      ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;L.hr=v.getUint8(0)&1?v.getUint16(1,true):v.getUint8(1);L.hrT=Date.now();dataIn()});
       await ch.startNotifications();
     },'dHr','Pulsbelte');
     toast('Pulsbelte tilkoblet');
@@ -660,6 +809,7 @@ function ckPress(dir,down){
   if(down){ckStep(dir);ck.rep=setTimeout(()=>{ck.rep=setInterval(()=>ckStep(dir),220)},550)}
 }
 function ckStep(dir){
+  if(STR())return;
   if(RUN())return adjust(dir);
   if(gearsActive())return shiftGear(dir);
   if(R.wo)R.scale=Math.max(50,Math.min(150,R.scale+dir*S.ckP));
@@ -1056,6 +1206,8 @@ $('bFetch').addEventListener('click',async()=>{
   try{
     const a=new Date(),b=new Date();b.setDate(b.getDate()+7);
     const ev=await icu(`/events?oldest=${ymd(a)}&newest=${ymd(b)}&category=WORKOUT`);
+    if(STR()){plannedStr=ev.filter(x=>/weight|strength/i.test(x.type||'')).map(x=>({id:'icu'+x.id,eventId:x.id,name:x.name||'Styrkeøkt',desc:String(x.description||'').trim(),when:new Date(x.start_date_local).toLocaleDateString('no',{weekday:'short',day:'numeric',month:'short'})}));
+      renderStrHome();toast(plannedStr.length?plannedStr.length+(plannedStr.length===1?' styrkeøkt hentet':' styrkeøkter hentet'):'Ingen styrkeøkter neste 7 dager');return}
     planned=ev.filter(x=>x.workout_doc&&x.workout_doc.steps&&/ride|run/i.test(x.type||'Ride')).map(x=>{const run=/run/i.test(x.type||'');return {id:'icu'+x.id,eventId:x.id,name:x.name||'Økt',src:'intervals.icu',...(run?{sport:'run'}:{}),when:new Date(x.start_date_local).toLocaleDateString('no',{weekday:'short',day:'numeric',month:'short'}),segs:stepsToSegs(x.workout_doc.steps,[],run)}}).filter(w=>w.segs.length);
     renderList();const n=allW().filter(w=>w.src==='intervals.icu').length;toast(n?n+' økter hentet':RUN()?'Ingen løpeøkter neste 7 dager':'Ingen sykkeløkter neste 7 dager');
   }catch(e){toast(e.message);log('Henting: '+e.message+(e instanceof TypeError?' (nettverk/CORS)':''))}
@@ -1114,6 +1266,7 @@ function segSay(s){
   if(s.kind==='power')return Math.round(f*S.rFtp)+' watt';return 'puls '+Math.round(f*S.lthr);
 }
 function applyTrainer(force){
+  if(STR())return;
   if(RUN()){paintTarget();return}
   const t=targetW();
   if(t==null){if(simActive()){simUpdate(force||lastSent!=='sim');lastSent='sim'}else{const key='g0';if(force||lastSent!==key){lastSent=key;sendGrade(0)}}}
@@ -1134,7 +1287,7 @@ function adjust(dir,big){
 }
 $('up').addEventListener('click',()=>adjust(1));$('dn').addEventListener('click',()=>adjust(-1));
 addEventListener('keydown',e=>{
-  if(e.target.matches('input,select,textarea'))return;
+  if(e.target.matches('input,select,textarea')||STR())return;
   if(e.key==='ArrowUp'||e.key==='+'){e.preventDefault();gearsActive()&&!e.shiftKey?shiftGear(1):adjust(1,e.shiftKey)}
   else if(e.key==='ArrowDown'||e.key==='-'){e.preventDefault();gearsActive()&&!e.shiftKey?shiftGear(-1):adjust(-1,e.shiftKey)}
   else if(e.key===' '){e.preventDefault();toggleRun()}
@@ -1168,14 +1321,15 @@ $('bStart').addEventListener('click',toggleRun);
 
 function setSport(sp,init){
   if(!init&&sp===S.sport)return;
-  if(!init&&R.started){toast('Avslutt økta før du bytter sport');return}
+  if(!init&&(R.started||Q)){toast(Q?'Avslutt styrkeøkta før du bytter':'Avslutt økta før du bytter sport');return}
   if(!init){if(R.wo)endWorkout();if(R.route)endRoute();S.sport=sp;saveS()}
-  document.body.classList.toggle('run',RUN());
+  document.body.classList.toggle('run',RUN());document.body.classList.toggle('str',STR());
   for(const b of $('sportSeg').children)b.classList.toggle('act',b.dataset.s===S.sport);
-  if(RUN()&&document.querySelector('.tabs [data-t="ruter"]').classList.contains('act'))showTab('okter');
+  if(S.sport!=='bike'&&document.querySelector('.tabs [data-t="ruter"]').classList.contains('act'))showTab('okter');
+  $('okH').textContent=STR()?'Styrke':'Økter';
   R.mode='erg';for(const x of $('modeSeg').children)x.classList.toggle('act',x.dataset.m==='erg');
-  renderList();paintLive();paintTarget();draw();
-  if(!init){lastSent=null;applyTrainer(true);toast(RUN()?'Løpemodus':'Sykkelmodus')}
+  renderList();renderStrHome();paintLive();paintTarget();draw();
+  if(!init){lastSent=null;applyTrainer(true);toast(STR()?'Styrkemodus':RUN()?'Løpemodus':'Sykkelmodus')}
 }
 $('sportSeg').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setSport(b.dataset.s)});
 
@@ -1227,8 +1381,8 @@ async function wake(on){
   try{if(on){if(!wl&&'wakeLock' in navigator&&!document.hidden){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}
     else if(wl){const x=wl;wl=null;await x.release()}}catch(e){log('Skjermlås: '+e.message)}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)saveCurrent();else{if(R.running)wake(true);pump();repaint()}});
-addEventListener('pagehide',()=>{saveCurrent()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){saveCurrent();if(Q)qSave()}else{if(R.running||Q)wake(true);pump();repaint();if(Q)paintQ()}});
+addEventListener('pagehide',()=>{saveCurrent();if(Q)qSave()});
 
 /* pågående økt lagres hvert 5. sekund, så den kan hentes fram etter krasj eller omlasting */
 let saving=false;
@@ -1481,7 +1635,7 @@ function sheet({title,text,ok,no,onOk,onNo,auto}){
   const close=f=>{clearInterval(shTimer);$('sheet').hidden=true;$('shOk').onclick=$('shNo').onclick=null;f&&f()};
   $('shOk').onclick=()=>close(onOk);$('shNo').onclick=()=>close(onNo);$('shOk').focus();
 }
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden){e.stopPropagation();$('shNo').click()}},true);
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('sheet').hidden){e.stopPropagation();$('shNo').click()}else if(!$('xs').hidden){e.stopPropagation();xsBack()}},true);
 
 /* ---------- lagring, historikk og opplasting ---------- */
 let done=null,hist=[];
@@ -1529,10 +1683,16 @@ async function finishRide(){
   if(S.auto&&S.key)uploadRide(ride,true);else paintUp();
 }
 function showRide(){
-  const has=!!done;for(const id of ['bUp','bFit','bTcx','bDel'])$(id).disabled=!has;
+  const has=!!done,str=has&&done.sport==='str';for(const id of ['bUp','bFit','bTcx','bDel'])$(id).disabled=!has;
+  $('bTcx').hidden=str;$('bRepeat').hidden=$('bMkTpl').hidden=!str;
   if(!has){$('doneTitle').textContent='Ingen økt ennå';$('doneInfo').textContent='Når du avslutter en økt, ser du oppsummeringen her.';for(const id of ['doneGrid','doneVe','doneSplits','doneLaps','upStat'])$(id).innerHTML='';renderHist();return}
-  const d=done,run=d.sport==='run',a=d.samples;if(d.dur==null)Object.assign(d,stats(d));
+  const d=done,run=d.sport==='run',a=d.samples;if(d.dur==null&&!str)Object.assign(d,stats(d));
   $('doneTitle').textContent=d.name;$('doneInfo').textContent=new Date(d.start).toLocaleString('no',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+  if(str){
+    $('doneGrid').innerHTML=[['Tid',fmt(d.dur)],['Sett',d.nSets],['Volum',fmtKg(d.vol)+' kg'],['Øvelser',d.items.length],['Snittpuls',d.avgH||'–'],['RPE',d.rpe||'–']].map(([k,v])=>`<div>${k}<b>${esc(v)}</b></div>`).join('');
+    $('doneVe').innerHTML=$('doneSplits').innerHTML='';
+    $('doneLaps').innerHTML='<div class="laps sx"><table><tr><th>Øvelse</th><th>Sett</th><th>Volum</th></tr>'+d.items.map(it=>{const v=volOf([it]);return `<tr><td>${esc(it.n)}${it.sets.some(s=>s.pr)?' <span class="prb">PR</span>':''}</td><td>${esc(setsTxt(it,it.sets))}</td><td>${v?fmtKg(v)+' kg':'–'}</td></tr>`}).join('')+'</table></div>';
+    paintUp();renderHist();return}
   const hasW=a.some(x=>x.w);
   const cells=run?[['Tid',fmt(d.dur)],['Distanse',(d.dist/1000).toFixed(2)+' km'],['Snittempo',fmtPace(d.dist/Math.max(1,d.dur)*3.6)+' /km'],['Snittpuls',d.avgH||'–'],['Kadens',d.avgC?d.avgC+' spm':'–'],['Stryd-watt',hasW?Math.round(avgNz(a,x=>x.w))+' W':'–']]
     :[['Tid',fmt(d.dur)],['Snittwatt',d.avgW+' W'],['Maks',d.maxW+' W'],['Snittpuls',d.avgH||'–'],['Arbeid',Math.round(d.kj)+' kJ'],['Distanse',(d.dist/1000).toFixed(1)+' km']];
@@ -1549,7 +1709,7 @@ function showRide(){
 }
 function renderHist(){
   $('hist').innerHTML=hist.map(m=>{const dt=new Date(m.start),u=m.up?m.up.state:'no';
-    return `<button class="hrow${done&&done.id===m.id?' act':''}" data-h="${m.id}"><span class="u ${u==='ok'?'ok':u==='err'?'err':''}" title="${u==='ok'?'Lastet opp':u==='err'?'Ikke lastet opp ennå':'Bare lagret her'}"></span><span class="d">${dt.toLocaleDateString('no',{day:'numeric',month:'short'})} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}</span><span class="n">${esc(m.name)}</span><span class="m">${fmt(m.dur||0)} · ${m.sport==='run'?(m.dist/1000).toFixed(1)+' km':(m.avgW||0)+' W'}</span></button>`}).join('');
+    return `<button class="hrow${done&&done.id===m.id?' act':''}" data-h="${m.id}"><span class="u ${u==='ok'?'ok':u==='err'?'err':''}" title="${u==='ok'?'Lastet opp':u==='err'?'Ikke lastet opp ennå':'Bare lagret her'}"></span><span class="d">${dt.toLocaleDateString('no',{day:'numeric',month:'short'})} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}</span><span class="n">${esc(m.name)}</span><span class="m">${fmt(m.dur||0)} · ${m.sport==='str'?(m.nSets||0)+' sett'+(m.vol?'<span class="mv"> · '+fmtKg(m.vol)+' kg</span>':''):m.sport==='run'?(m.dist/1000).toFixed(1)+' km':(m.avgW||0)+' W'}</span></button>`}).join('');
   $('dbInfo').textContent=hist.length+(hist.length===1?' økt':' økter');
 }
 async function openRide(id){
@@ -1562,10 +1722,10 @@ $('bDel').addEventListener('click',()=>{
   if(!done)return;const id=done.id;
   sheet({title:'Slette økta?',text:'Økta fjernes fra denne enheten. Er den lastet opp, ligger den fortsatt på intervals.icu.',ok:'Slett',no:'Behold',onOk:async()=>{
     try{await DB.del('rides',id);await DB.del('streams',id)}catch(e){log('Sletting: '+e.message)}
-    hist=hist.filter(x=>x.id!==id);done=null;if(hist.length)openRide(hist[0].id);else showRide();toast('Økt slettet')}});
+    hist=hist.filter(x=>x.id!==id);done=null;if(hist.length)openRide(hist[0].id);else showRide();renderStrHome();toast('Økt slettet')}});
 });
 $('bWipe').addEventListener('click',()=>{
-  if(R.started){toast('Avslutt økta først');return}
+  if(R.started||Q){toast('Avslutt økta først');return}
   sheet({title:'Slette alle data?',text:'Innstillinger, API-nøkkel, ruter og alle økter fjernes fra denne nettleseren. Økter som er lastet opp til intervals.icu, blir liggende der.',ok:'Slett alt',no:'Avbryt',onOk:async()=>{
     for(const k of Object.keys(localStorage))if(k.startsWith('trakk.'))localStorage.removeItem(k);
     await DB.wipe();location.reload()}});
@@ -1574,14 +1734,16 @@ $('bWipe').addEventListener('click',()=>{
 /* ---------- filer ---------- */
 function tcx(r){
   const iso=t=>new Date(t).toISOString(),a=r.samples,run=r.sport==='run';
+  if(r.sport==='str'){/* reserve for styrke: tid og puls, settene står i beskrivelsen */
+    const t1=r.end||r.start+r.dur*1000,pts=(a.length?a:[{t:r.start},{t:t1}]).map(x=>`<Trackpoint><Time>${iso(x.t)}</Time>${x.h?`<HeartRateBpm><Value>${x.h}</Value></HeartRateBpm>`:''}</Trackpoint>`).join('');
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Other"><Id>${iso(r.start)}</Id><Lap StartTime="${iso(r.start)}"><TotalTimeSeconds>${r.dur}</TotalTimeSeconds><DistanceMeters>0</DistanceMeters><Calories>0</Calories>${r.avgH?`<AverageHeartRateBpm><Value>${r.avgH}</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>${r.maxH}</Value></MaximumHeartRateBpm>`:''}<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>${pts}</Track></Lap><Notes>${esc(r.name)}</Notes></Activity></Activities></TrainingCenterDatabase>`}
   const pts=a.map(x=>`<Trackpoint><Time>${iso(x.t)}</Time>${x.la!=null?`<Position><LatitudeDegrees>${x.la.toFixed(6)}</LatitudeDegrees><LongitudeDegrees>${x.lo.toFixed(6)}</LongitudeDegrees></Position><AltitudeMeters>${x.al.toFixed(1)}</AltitudeMeters>`:''}<DistanceMeters>${x.d.toFixed(1)}</DistanceMeters>${x.h?`<HeartRateBpm><Value>${x.h}</Value></HeartRateBpm>`:''}${run?'':`<Cadence>${Math.min(254,x.c|0)}</Cadence>`}<Extensions><ns3:TPX><ns3:Speed>${(x.s/3.6).toFixed(2)}</ns3:Speed>${run&&x.c?`<ns3:RunCadence>${Math.min(254,Math.round(x.c/2))}</ns3:RunCadence>`:''}<ns3:Watts>${x.w|0}</ns3:Watts></ns3:TPX></Extensions></Trackpoint>`).join('');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Activities><Activity Sport="${run?'Running':'Biking'}"><Id>${iso(a[0].t)}</Id><Lap StartTime="${iso(a[0].t)}"><TotalTimeSeconds>${a.length}</TotalTimeSeconds><DistanceMeters>${r.dist.toFixed(1)}</DistanceMeters><Calories>${Math.round(r.kj)}</Calories>${r.avgH?`<AverageHeartRateBpm><Value>${r.avgH}</Value></AverageHeartRateBpm>`:''}<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>${pts}</Track></Lap><Notes>${esc(r.name)}</Notes></Activity></Activities></TrainingCenterDatabase>`;
 }
-/* FIT (Garmins format): har plass til pustefrekvens, VE og runder, som TCX mangler.
-   VE og volum per pust skrives som egne utviklerfelt. */
-function fit(r){
-  const a=r.samples,run=r.sport==='run',gps=a.some(x=>x.la!=null),br=a.some(x=>x.ve);
+/* FIT-skriver (Garmins format): definisjoner, meldinger og sjekksum. Felles for alle øktfilene. */
+function fitWriter(){
   const o=[],u8=v=>o.push(v&255),u16=v=>o.push(v&255,(v>>>8)&255),u32=v=>{v=v>>>0;o.push(v&255,(v>>>8)&255,(v>>>16)&255,v>>>24)};
   const T={e:[1,0,u8,255],u8:[1,2,u8,255],u16:[2,0x84,u16,65535],u32:[4,0x86,u32,4294967295],s32:[4,0x85,u32,2147483647]};
   const fl=v=>{if(v==null||!isFinite(v))return u32(4294967295);const d=new DataView(new ArrayBuffer(4));d.setFloat32(0,v,true);u32(d.getUint32(0,true))};
@@ -1593,7 +1755,21 @@ function fit(r){
   const msg=(l,v,dv)=>{u8(l);D[l].forEach(([n,t,len],i)=>{const x=v[i];
     if(t==='str')txt(x,len);else if(t==='byte')for(let k=0;k<len;k++)u8(x[k]);else T[t][2](x==null||!isFinite(x)?T[t][3]:Math.round(x))});
     if(dv)for(const x of dv)fl(x)};
-  const ts=t=>Math.round(t/1000)-631065600,t0=a[0].t-1000,t1=a[a.length-1].t,sport=run?1:2,sub=run?1:gps?58:6;
+  const end=()=>{
+    const CT=[0,0xCC01,0xD801,0x1400,0xF001,0x3C00,0x2800,0xE401,0xA001,0x6C00,0x7800,0xB401,0x5000,0x9C01,0x8801,0x4400];
+    const crc=(c,b)=>{let x=CT[c&15];c=(c>>4)&0xFFF;c=c^x^CT[b&15];x=CT[c&15];c=(c>>4)&0xFFF;return c^x^CT[(b>>4)&15]};
+    const n=o.length,head=[14,0x20,0x88,0x08,n&255,(n>>>8)&255,(n>>>16)&255,n>>>24,0x2E,0x46,0x49,0x54];
+    let c=0;for(const b of head)c=crc(c,b);head.push(c&255,c>>8);
+    c=0;for(const b of head)c=crc(c,b);for(const b of o)c=crc(c,b);
+    const out=new Uint8Array(16+n);out.set(head);out.set(o,14);out[14+n]=c&255;out[15+n]=c>>8;return out};
+  return {def,msg,end,ts:t=>Math.round(t/1000)-631065600};
+}
+/* FIT for sykkel og løp: har plass til pustefrekvens, VE og runder, som TCX mangler.
+   VE og volum per pust skrives som egne utviklerfelt. */
+function fit(r){
+  if(r.sport==='str')return fitStr(r);
+  const a=r.samples,run=r.sport==='run',gps=a.some(x=>x.la!=null),br=a.some(x=>x.ve);
+  const {def,msg,ts,end}=fitWriter(),t0=a[0].t-1000,t1=a[a.length-1].t,sport=run?1:2,sub=run?1:gps?58:6;
   def(0,0,[[0,'e'],[1,'u16'],[2,'u16'],[4,'u32']]);msg(0,[4,255,1,ts(t0)]);
   if(br){def(1,207,[[1,'byte',16],[3,'u8']]);msg(1,[[0x54,0x72,0xc3,0xa5,0x6b,0x6b,0x2d,0x56,0x45,0x2d,0x70,0x75,0x73,0x74,0x30,0x31],0]);
     def(2,206,[[0,'u8'],[1,'u8'],[2,'u8'],[3,'str',16],[8,'str',8]]);msg(2,[0,0,136,'VE','L/min']);msg(2,[0,1,136,'TidalVolume','L'])}
@@ -1617,16 +1793,34 @@ function fit(r){
   msg(6,[0,ts(t1),ts(t0),t1-t0,a.length*1000,r.dist*100,8,1,sport,sub,r.kj,r.avgH||null,r.maxH||null,run?(r.avgC?r.avgC/2:null):r.avgC,run?(r.avgW||null):r.avgW,run?(r.maxW||null):r.maxW,0,laps.length,0]);
   def(7,34,[[253,'u32'],[0,'u32'],[1,'u16'],[2,'e'],[3,'e'],[4,'e'],[5,'u32']]);
   msg(7,[ts(t1),a.length*1000,1,0,26,1,ts(t1)-new Date(t1).getTimezoneOffset()*60]);
-  const CT=[0,0xCC01,0xD801,0x1400,0xF001,0x3C00,0x2800,0xE401,0xA001,0x6C00,0x7800,0xB401,0x5000,0x9C01,0x8801,0x4400];
-  const crc=(c,b)=>{let x=CT[c&15];c=(c>>4)&0xFFF;c=c^x^CT[b&15];x=CT[c&15];c=(c>>4)&0xFFF;return c^x^CT[(b>>4)&15]};
-  const n=o.length,head=[14,0x20,0x88,0x08,n&255,(n>>>8)&255,(n>>>16)&255,n>>>24,0x2E,0x46,0x49,0x54];
-  let c=0;for(const b of head)c=crc(c,b);head.push(c&255,c>>8);
-  c=0;for(const b of head)c=crc(c,b);for(const b of o)c=crc(c,b);
-  const out=new Uint8Array(16+n);out.set(head);out.set(o,14);out[14+n]=c&255;out[15+n]=c>>8;return out;
+  return end();
+}
+/* FIT for styrke: sport «training», type «strength training», og én sett-melding per sett med reps, vekt og
+   Garmins øvelseskode, slik klokkene skriver dem. Pausene mellom settene blir egne hvilesett. */
+function fitStr(r){
+  const {def,msg,ts,end}=fitWriter(),t0=r.start,t1=r.end||r.start+r.dur*1000,hr=r.samples||[];
+  def(0,0,[[0,'e'],[1,'u16'],[2,'u16'],[4,'u32']]);msg(0,[4,255,1,ts(t0)]);
+  def(3,21,[[253,'u32'],[0,'e'],[1,'e']]);msg(3,[ts(t0),0,0]);
+  def(4,20,[[253,'u32'],[3,'u8']]);
+  if(hr.length)for(const x of hr)msg(4,[ts(x.t),x.h]);else{msg(4,[ts(t0),null]);msg(4,[ts(t1),null])}
+  def(5,225,[[254,'u32'],[0,'u32'],[3,'u16'],[4,'u16'],[5,'e'],[6,'u32'],[7,'u16'],[8,'u16'],[9,'u16'],[10,'u16']]);
+  const all=r.items.flatMap(it=>it.sets.map(s=>({it,s}))).sort((a,b)=>a.s.t1-b.s.t1);let k=0,prev=null;
+  for(const {it,s} of all){
+    if(prev!=null&&s.t0-prev>=1000)msg(5,[ts(s.t0),s.t0-prev,null,null,0,ts(prev),null,null,null,k++]);
+    const f=it.f||[65534,null];
+    msg(5,[ts(s.t1),s.t1-s.t0,it.k==='t'?null:s.reps,s.kg?s.kg*16:null,1,ts(s.t0),f[0],f[1]??65535,1,k++]);prev=s.t1}
+  msg(3,[ts(t1),0,4]);
+  def(6,19,[[254,'u16'],[253,'u32'],[2,'u32'],[7,'u32'],[8,'u32'],[0,'e'],[1,'e'],[15,'u8'],[16,'u8'],[25,'e'],[39,'e']]);
+  msg(6,[0,ts(t1),ts(t0),t1-t0,t1-t0,9,1,r.avgH||null,r.maxH||null,10,20]);
+  def(7,18,[[254,'u16'],[253,'u32'],[2,'u32'],[7,'u32'],[8,'u32'],[0,'e'],[1,'e'],[5,'e'],[6,'e'],[16,'u8'],[17,'u8'],[25,'u16'],[26,'u16'],[28,'e'],[193,'u8']]);
+  msg(7,[0,ts(t1),ts(t0),t1-t0,t1-t0,8,1,10,20,r.avgH||null,r.maxH||null,0,1,0,r.rpe?r.rpe*10:null]);
+  def(8,34,[[253,'u32'],[0,'u32'],[1,'u16'],[2,'e'],[3,'e'],[4,'e'],[5,'u32']]);
+  msg(8,[ts(t1),t1-t0,1,0,26,1,ts(t1)-new Date(t1).getTimezoneOffset()*60]);
+  return end();
 }
 const fname=(r,ext)=>{const d=new Date(r.start);return 'trakk-'+ymd(d)+'-'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+'.'+ext};
 function download(r,ext){
-  if(!r||!r.samples.length)return toast('Økta mangler data');
+  if(!r||(r.sport!=='str'&&!r.samples.length))return toast('Økta mangler data');
   const blob=ext==='fit'?new Blob([fit(r)],{type:'application/octet-stream'}):new Blob([tcx(r)],{type:'application/vnd.garmin.tcx+xml'});
   const el=document.createElement('a');el.href=URL.createObjectURL(blob);el.download=fname(r,ext);el.click();setTimeout(()=>URL.revokeObjectURL(el.href),5000);
 }
@@ -1664,14 +1858,15 @@ async function uploadRide(r,auto){
   let up;
   try{
     if(!r.samples){const st=await DB.get('streams',r.id);r={...r,samples:st&&st.samples||[]}}
-    if(!r.samples.length)throw new Error('økta mangler data');
-    const base='?name='+encodeURIComponent(r.name)+'&device_name='+encodeURIComponent('Tråkk')+'&external_id=trakk-'+r.id,pair=r.eventId?'&paired_event_id='+encodeURIComponent(r.eventId):'';
+    if(r.sport!=='str'&&!r.samples.length)throw new Error('økta mangler data');
+    const base='?name='+encodeURIComponent(r.name)+'&device_name='+encodeURIComponent('Tråkk')+'&external_id=trakk-'+r.id+(r.sport==='str'?'&description='+encodeURIComponent(strDesc(r)):''),pair=r.eventId?'&paired_event_id='+encodeURIComponent(r.eventId):'';
     const tries=[...(pair?[['fit',base+pair]]:[]),['fit',base],['tcx',base]];let res=null,used=null,last=null;
     for(const [ext,q] of tries){
       try{res=await icuUp(q,ext==='fit'?new Blob([fit(r)],{type:'application/octet-stream'}):new Blob([tcx(r)],{type:'application/xml'}),fname(r,ext));used=ext;break}
       catch(e){last=e;if(!(e.status>=400&&e.status<500)||[401,403,429].includes(e.status))throw e;log('Opplasting som '+ext+' ble avvist ('+e.message+')')}}
     if(!used)throw last;
     up={state:'ok',at:Date.now(),fmt:used,icuId:res.id||(res.activities&&res.activities[0]&&res.activities[0].id)||null};retryN=0;
+    if(r.rpe&&up.icuId)setRpe(up.icuId,r.rpe);
     toast('Lastet opp til intervals.icu');
   }catch(e){
     const net=e instanceof TypeError;log('Opplasting: '+e.message+(net?' (nettverk/CORS)':''));
@@ -1680,12 +1875,472 @@ async function uploadRide(r,auto){
   }
   upBusy.delete(r.id);await setUp(r.id,up);
 }
+/* RPE står også i FIT-fila, men legges inn direkte i tillegg, så den alltid kommer med */
+async function setRpe(id,rpe){
+  for(let k=0;k<2;k++){
+    try{const res=await fetch('https://intervals.icu/api/v1/activity/'+encodeURIComponent(id),{method:'PUT',headers:{...auth(),'Content-Type':'application/json'},body:JSON.stringify({icu_rpe:rpe})});
+      if(res.ok){log('RPE '+rpe+' lagt inn på intervals.icu');return}log('RPE: intervals.icu svarte '+res.status)}
+    catch(e){log('RPE: '+e.message)}
+    await new Promise(f=>setTimeout(f,8000));
+  }
+}
 async function retryPending(){
   if(!S.auto||!S.key||navigator.onLine===false)return;
   for(const m of hist.filter(x=>x.up&&x.up.state==='err'&&!x.up.auth&&(x.up.tries||0)<20))await uploadRide(m,true);
 }
 addEventListener('online',()=>retryPending());
 $('bUp').addEventListener('click',()=>{if(done)uploadRide(done,false)});
+
+/* ---------- styrke og kjerne ----------
+   Sett logges mens økta pågår. Tråkk husker hva du løftet sist, og foreslår neste steg etter enkle regler
+   (dobbel progresjon). Økta lagres som FIT med én sett-melding per sett, så intervals.icu får øvelser, reps og vekt. */
+const STR_EX=[
+  /* id, navn, type (w vekt × reps, b kroppsvekt, t tid), gruppe (s styrke, c kjerne), flagg (1 per side, 2 tid med vekt),
+     Garmins øvelseskode [kategori, navn] slik intervals.icu kjenner den igjen, og andre navn (for økter hentet fra intervals.icu) */
+  ['squat','Knebøy','w','s',0,[28,6],'back squat|squat'],
+  ['fsquat','Frontbøy','w','s',0,[28,8],'front squat'],
+  ['goblet','Goblet squat','w','s',0,[28,37],''],
+  ['legpress','Beinpress','w','s',0,[28,0],'leg press'],
+  ['bulgarian','Bulgarsk utfall','w','s',1,[17,18],'bulgarian split squat|split squat'],
+  ['lunge','Utfall','w','s',0,[17,21],'lunges|lunge'],
+  ['stepup','Step-up','w','s',1,[28,32],'step up'],
+  ['deadlift','Markløft','w','s',0,[8,0],'deadlift'],
+  ['rdl','Rumensk markløft','w','s',0,[8,23],'romanian deadlift|rdl'],
+  ['sldl','Ettbeins markløft','w','s',1,[8,14],'single leg deadlift|single leg rdl'],
+  ['hipthrust','Hip thrust','w','s',0,[10,1],''],
+  ['legcurl','Lårcurl','w','s',0,[15,0],'leg curl|hamstring curl'],
+  ['calf','Tåhev','w','s',0,[1,18],'calf raises|calf raise'],
+  ['bench','Benkpress','w','s',0,[0,1],'bench press|bench'],
+  ['dbbench','Benkpress med manualer','w','s',0,[0,6],'dumbbell bench press|db bench'],
+  ['ohp','Skulderpress','w','s',0,[24,14],'overhead press|ohp|military press'],
+  ['dbohp','Skulderpress med manualer','w','s',0,[24,24],'dumbbell shoulder press'],
+  ['row','Roing med stang','w','s',0,[23,45],'barbell row|bent over row'],
+  ['dbrow','Roing med manual','w','s',1,[23,13],'dumbbell row|one arm row'],
+  ['pulldown','Nedtrekk','w','s',0,[21,13],'lat pulldown|pulldown'],
+  ['pullup','Pull-ups','b','s',0,[21,38],'pull-up|pull up|pullups'],
+  ['chinup','Chin-ups','b','s',0,[21,39],'chin-up|chin up'],
+  ['pushup','Armhevinger','b','s',0,[22,77],'push-ups|push-up|push up|pushups'],
+  ['dips','Dips','b','s',0,[30,2],''],
+  ['curl','Bicepscurl','w','s',0,[7,46],'biceps curl|bicep curl|curl'],
+  ['pushdown','Tricepspress','w','s',0,[30,39],'triceps pushdown|tricep pushdown'],
+  ['latraise','Sidehev','w','s',0,[14,34],'lateral raises|lateral raise'],
+  ['facepull','Face pull','w','s',0,[23,5],''],
+  ['kbswing','Kettlebellsving','w','s',0,[10,23],'kettlebell swing|kb swing'],
+  ['farmer','Farmers walk','t','s',2,[3,1],'farmers carry|farmer walk|farmers walk'],
+  ['plank','Planke','t','c',0,[19,43],'plank'],
+  ['sideplank','Sideplanke','t','c',1,[19,66],'side plank'],
+  ['deadbug','Dead bug','b','c',0,[11,1],''],
+  ['birddog','Fuglehund','b','c',1,[11,19],'bird dog'],
+  ['rtwist','Russian twist','b','c',0,[5,46],''],
+  ['hlr','Hengende beinhev','b','c',0,[16,1],'hanging leg raises|hanging leg raise'],
+  ['abwheel','Magehjul','b','c',0,[5,18],'ab wheel|ab rollout'],
+  ['bridge','Seteløft','b','c',0,[10,11],'glute bridge|hip raise|bridge'],
+  ['pallof','Pallof press','w','c',1,[4,null],''],
+  ['superman','Superman','b','c',0,[13,29],''],
+  ['hollow','Hollow hold','t','c',0,[5,null],''],
+  ['situp','Situps','b','c',0,[27,37],'sit-ups|sit-up|sit up'],
+  ['crunch','Crunch','b','c',0,[6,83],'crunches'],
+  ['climber','Fjellklatrer','t','c',0,[19,34],'mountain climbers|mountain climber'],
+  ['copenhagen','Copenhagen-planke','t','c',1,[19,null],'copenhagen plank|copenhagen']
+].map(([id,n,k,g,fl,f,a])=>({id,n,k,g,sd:!!(fl&1),wt:!!(fl&2),f,a}));
+let myEx=store.get('strEx',[]);
+const exAll=()=>[...STR_EX,...myEx];
+const exById=id=>exAll().find(e=>e.id===id);
+const exOfItem=it=>exById(it.ex)||{id:it.ex,n:it.n||it.ex,k:it.k||'w',g:it.g||'s',sd:!!it.sd,wt:!!it.wt,f:it.f||[65534,null],a:''};
+const defTg=e=>e.k==='t'?{secs:e.g==='c'?30:45}:{reps:e.k==='b'?10:8};
+const defRest=e=>e.g==='c'?S.restC:S.restS;
+const tgV=tg=>tg?tg.secs??tg.reps:null;
+const nf=v=>String(Math.round(v*100)/100).replace('.',',');
+const pn=s=>{s=String(s??'').trim().replace(',','.');if(!s)return null;const v=+s;return isFinite(v)&&v>=0?v:null};
+const fmtKg=v=>Math.round(v||0).toLocaleString('no');
+const secTxt=s=>s<60?Math.round(s)+' s':fmt(s);
+const dShort=t=>new Date(t).toLocaleDateString('no',{day:'numeric',month:'short'}).replace(/\.$/,'');
+const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch{}};
+const e1rm=(kg,r)=>r>1?kg*(1+r/30):kg;   // Epley: anslått 1RM
+/* ett sett som tekst: «60 × 8», «+10 × 6», «12», «45 s» */
+function setTxt(it,s){
+  if(it.k==='t')return (s.kg?nf(s.kg)+' × ':'')+secTxt(s.secs||0);
+  if(it.k==='b')return s.kg?'+'+nf(s.kg)+' × '+s.reps:String(s.reps);
+  return nf(s.kg||0)+' × '+s.reps;
+}
+/* alle settene i en øvelse: «60 kg × 8, 8, 8», «oppv. 40 kg × 8; 60 kg × 8, 8», «45 s, 45 s» */
+function setsTxt(it,sets){
+  const runs=[];
+  for(const s of sets){const key=(s.kg||0)+'|'+(s.w?1:0),r=runs[runs.length-1];if(r&&r.key===key)r.v.push(s);else runs.push({key,kg:s.kg||0,w:s.w,v:[s]})}
+  return runs.map(r=>(r.w?'oppv. ':'')+(r.kg?(it.k==='b'?'+':'')+nf(r.kg)+' kg × ':'')+r.v.map(s=>it.k==='t'?secTxt(s.secs||0):s.reps).join(', ')).join('; ')+(it.sd&&sets.length?' per side':'');
+}
+const volOf=items=>items.reduce((t,it)=>t+it.sets.reduce((a,s)=>a+(s.t1&&s.kg&&it.k!=='t'?s.kg*(s.reps||0)*(it.sd?2:1):0),0),0);
+const nSetsOf=items=>items.reduce((t,it)=>t+it.sets.filter(s=>s.t1).length,0);
+/* beste sett: anslått 1RM med vekt, flest reps uten, lengst tid i tidsøvelser. Oppvarming teller ikke. */
+function score(k,sets){const w=sets.filter(s=>!s.w);return w.length?Math.max(...w.map(s=>k==='w'?e1rm(s.kg||0,s.reps||0):k==='b'?(s.reps||0):(s.secs||0))):0}
+
+/* historikk: siste gang og alle gangene med en øvelse (hist er sortert med nyeste først) */
+function lastFor(id){for(const m of hist)if(m.sport==='str'&&m.items){const it=m.items.find(x=>x.ex===id&&x.sets.length);if(it)return {start:m.start,...it}}return null}
+function exHistory(id){const out=[];for(const m of hist)if(m.sport==='str'&&m.items)for(const it of m.items)if(it.ex===id&&it.sets.length)out.push({d:m.start,it});return out.reverse()}
+
+/* forslag med dobbel progresjon: klarte du målet i alle arbeidssettene sist, går vekta opp ett steg.
+   Uten vekt: én rep mer. Tidsøvelser: fem sekunder mer. Ellers samme som sist. */
+function suggest(it){
+  const L0=lastFor(it.ex);let kg=null,v=tgV(it.tg),txt='';
+  it.last=L0?{d:L0.start,s:L0.sets.map(({kg,reps,secs,w})=>({kg,reps,secs,w}))}:null;
+  if(L0){
+    const w=L0.sets.filter(s=>!s.w),val=s=>(it.k==='t'?s.secs:s.reps)||0;
+    const top=Math.max(0,...w.map(s=>s.kg||0)),at=w.filter(s=>(s.kg||0)===top),hit=at.length>0&&at.every(s=>val(s)>=v);
+    if(top>0)kg=top;
+    if(top>0&&it.k!=='t'){if(hit)kg=top+S.kgStep;txt=(hit?'Prøv ':'Hold ')+nf(kg)+' kg'}
+    else if(hit){v=Math.max(v,Math.min(...at.map(val)))+(it.k==='t'?5:1);txt='Prøv '+(it.k==='t'?secTxt(v):v+' reps')}
+  }
+  it.sgTxt=txt;
+  for(const s of it.sets)if(!s.t1)s.sg={kg,[it.k==='t'?'secs':'reps']:v};
+}
+/* ny øvelse i økta: mål og antall sett fra malen, ellers fra sist, ellers standard */
+function qItem(e,o={}){
+  const L0=lastFor(e.id),tg=o.v?{[e.k==='t'?'secs':'reps']:o.v}:L0&&L0.tg?{...L0.tg}:defTg(e);
+  const n=o.sets||(L0?L0.sets.filter(s=>!s.w).length:0)||3;
+  const it={ex:e.id,n:e.n,k:e.k,g:e.g,sd:e.sd,wt:e.wt,f:e.f,rest:o.rest??(L0&&L0.rest)??defRest(e),tg,sets:Array.from({length:Math.min(n,12)},()=>({}))};
+  suggest(it);
+  if(o.plan){for(const s of it.sets){if(o.v)s.sg[e.k==='t'?'secs':'reps']=o.v;if(o.kg!=null)s.sg.kg=o.kg}   // planen fra intervals.icu går foran forslaget
+    if(o.kg!=null)it.sgTxt='Plan '+nf(o.kg)+' kg';else if(o.v&&e.k!=='w')it.sgTxt=''}
+  return it;
+}
+
+/* maler */
+const TPL0=[{id:'t1',name:'Helkropp styrke',items:[['squat',3,8,120],['bench',3,8,120],['row',3,10,90],['rdl',3,8,120],['plank',3,45,45]]},
+  {id:'t2',name:'Kjerne',items:[['plank',3,45,30],['sideplank',2,30,30],['deadbug',3,10,30],['birddog',2,10,30],['bridge',3,15,30],['rtwist',3,20,30]]}];
+let tpls=store.get('strTpl',null)||TPL0.map(t=>({...t,items:t.items.map(([ex,sets,v,rest])=>({ex,sets,v,rest}))}));
+const saveTpls=()=>store.set('strTpl',tpls);
+let plannedStr=[];
+function renderStrHome(){
+  if(!STR())return;
+  const sist=t=>{const m=hist.find(x=>x.sport==='str'&&x.tpl===t.id);return m?' · sist '+dShort(m.start):''};
+  const est=t=>Math.max(5,Math.round(t.items.reduce((a,x)=>{const e=exById(x.ex);return a+x.sets*((e&&e.k==='t'?x.v:40)+x.rest)},0)/300)*5);
+  $('slist').innerHTML=plannedStr.map(p=>`<div class="card"><div class="src icu">intervals.icu · ${esc(p.when)}</div><h3>${esc(p.name)}</h3>${p.desc?`<div class="exl">${esc(p.desc.split('\n').filter(Boolean).slice(0,4).join(' · '))}</div>`:''}<div class="row"><button class="btn" data-sp="${esc(p.id)}">Start</button></div></div>`).join('')
+    +tpls.map(t=>`<div class="card"><div class="src">Mal${sist(t)}</div><h3>${esc(t.name)}</h3><div class="meta"><span>${t.items.length} øvelser</span><span>${t.items.reduce((a,x)=>a+(+x.sets||0),0)} sett</span><span>≈ ${est(t)} min</span></div><div class="exl">${esc(t.items.map(x=>exOfItem(x).n).join(' · '))}</div><div class="row"><button class="btn" data-st="${esc(t.id)}">Start</button><button class="btn sec" data-se="${esc(t.id)}">Endre</button></div></div>`).join('')
+    +'<div class="card"><div class="src">Tom økt</div><h3>Fri styrkeøkt</h3><div class="exl">Velg øvelsene underveis.</div><div class="row"><button class="btn" data-st="">Start</button></div></div>';
+}
+$('slist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.sp)startPlanned(b.dataset.sp);
+  else if(b.dataset.st!=null){if(b.dataset.st)startTpl(b.dataset.st);else strStart({name:'Styrkeøkt'})}
+  else if(b.dataset.se)editTpl(b.dataset.se)});
+$('bNewTpl').addEventListener('click',()=>editTpl(null));
+function startTpl(id){const t=tpls.find(x=>x.id===id);if(!t)return;
+  strStart({name:t.name,tpl:t.id,items:t.items.map(x=>{const e=exById(x.ex);return e?qItem(e,{sets:+x.sets||3,v:+x.v||null,rest:+x.rest}):null}).filter(Boolean)})}
+/* økt planlagt på intervals.icu: øvelser som står på egen linje, som «Knebøy 3x5 @ 70 kg», legges inn med en gang */
+function parsePlan(txt){
+  const names=exAll().flatMap(e=>[e.n.toLowerCase(),...e.a.split('|').filter(Boolean)].map(n=>[n,e])).sort((a,b)=>b[0].length-a[0].length),items=[];
+  for(const line of String(txt||'').split('\n')){
+    const l=line.trim().toLowerCase().replace(/^[-*•·\d.)\s]+(?=\D)/,'');if(!l)continue;
+    const hit=names.find(([n])=>l.startsWith(n));if(!hit)continue;
+    const m=l.match(/(\d+)\s*[x×]\s*(\d+)/),kg=l.match(/(\d+(?:[.,]\d+)?)\s*kg/);
+    items.push(qItem(hit[1],{sets:m?+m[1]:0,v:m?+m[2]:0,kg:kg?+kg[1].replace(',','.'):null,plan:true}));
+  }
+  return items;
+}
+function startPlanned(id){const p=plannedStr.find(x=>x.id===id);if(p)strStart({name:p.name,eventId:p.eventId,note:p.desc,items:parsePlan(p.desc)})}
+
+/* ---- økta som pågår ---- */
+let Q=null,qSaveT=null,qHrN=0,barKey='';
+const live=on=>{document.body.classList.toggle('live',on);wake(on);scrollTo(0,0)};
+function unlockAudio(){if(!S.speak)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch{}}
+function strStart(o){
+  if(Q)return;
+  if(R.started){toast('Avslutt økta som pågår først');return}
+  if(!STR())setSport('str');
+  Q={v:1,id:Date.now(),start:Date.now(),name:o.name||'Styrkeøkt',eventId:o.eventId||null,note:o.note||'',tpl:o.tpl||null,items:o.items||[],hr:[],tm:null,rpe:null};
+  unlockAudio();live(true);renderQ();qSave();
+  const f=Q.items[0];say(f?'Økta starter. Først: '+f.n:'Økta starter');
+}
+function qSaveSoon(){clearTimeout(qSaveT);qSaveT=setTimeout(qSave,400)}
+async function qSave(){clearTimeout(qSaveT);if(!Q)return;qHrN=0;try{await DB.put('kv',{...Q,savedAt:Date.now()},'strCurrent')}catch(e){log('Autolagring: '+e.message)}}
+function strRestore(sq){
+  if(!STR())setSport('str');
+  Q=sq;delete Q.savedAt;if(Q.tm&&(Q.tm.k!=='rest'||Q.tm.end<Date.now()))Q.tm=null;
+  live(true);renderQ();toast('Styrkeøkta er hentet fram');
+}
+const ICON_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  ICON_GO='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+  ICON_MORE='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+function renderQ(){
+  if(!Q)return;
+  $('qName').textContent=Q.name;$('qNote').textContent=Q.note||'';$('qNote').hidden=!Q.note;
+  $('qList').innerHTML=Q.items.map(qCard).join('')||'<div class="qx qempty">Legg til den første øvelsen med knappen under.</div>';
+  barKey='';paintQ();
+}
+function qCard(it,i){
+  const t=it.k==='t',kgc=!t||it.wt,vf=t?'secs':'reps';
+  const rows=it.sets.map((s,j)=>{
+    const pv=it.last&&it.last.s[j],sg=s.sg||{},dn=!!s.t1;
+    const kgV=s.kg!=null&&(s.kg||it.k==='w')?nf(s.kg):'',kgP=sg.kg?nf(sg.kg):it.k==='w'?'kg':'–';
+    return `<div class="qrow${dn?' done':''}${s.w?' wu':''}" data-i="${i}" data-j="${j}"><button class="qn" data-a="wu" title="Trykk for å merke som oppvarming" aria-label="Sett ${j+1}${s.w?', oppvarming':''}">${s.w?'O':j+1}</button>`
+      +`<span class="qp">${s.pr?'<b class="prb">PR</b> ':''}${pv?esc(setTxt(it,pv)):'–'}</span>`
+      +(kgc?`<input data-f="kg" inputmode="decimal" autocomplete="off" value="${kgV}" placeholder="${kgP}" aria-label="Vekt i kg, sett ${j+1}">`:'')
+      +`<input data-f="${vf}" inputmode="numeric" autocomplete="off" value="${s[vf]??''}" placeholder="${sg[vf]??''}" aria-label="${t?'Sekunder':'Reps'}, sett ${j+1}">`
+      +(t?`<button class="qgo" data-a="go" aria-label="Start tidtakeren for sett ${j+1}">${ICON_GO}</button>`:'')
+      +`<button class="qok" data-a="ok" aria-pressed="${dn}" aria-label="${dn?'Angre sett ':'Ferdig med sett '}${j+1}">${ICON_OK}</button></div>`}).join('');
+  const sub=it.last?'Sist '+dShort(it.last.d)+': '+esc(setsTxt(it,it.last.s)):'Første gang';
+  return `<section class="qx${t?' t':''}${it.wt?' wt':''}" data-i="${i}"><div class="qxh"><button class="qxn" data-a="hist">${esc(it.n)}${it.sd?' <small>per side</small>':''}</button><button class="qxm" data-a="menu" aria-label="Valg for ${esc(it.n)}">${ICON_MORE}</button></div>`
+    +`<div class="qsub">${sub}${it.sgTxt?' · <b>'+esc(it.sgTxt)+'</b>':''}</div>`
+    +`<div class="qrow hd" aria-hidden="true"><span>Sett</span><span>Forrige</span>${kgc?'<span>'+(it.k==='b'?'+kg':'kg')+'</span>':''}<span>${t?'Sek':'Reps'}</span>${t?'<span></span>':''}<span></span></div>${rows}`
+    +`<div class="qft"><button data-a="add">+ Sett</button><button class="rs" data-a="menu">Pause ${secTxt(it.rest)}</button></div></section>`;
+}
+function nextSet(){if(!Q)return null;for(let i=0;i<Q.items.length;i++){const it=Q.items[i],j=it.sets.findIndex(s=>!s.t1);if(j>=0)return {i,j,it,s:it.sets[j]}}return null}
+function need(i,j,f,msg){
+  toast(msg);const el=document.querySelector(`#qList .qrow[data-i="${i}"][data-j="${j}"] [data-f="${f}"]`);
+  if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.focus({preventScroll:true});el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+}
+/* sett ferdig: verdier du har skrevet, ellers forslaget. Trykk igjen for å angre. */
+function qDone(i,j){
+  const it=Q.items[i],s=it&&it.sets[j];if(!s)return;
+  if(s.t1){delete s.t1;delete s.t0;delete s.pr;renderQ();qSave();return}
+  const t=it.k==='t',sg=s.sg||{},vf=t?'secs':'reps',kg=s.kg??sg.kg??(it.k==='w'?null:0),v=s[vf]??sg[vf];
+  if(kg==null)return need(i,j,'kg','Skriv inn vekta');
+  if(!(v>0))return need(i,j,vf,t?'Skriv inn tida i sekunder':'Skriv inn antall reps');
+  s.kg=kg;s[vf]=Math.round(v);s.t1=Date.now();if(t&&!s.t0)s.t0=s.t1-s[vf]*1000;
+  for(const x of it.sets.slice(j+1))if(!x.t1&&x.kg==null&&x.sg)x.sg.kg=kg;   // vekta følger med til de neste settene
+  checkPr(it,s);vib(15);
+  if(nextSet()){Q.tm=it.rest>0?{k:'rest',end:Date.now()+it.rest*1000,dur:it.rest}:null}
+  else{Q.tm=null;beep(1320,.4);say('Alle sett er gjort. Bra jobba!')}
+  renderQ();qSave();
+}
+function checkPr(it,s){
+  if(s.w)return;const h=exHistory(it.ex);if(!h.length)return;   // første gang er ingen rekord
+  const v=score(it.k,[s]),prev=Math.max(...h.map(x=>score(it.k,x.it.sets)),...it.sets.filter(x=>x!==s&&x.t1&&!x.w).map(x=>score(it.k,[x])));
+  if(v>prev+1e-6){s.pr=1;toast('Ny rekord! '+it.n+' '+setTxt(it,s));beep(1568,.2);vib([30,40,30])}
+}
+/* tidssett: fem sekunder nedtelling, så tida. Settet krysses av når tida er ute. */
+function qGo(i,j){
+  const it=Q.items[i],s=it&&it.sets[j];if(!s)return;
+  if(s.t1){toast('Settet er allerede gjort');return}
+  const v=s.secs??(s.sg&&s.sg.secs);if(!(v>0))return need(i,j,'secs','Skriv inn tida i sekunder');
+  unlockAudio();Q.tm={k:'lead',i,j,end:Date.now()+5000,dur:Math.round(v)};beep(660,.1);barKey='';paintQ();qSaveSoon();
+}
+function workDone(tm,secs){
+  Q.tm=null;const s=Q.items[tm.i]&&Q.items[tm.i].sets[tm.j];if(!s||s.t1)return;
+  s.secs=Math.max(1,Math.round(secs));s.t0=tm.t0;beep(1320,.35);qDone(tm.i,tm.j);
+}
+const stopSetTimer=()=>{if(Q&&Q.tm&&Q.tm.k!=='rest')Q.tm=null};
+function tgtTxt(it,s){
+  const sg=s.sg||{},kg=s.kg??sg.kg,v=it.k==='t'?s.secs??sg.secs:s.reps??sg.reps;
+  if(it.k==='t')return (kg?nf(kg)+' kg · ':'')+(v?secTxt(v):'');
+  return (kg?(it.k==='b'?'+':'')+nf(kg)+' kg × ':'')+(v||'?')+' reps';
+}
+function paintQ(){
+  if(!Q)return;const now=Date.now();
+  $('qTime').textContent=fmt((now-Q.start)/1000);
+  $('qSets').textContent=nSetsOf(Q.items)+'/'+Q.items.reduce((a,it)=>a+it.sets.length,0);
+  $('qVol').innerHTML=fmtKg(volOf(Q.items))+'<small> kg</small>';
+  const hr=L.hr&&now-L.hrT<5000;$('qHrBox').hidden=!hr;if(hr)$('qHr').textContent=L.hr;
+  $('clock').textContent=new Date().toLocaleTimeString('no',{hour:'2-digit',minute:'2-digit'});
+  const tm=Q.tm,nx=nextSet();let k,big='',txt,btn='',prog=0;
+  if(tm&&tm.k==='rest'){const l=Math.max(0,(tm.end-now)/1000);k='rest';big=fmt(Math.ceil(l));prog=l/Math.max(tm.dur,l,1);
+    txt='<b>Pause</b>'+(nx?' · neste: '+esc(nx.it.n)+', sett '+(nx.j+1):'');
+    btn='<button data-b="m15" aria-label="15 sekunder kortere pause">−15</button><button data-b="p15" aria-label="15 sekunder lengre pause">+15</button><button class="pri" data-b="skip">Ferdig</button>'}
+  else if(tm&&tm.k==='lead'){const it=Q.items[tm.i];k='lead';big=String(Math.max(1,Math.ceil((tm.end-now)/1000)));txt='<b>Gjør deg klar</b> · '+esc(it?it.n:'')+', sett '+(tm.j+1);btn='<button data-b="cancel">Avbryt</button>'}
+  else if(tm&&tm.k==='work'){const it=Q.items[tm.i],l=Math.max(0,(tm.end-now)/1000);k='work';big=fmt(Math.ceil(l));prog=1-l/tm.dur;
+    txt='<b>'+esc(it?it.n:'')+'</b> · sett '+(tm.j+1)+' av '+(it?it.sets.length:0);btn='<button class="pri" data-b="stop">Stopp</button>'}
+  else if(nx){k='next';txt='Neste: <b>'+esc(nx.it.n)+'</b> · sett '+(nx.j+1)+' av '+nx.it.sets.length+' · '+esc(tgtTxt(nx.it,nx.s));
+    btn=nx.it.k==='t'?'<button class="pri" data-b="go">Start</button>':'<button class="pri" data-b="done">Ferdig</button>'}
+  else if(Q.items.length){k='end';txt='<b>Alle sett er gjort</b>';btn='<button class="pri" data-b="end">Avslutt økta</button>'}
+  else{k='empty';txt='Legg til en øvelse for å starte.';btn='<button class="pri" data-b="add">+ Øvelse</button>'}
+  $('strBar').className=tm?tm.k:'';$('sbBig').textContent=big;$('sbProg').style.width=(prog*100).toFixed(1)+'%';
+  if(k+txt!==barKey){barKey=k+txt;$('sbTxt').innerHTML=txt;$('sbBtns').innerHTML=btn}
+}
+/* klokka for styrke: pause og tidssett regnes fra ekte tid, og pulsen lagres hvert sekund */
+function qTick(){
+  if(!Q)return;const now=Date.now();
+  if(L.hr&&now-L.hrT<5000){const t=Math.floor(now/1000)*1000,l=Q.hr[Q.hr.length-1];if(!l||l.t<t){Q.hr.push({t,h:L.hr});qHrN++}}
+  const tm=Q.tm;
+  if(tm){const l=Math.ceil((tm.end-now)/1000);
+    if(l>=1&&l<=3&&tm.b!==l){tm.b=l;beep(880,.1)}
+    if(now>=tm.end){
+      if(tm.k==='lead'){Q.tm={k:'work',i:tm.i,j:tm.j,t0:tm.end,end:tm.end+tm.dur*1000,dur:tm.dur};beep(1320,.3);vib(60)}
+      else if(tm.k==='work')workDone(tm,tm.dur);
+      else{Q.tm=null;beep(1320,.35);vib([80,60,80]);const nx=nextSet();if(nx)say('Neste: '+nx.it.n+(nx.it.sets.length>1?', sett '+(nx.j+1):''))}
+      barKey='';qSave();
+    }
+  }
+  paintQ();
+  if(qHrN>=10)qSave();
+}
+setInterval(qTick,250);
+
+$('qList').addEventListener('input',e=>{
+  const el=e.target,row=el.closest('.qrow');if(!row||!Q||!el.dataset.f)return;
+  const s=Q.items[+row.dataset.i]&&Q.items[+row.dataset.i].sets[+row.dataset.j];if(!s)return;
+  const v=pn(el.value);s[el.dataset.f]=v==null?null:el.dataset.f==='kg'?v:Math.round(v);
+  if(!s.t1)barKey='';qSaveSoon();
+});
+$('qList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b||!Q)return;unlockAudio();   // iPhone: lyden må vekkes av et trykk etter skjermlås
+  const row=b.closest('.qrow'),i=+(row||b.closest('.qx')).dataset.i,j=row?+row.dataset.j:-1,it=Q.items[i],a=b.dataset.a;if(!it)return;
+  if(a==='ok')qDone(i,j);
+  else if(a==='go')qGo(i,j);
+  else if(a==='wu'){const s=it.sets[j];s.w=s.w?0:1;renderQ();qSaveSoon()}
+  else if(a==='add'){const p=it.sets[it.sets.length-1],vf=it.k==='t'?'secs':'reps';
+    it.sets.push({sg:p?(p.t1?{kg:p.kg,[vf]:p[vf]}:{...(p.sg||{})}):{kg:null,[vf]:tgV(it.tg)}});renderQ();qSave()}
+  else if(a==='menu')itemMenu(i);
+  else if(a==='hist')showExHist(it);
+});
+$('strBar').addEventListener('click',e=>{
+  const b=e.target.closest('[data-b]');if(!b||!Q)return;unlockAudio();const a=b.dataset.b,tm=Q.tm,now=Date.now();
+  if(a==='m15'&&tm){tm.end-=15000;if(tm.end<=now)Q.tm=null}
+  else if(a==='p15'&&tm){tm.end+=15000;tm.dur+=15}
+  else if(a==='skip'||a==='cancel')Q.tm=null;
+  else if(a==='stop'&&tm){const secs=(now-tm.t0)/1000;if(secs>=1)return workDone(tm,secs);Q.tm=null}
+  else if(a==='done'||a==='go'){const nx=nextSet();if(nx)(a==='go'?qGo:qDone)(nx.i,nx.j);return}
+  else if(a==='end')return strAsk();
+  else if(a==='add')return addEx();
+  barKey='';paintQ();qSaveSoon();
+});
+function addEx(){pickEx(e=>{Q.items.push(qItem(e));xsClose();renderQ();qSave();const c=$('qList').lastElementChild;if(c)c.scrollIntoView({block:'center',behavior:'smooth'})},'Legg til øvelse')}
+$('qAdd').addEventListener('click',addEx);
+$('qEnd').addEventListener('click',()=>strAsk());
+
+/* ---- stort ark: velg øvelse, valg for øvelsen, maler, historikk og avslutning ---- */
+let xsH=null;
+function xsOpen(title,body,foot,onClick,onClose,onInput){
+  const fresh=$('xs').hidden,sc=$('xsB').scrollTop;
+  $('xsT').textContent=title;$('xsB').innerHTML=body;$('xsF').innerHTML=foot||'';$('xsF').hidden=!foot;
+  xsH={onClick,onClose,onInput};$('xs').hidden=false;$('xsB').scrollTop=fresh?0:sc;
+}
+function xsClose(){$('xs').hidden=true;xsH=null}
+function xsBack(){const h=xsH;if(h&&h.onClose)h.onClose();else xsClose()}
+$('xs').addEventListener('click',e=>{if(e.target.id==='xs')return xsBack();const b=e.target.closest('[data-x]');if(!b||!xsH)return;if(b.dataset.x==='close')return xsBack();if(xsH.onClick)xsH.onClick(b.dataset.x,b)});
+$('xs').addEventListener('input',e=>{if(xsH&&xsH.onInput)xsH.onInput(e.target)});
+function pickEx(onPick,title,onBack){
+  let q='';
+  const list=()=>{
+    const f=q.trim().toLowerCase(),m=exAll().filter(e=>!f||e.n.toLowerCase().includes(f)||e.a.includes(f));
+    const grp=(nm,a)=>a.length?`<div class="pkg">${nm}</div>`+a.map(e=>`<button class="pk" data-x="ex:${esc(e.id)}"><span>${esc(e.n)}</span><small>${{w:'vekt',b:'kroppsvekt',t:'tid'}[e.k]}${e.sd?' · per side':''}</small></button>`).join(''):'';
+    return grp('Styrke',m.filter(e=>e.g==='s'&&!e.c))+grp('Kjerne',m.filter(e=>e.g==='c'&&!e.c))+grp('Egne øvelser',m.filter(e=>e.c))||'<p class="xsum" style="margin-top:12px">Fant ingen øvelse med det navnet. Lag den med «Ny øvelse».</p>';
+  };
+  xsOpen(title,`<input class="srch" id="pkQ" type="search" placeholder="Søk" autocomplete="off" aria-label="Søk etter øvelse" value="${esc(q)}"><div id="pkL">${list()}</div>`,'<button class="btn sec" data-x="new">Ny øvelse</button>',
+    x=>{if(x.startsWith('ex:')){const e=exById(x.slice(3));if(e)onPick(e)}else if(x==='new')newEx(onPick,()=>pickEx(onPick,title,onBack),q)},
+    onBack,el=>{if(el.id==='pkQ'){q=el.value;$('pkL').innerHTML=list()}});
+}
+function newEx(onPick,onBack,name){
+  const st={n:name||'',k:'w',g:'s',sd:false};
+  const seg=(key,opts)=>`<div class="segc" role="group">${opts.map(([v,t])=>`<button data-x="${key}:${v}" class="${st[key]===v?'act':''}">${t}</button>`).join('')}</div>`;
+  const show=()=>xsOpen('Ny øvelse',`<label class="fl">Navn<input id="neN" autocomplete="off" value="${esc(st.n)}" placeholder="For eksempel Kabelroing"></label><div class="fl">Type${seg('k',[['w','Vekt × reps'],['b','Kroppsvekt'],['t','Tid']])}</div><div class="fl">Gruppe${seg('g',[['s','Styrke'],['c','Kjerne']])}</div><label class="chk"><input type="checkbox" id="neS" class="sw"${st.sd?' checked':''}> Per side</label>`,
+    '<button class="btn" data-x="save">Lagre øvelsen</button>',
+    x=>{const [key,v]=x.split(':');
+      if(key==='k'||key==='g'){st[key]=v;show();return}
+      if(x==='save'){const n=st.n.trim();if(!n)return toast('Gi øvelsen et navn');
+        if(exAll().some(e=>e.n.toLowerCase()===n.toLowerCase()))return toast('Det finnes allerede en øvelse med det navnet');
+        const e={id:'c'+Date.now().toString(36),n,k:st.k,g:st.g,sd:st.sd,wt:false,f:[st.g==='c'?5:65534,null],a:'',c:1};
+        myEx.push(e);store.set('strEx',myEx);toast('Øvelsen er lagret');onPick(e)}},
+    onBack,el=>{if(el.id==='neN')st.n=el.value;else if(el.id==='neS')st.sd=el.checked});
+  show();
+}
+function itemMenu(i){
+  const it=Q.items[i];if(!it)return;
+  const body=`<div class="mrow"><span>Pause etter hvert sett</span><div class="stp"><button data-x="r-" aria-label="Kortere pause">−</button><b id="mRest">${secTxt(it.rest)}</b><button data-x="r+" aria-label="Lengre pause">+</button></div></div>`
+    +`<button class="mi" data-x="hist">Se historikk</button><button class="mi" data-x="up"${i?'':' disabled'}>Flytt opp</button><button class="mi" data-x="dn"${i<Q.items.length-1?'':' disabled'}>Flytt ned</button><button class="mi" data-x="pop"${it.sets.length?'':' disabled'}>Fjern siste sett</button><button class="mi red" data-x="rm">Fjern øvelsen</button>`;
+  const close=()=>{xsClose();renderQ();qSave()};
+  xsOpen(it.n,body,'',(x,b)=>{
+    if(x==='r-'||x==='r+'){it.rest=Math.max(0,Math.min(600,it.rest+(x==='r+'?15:-15)));$('mRest').textContent=secTxt(it.rest);return}
+    if(x==='hist')return showExHist(it,close);
+    if(x==='rm'&&it.sets.some(s=>s.t1)&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Fjerne øvelsen og settene du har gjort? Trykk igjen';return}
+    stopSetTimer();
+    if(x==='up'||x==='dn'){const k=i+(x==='up'?-1:1);[Q.items[i],Q.items[k]]=[Q.items[k],Q.items[i]]}
+    else if(x==='pop'){const j=it.sets.map(s=>!s.t1).lastIndexOf(true);it.sets.splice(j>=0?j:it.sets.length-1,1)}
+    else if(x==='rm')Q.items.splice(i,1);
+    close();
+  },close);
+}
+/* historikk for én øvelse: beste sett, utvikling og alle gangene */
+function showExHist(it,onClose){
+  const h=exHistory(it.ex),k=it.k,lbl=k==='w'?'Anslått 1RM':k==='b'?'Flest reps':'Lengste sett',unit=v=>k==='w'?nf(Math.round(v*2)/2)+' kg':k==='b'?v+' reps':secTxt(v);
+  const pts=h.map(x=>({d:x.d,v:score(k,x.it.sets),it:x.it})).filter(p=>p.v>0);
+  let body;
+  if(!pts.length)body='<p class="xsum">Ingen tidligere økter med denne øvelsen ennå. Etter første gang ser du her hva du løftet, og hvordan det går framover.</p>';
+  else{const best=pts.reduce((a,p)=>p.v>a.v?p:a,pts[0]);
+    body=`<p class="xsum">${lbl}: <b>${unit(best.v)}</b> · ${dShort(best.d)}</p>`
+      +(pts.length>1?`<div class="hchart"><svg id="hSvg" role="img" aria-label="${lbl} per økt"></svg><div class="hread" id="hRead"></div></div>`:'')
+      +h.slice().reverse().slice(0,12).map(x=>`<div class="hl"><span>${dShort(x.d)}</span><span>${esc(setsTxt(x.it,x.it.sets))}</span></div>`).join('')}
+  xsOpen(it.n,body,'',null,onClose||null);
+  if(pts.length>1)histChart(pts,unit,lbl);
+}
+/* liten linjegraf: én serie, tidsakse, punkter som kan pekes på */
+function histChart(pts,unit,lbl){
+  const svg=$('hSvg'),W=svg.clientWidth||320,H=150,x0=40,x1=W-10,y0=10,y1=H-24,t0=pts[0].d,span=Math.max(1,pts[pts.length-1].d-t0);
+  let lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v));const pad=Math.max((hi-lo)*.2,hi*.04,1);lo=Math.max(0,lo-pad);hi+=pad;
+  const X=t=>x0+(t-t0)/span*(x1-x0),Y=v=>y1-(v-lo)/(hi-lo)*(y1-y0),stp=niceStep(hi-lo,3);
+  let g='';for(let v=Math.ceil(lo/stp)*stp;v<=hi;v+=stp){const y=Y(v).toFixed(1);g+=`<line class="gl" x1="${x0}" x2="${x1}" y1="${y}" y2="${y}"/><text x="${x0-6}" y="${(+y+4).toFixed(1)}" text-anchor="end">${Math.round(v*10)/10}</text>`}
+  const xy=pts.map(p=>[X(p.d),Y(p.v)]);
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  svg.innerHTML=g+`<path class="ln" d="${xy.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('')}"/>`+xy.map((q,i)=>`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="4" data-p="${i}"/>`).join('')
+    +`<text x="${x0}" y="${H-4}">${dShort(t0)}</text><text x="${x1}" y="${H-4}" text-anchor="end">${dShort(pts[pts.length-1].d)}</text>`;
+  const show=i=>{const p=pts[i];for(const c of svg.querySelectorAll('circle'))c.setAttribute('r',+c.dataset.p===i?6:4);$('hRead').innerHTML=esc(dShort(p.d))+': <b>'+esc(unit(p.v))+'</b> · '+esc(setsTxt(p.it,p.it.sets))};
+  const near=e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;let b=0;xy.forEach((q,i)=>{if(Math.abs(q[0]-x)<Math.abs(xy[b][0]-x))b=i});show(b)};
+  svg.addEventListener('pointermove',near);svg.addEventListener('pointerdown',near);show(pts.length-1);
+}
+/* maler: navn, øvelser, sett, reps eller sekunder, og pause */
+let ed=null;
+function editTpl(id){const t=id?tpls.find(x=>x.id===id):null;ed={id:t?t.id:'t'+Date.now().toString(36),name:t?t.name:'',items:t?t.items.map(x=>({...x})):[],old:!!t};renderEd()}
+function renderEd(){
+  const rows=ed.items.map((x,k)=>{const e=exOfItem(x),t=e.k==='t';return `<div class="ted" data-k="${k}"><div class="tn"><b>${esc(e.n)}</b><button data-x="eu:${k}" aria-label="Flytt opp"${k?'':' disabled'}>↑</button><button data-x="ed:${k}" aria-label="Flytt ned"${k<ed.items.length-1?'':' disabled'}>↓</button><button data-x="er:${k}" aria-label="Fjern ${esc(e.n)}">✕</button></div>`
+    +`<div class="tv"><label>Sett <input data-t="sets" inputmode="numeric" value="${x.sets}"></label><label>${t?'Sekunder':'Reps'} <input data-t="v" inputmode="numeric" value="${x.v}"></label><label>Pause <input data-t="rest" inputmode="numeric" value="${x.rest}"> s</label></div></div>`}).join('');
+  xsOpen(ed.old?'Endre mal':'Ny mal',`<label class="fl">Navn<input id="edN" autocomplete="off" value="${esc(ed.name)}" placeholder="For eksempel Styrke A"></label>${rows}<button class="btn sec" data-x="add" style="margin-top:12px">+ Legg til øvelse</button>`,
+    `<button class="btn" data-x="save">Lagre malen</button>${ed.old?'<button class="btn del" data-x="del">Slett</button>':''}`,
+    (x,b)=>{const [a,k]=x.split(':'),n=+k;
+      if(a==='eu'||a==='ed'){const m=n+(a==='eu'?-1:1);[ed.items[n],ed.items[m]]=[ed.items[m],ed.items[n]];renderEd()}
+      else if(a==='er'){ed.items.splice(n,1);renderEd()}
+      else if(x==='add')pickEx(e=>{ed.items.push({ex:e.id,sets:3,v:tgV(defTg(e)),rest:defRest(e)});renderEd()},'Legg til øvelse',renderEd);
+      else if(x==='save'){if(!ed.items.length)return toast('Legg til minst én øvelse');
+        const t={id:ed.id,name:ed.name.trim()||'Min mal',items:ed.items.map(x=>({ex:x.ex,sets:Math.max(1,Math.min(12,+x.sets||3)),v:Math.max(1,+x.v||8),rest:Math.max(0,Math.min(600,+x.rest||0))}))};
+        const i=tpls.findIndex(y=>y.id===t.id);if(i>=0)tpls[i]=t;else tpls.unshift(t);saveTpls();ed=null;xsClose();renderStrHome();toast('Malen er lagret')}
+      else if(x==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Trykk igjen for å slette';return}
+        tpls=tpls.filter(y=>y.id!==ed.id);saveTpls();ed=null;xsClose();renderStrHome();toast('Malen er slettet')}},
+    ()=>{ed=null;xsClose()},
+    el=>{if(el.id==='edN')ed.name=el.value;else if(el.dataset.t){const r=el.closest('.ted');ed.items[+r.dataset.k][el.dataset.t]=Math.round(pn(el.value)??0)}});
+}
+
+/* ---- avslutning ---- */
+const RPE_L=['','Svært lett','Lett','Moderat','Litt hard','Hard','Hard','Svært hard','Svært hard','Ekstremt hard','Maks'];
+function strAsk(){
+  if(!Q)return;stopSetTimer();
+  const n=nSetsOf(Q.items),open=Q.items.reduce((a,it)=>a+it.sets.filter(s=>!s.t1).length,0),prs=Q.items.flatMap(it=>it.sets.filter(s=>s.pr&&s.t1).map(s=>it.n+' '+setTxt(it,s)));
+  const body=`<p class="xsum"><b>${fmt((Date.now()-Q.start)/1000)}</b> · <b>${n}</b> sett · <b>${fmtKg(volOf(Q.items))}</b> kg${n&&open?'<br>'+open+' sett er ikke krysset av og blir ikke lagret.':''}</p>`
+    +(prs.length?'<p class="xsum">Nye rekorder: '+esc(prs.join(', '))+'</p>':'')
+    +(n?`<div class="fl" style="margin:14px 0 0">Hvor hard var økta? (RPE)</div><div class="rpe" role="group" aria-label="RPE fra 1 til 10">${[1,2,3,4,5,6,7,8,9,10].map(v=>`<button data-x="rpe:${v}" class="${Q.rpe===v?'act':''}" aria-pressed="${Q.rpe===v}">${v}</button>`).join('')}</div><div id="rpeL">${Q.rpe?RPE_L[Q.rpe]:'Valgfritt'}</div>`:'<p class="xsum">Ingen sett er krysset av ennå, så det er ingenting å lagre.</p>');
+  xsOpen('Avslutte økta?',body,(n?`<button class="btn" data-x="save">${S.auto&&S.key?'Lagre og last opp':'Lagre'}</button>`:'')+'<button class="btn sec" data-x="cont">Fortsett økta</button><button class="btn del" data-x="drop">Forkast</button>',
+    (x,b)=>{
+      if(x.startsWith('rpe:')){Q.rpe=+x.slice(4);for(const e of $('xsB').querySelectorAll('.rpe button')){const on=e.dataset.x===x;e.classList.toggle('act',on);e.setAttribute('aria-pressed',on)}$('rpeL').textContent=RPE_L[Q.rpe];qSaveSoon();return}
+      if(x==='save'){xsClose();strFinish()}
+      else if(x==='cont')xsClose();
+      else if(x==='drop'){if(n&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Trykk igjen for å forkaste';return}xsClose();strDrop()}});
+}
+async function strDrop(){Q=null;live(false);try{await DB.del('kv','strCurrent')}catch(e){log('Sletting: '+e.message)}renderStrHome();toast('Økta er forkastet')}
+async function strFinish(){
+  const q=Q;if(!q)return;
+  const items=q.items.map(it=>({ex:it.ex,n:it.n,k:it.k,g:it.g,sd:it.sd,wt:it.wt,f:it.f,rest:it.rest,tg:it.tg,
+    sets:it.sets.filter(s=>s.t1).map(s=>{const sg=s.sg||{},o={kg:s.kg??sg.kg??0,t0:s.t0,t1:s.t1};if(it.k==='t')o.secs=s.secs??sg.secs;else o.reps=s.reps??sg.reps;if(s.w)o.w=1;if(s.pr)o.pr=1;return o})})).filter(it=>it.sets.length);
+  if(!items.length)return strDrop();
+  /* starten på hvert sett: tidssett har sin egen, ellers anslått ut fra antall reps, men aldri før forrige sett */
+  const all=items.flatMap(it=>it.sets).sort((a,b)=>a.t1-b.t1);let prev=q.start;
+  for(const s of all){s.t0=Math.max(q.start,Math.min(s.t1-1000,Math.max(prev,s.t0??s.t1-Math.min(120,Math.max(10,(s.reps||8)*4))*1000)));prev=s.t1}   // minst ett sekund per sett
+  let end=Date.now();const lastT=all[all.length-1].t1;if(end-lastT>15*60000)end=lastT+60000;   // glemt å avslutte: økta slutter like etter siste sett
+  const hr=q.hr.filter(x=>x.t>=q.start&&x.t<=end);
+  const r={id:q.id,sport:'str',start:q.start,end,name:q.name,eventId:q.eventId,tpl:q.tpl,rpe:q.rpe||null,items,samples:hr,up:{state:'no'},dist:0,kj:0,
+    dur:Math.round((end-q.start)/1000),nSets:all.length,vol:Math.round(volOf(items)),avgH:Math.round(avgNz(hr,x=>x.h)),maxH:maxOf(hr,x=>x.h)};
+  Q=null;live(false);done=r;showRide();showTab('ferdig');
+  try{await saveRide(r);await DB.del('kv','strCurrent');toast('Økt lagret')}
+  catch(e){log('Lagring feilet: '+e.message);toast('Kunne ikke lagre i nettleseren. Filen lastes ned i stedet.');download(r,'fit')}
+  renderHist();renderStrHome();
+  if(S.auto&&S.key)uploadRide(r,true);else paintUp();
+}
+/* beskrivelsen på intervals.icu: én linje per øvelse, så rekorder og summen */
+function strDesc(r){
+  const prs=r.items.flatMap(it=>it.sets.filter(s=>s.pr).map(s=>it.n+' '+setTxt(it,s)));
+  return r.items.map(it=>it.n+': '+setsTxt(it,it.sets)).join('\n')+(prs.length?'\n\nNye rekorder: '+prs.join(', '):'')
+    +'\n\n'+[r.nSets+' sett',r.vol?fmtKg(r.vol)+' kg':'',r.rpe?'RPE '+r.rpe:''].filter(Boolean).join(' · ');
+}
+$('bRepeat').addEventListener('click',()=>{if(!done||done.sport!=='str')return;if(Q){toast('Du har allerede en styrkeøkt i gang');return}
+  strStart({name:done.name,tpl:done.tpl||null,items:done.items.map(it=>qItem(exOfItem(it),{sets:it.sets.filter(s=>!s.w).length||it.sets.length,v:tgV(it.tg),rest:it.rest}))})});
+$('bMkTpl').addEventListener('click',()=>{if(!done||done.sport!=='str')return;
+  tpls.unshift({id:'t'+Date.now().toString(36),name:done.name,items:done.items.map(it=>({ex:it.ex,sets:it.sets.filter(s=>!s.w).length||it.sets.length,v:tgV(it.tg)||tgV(defTg(exOfItem(it))),rest:it.rest??defRest(exOfItem(it))}))});
+  saveTpls();renderStrHome();toast('Lagret som mal: '+done.name)});
 
 /* ---------- faner ---------- */
 function showTab(t){for(const b of document.querySelectorAll('.tabs button'))b.classList.toggle('act',b.dataset.t===t);
@@ -1714,7 +2369,7 @@ $('bFull').addEventListener('click',()=>{
   const p=document.documentElement.requestFullscreen?.();if(p)p.catch(()=>toast('Fullskjerm er ikke tilgjengelig her'));else toast('Fullskjerm er ikke tilgjengelig her');
 });
 addEventListener('keydown',e=>{
-  if(e.target.matches('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.target.matches('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey||STR())return;
   if(e.key==='Escape'&&inView())toggleView();else if(e.key==='v'||e.key==='V')toggleView();
 });
 for(const p of document.querySelectorAll('.pill'))if(!p.title)p.title=p.getAttribute('aria-label')||'';
@@ -1727,8 +2382,14 @@ setPlay(false);renderRoutes();setSport(S.sport,true);
     if(old){try{const q=JSON.parse(old);if(q&&q.samples&&q.samples.length){const t=new Date(q.start).getTime(),r={...q,id:t,start:t,sport:q.sport||'bike',up:{state:'no'}};Object.assign(r,stats(r));await saveRide(r)}}catch{}localStorage.removeItem('trakk.lastRide')}
     hist=(await DB.all('rides')).sort((a,b)=>b.start-a.start);
     if(hist.length)await openRide(hist[0].id);else showRide();
-    const cur=await DB.get('kv','current');
-    if(cur&&cur.samples&&cur.samples.length>=5)sheet({title:'Fortsette økta?',text:'Du har en økt fra '+new Date(cur.startTime).toLocaleString('no',{weekday:'long',hour:'2-digit',minute:'2-digit'})+' på '+fmt(cur.el)+' som ikke ble avsluttet.',ok:'Fortsett økta',no:'Lagre og avslutt',onOk:()=>restore(cur),onNo:()=>{restore(cur);finishRide()}});
+    renderStrHome();
+    /* styrkeøkt som pågikk: hentes fram av seg selv hvis den er fersk, ellers spør Tråkk */
+    const sq=await DB.get('kv','strCurrent'),cur=await DB.get('kv','current');
+    if(sq&&sq.items){
+      if(Date.now()-(sq.savedAt||0)<6*3600000)strRestore(sq);
+      else sheet({title:'Fortsette styrkeøkta?',text:'Du har en styrkeøkt fra '+new Date(sq.start).toLocaleString('no',{weekday:'long',hour:'2-digit',minute:'2-digit'})+' som ikke ble avsluttet.',ok:'Fortsett økta',no:'Lagre og avslutt',onOk:()=>strRestore(sq),onNo:()=>{strRestore(sq);strFinish()}});
+    }
+    else if(cur&&cur.samples&&cur.samples.length>=5)sheet({title:'Fortsette økta?',text:'Du har en økt fra '+new Date(cur.startTime).toLocaleString('no',{weekday:'long',hour:'2-digit',minute:'2-digit'})+' på '+fmt(cur.el)+' som ikke ble avsluttet.',ok:'Fortsett økta',no:'Lagre og avslutt',onOk:()=>restore(cur),onNo:()=>{restore(cur);finishRide()}});
     else if(cur)DB.del('kv','current');
     retryPending();
   }catch(e){log('Database: '+e.message);showRide()}

@@ -1,6 +1,6 @@
 # Tråkk
 
-Treningsapp for sykkelrulle og tredemølle som kjører rett i nettleseren (Chrome eller Edge på Mac/PC).
+Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i nettleseren (Chrome eller Edge på Mac/PC). Styrke virker også på mobil, iPhone inkludert.
 
 - Styrer smartrulle via Bluetooth FTMS (testet for Elite Suito-T): ERG (fast watt) og stigning
 - Pulsbelte og wattmåler via standard Bluetooth
@@ -8,6 +8,7 @@ Treningsapp for sykkelrulle og tredemølle som kjører rett i nettleseren (Chrom
 - Planlagte økter fra intervals.icu, eller import av .zwo-filer
 - Ruter tegnet i kart, med motstand etter terreng og virtuelle gir (Click eller Di2)
 - Tymewear VitalPro: VE og pustefrekvens live, med Tyme-soner og tid i sone
+- Styrke og kjerne: logg settene mens økta går, med pausetid, tidtaker for planke og lignende, hva du løftet sist og forslag til neste vekt
 - Løpemodus for mølle uten Bluetooth: Stryd gir fart, kadens og watt (ellers stiller du farten selv), med tempo, km-tider, løpeøkter fra intervals.icu og tale ved intervallbytte
 - Øktvisning: alt du trenger underveis på én skjerm, med avvik fra målet i ringen og graf med egne felt for effekt, puls og pust
 - Økta lagres underveis og kan hentes fram igjen etter krasj eller omlasting
@@ -16,7 +17,7 @@ Treningsapp for sykkelrulle og tredemølle som kjører rett i nettleseren (Chrom
 
 ## Bruk
 
-Åpne siden i Chrome eller Edge. Safari og Firefox støtter ikke Web Bluetooth.
+Åpne siden i Chrome eller Edge. Safari og Firefox støtter ikke Web Bluetooth. Styrkemodusen trenger ikke Bluetooth og virker i alle nettlesere.
 Legg inn FTP og intervals.icu API-nøkkel under Innstillinger. Nøkkelen lagres bare lokalt i nettleseren.
 
 Tastatur: ↑/↓ juster, shift for større steg, mellomrom start/pause, V øktvisning av/på.
@@ -35,6 +36,20 @@ Velg «Løp» øverst. Koble til Stryd, pulsbelte og eventuelt pustesensoren.
 Legg inn terskeltempo, terskelwatt og terskelpuls under Innstillinger, eller hent dem fra intervals.icu.
 Uten Stryd bruker Tråkk farten du stiller inn med + / −. I en økt med tempomål viser Tråkk hvilken fart du skal stille mølla på.
 Økta lastes opp som løping fra Tråkk, så ikke lagre den samme økta på klokka også.
+
+## Styrke og kjerne
+
+Velg «Styrke» øverst. Start fra en mal, fra en styrkeøkt du har planlagt på intervals.icu, eller med en tom økt der du velger øvelsene underveis.
+
+- Hver øvelse viser hva du gjorde sist, og et forslag til i dag. Klarte du alle arbeidssettene sist, går vekta opp ett steg (2,5 kg, kan endres under Innstillinger). Uten vekt foreslås én rep mer, og i tidsøvelser fem sekunder mer.
+- Kryss av settet når det er gjort. Pausen starter av seg selv, og når den er over, piper Tråkk og sier hva som er neste. Planke og andre tidsøvelser har egen tidtaker med fem sekunders nedtelling.
+- Trykk på navnet til en øvelse for å se historikken: beste sett, utviklingen over tid og alle gangene.
+- Mangler en øvelse, lager du den selv. Maler lages og endres under Økter, og en ferdig økt kan lagres som mal.
+- I en økt planlagt på intervals.icu legges øvelsene inn av seg selv når de står på hver sin linje, som «Knebøy 3x5 @ 70 kg» eller «Planke 3x45s».
+- Økta lagres underveis og hentes fram igjen hvis siden lukkes.
+- Når du avslutter, kan du gi økta en RPE fra 1 til 10. Økta lastes opp til intervals.icu som styrketrening: settene ligger i FIT-fila, og en oppsummering står i beskrivelsen.
+
+Pulsbelte kan kobles til i Chrome på Mac, PC eller Android, og da kommer pulsen med i økta.
 
 ## Personvern
 
@@ -56,7 +71,7 @@ npm install
 npm test
 ```
 
-Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. De kontrollerer klokke, automatisk lagring, historikk, opplasting og at FIT-filen kan leses av Garmins offisielle leser.
+Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. De kontrollerer klokke, automatisk lagring, historikk, opplasting, styrkeøkter fra første sett til opplasting, og at FIT-filene kan leses av Garmins offisielle leser.
 
 ## Takk
 
