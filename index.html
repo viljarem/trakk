@@ -1880,18 +1880,34 @@ function fit(r){
 }
 /* FIT for styrke: sport «training», type «strength training», og én sett-melding per sett med reps, vekt og
    Garmins øvelseskode, slik klokkene skriver dem. Pausene mellom settene blir egne hvilesett. */
+/* settene på én tidslinje: hvert sett slutter når det ble krysset av, et tidssett varer så lenge som loggført, og ingen sett
+   overlapper. Er settene krysset av fortere enn de kan ha vart (for eksempel lagt inn etterpå), flyttes de tidligere, og bare
+   hvis de ikke får plass etter starten, senere. Sett med reps får anslått tid ut fra antall reps. b: start, e: slutt. */
+function laySets(items,start){
+  const all=items.flatMap(it=>it.sets.map(s=>({it,s,t:it.k==='t'}))).sort((a,b)=>a.s.t1-b.s.t1);
+  const dmin=x=>x.t?Math.max(1,Math.round(x.s.secs||0))*1000:1000;
+  let next=Infinity;
+  for(let i=all.length-1;i>=0;i--){const x=all[i];x.e=Math.min(x.s.t1,next);next=x.e-dmin(x)}
+  let prev=start;
+  for(const x of all){
+    const d=dmin(x);if(x.e-d<prev)x.e=prev+d;
+    const want=x.t?d:x.s.t0!=null&&x.s.t0<x.s.t1?x.s.t1-x.s.t0:Math.min(120,Math.max(10,(x.s.reps||8)*4))*1000;
+    x.b=Math.max(prev,x.e-Math.max(d,want));prev=x.e}
+  return all;
+}
 function fitStr(r){
-  const {def,msg,ts,end}=fitWriter(),t0=r.start,t1=r.end||r.start+r.dur*1000,hr=r.samples||[];
+  const {def,msg,ts,end}=fitWriter(),t0=r.start,sets=laySets(r.items,t0),t1=Math.max(r.end||r.start+r.dur*1000,sets.length?sets[sets.length-1].e:0),hr=r.samples||[];
   def(0,0,[[0,'e'],[1,'u16'],[2,'u16'],[4,'u32']]);msg(0,[4,255,1,ts(t0)]);
   def(3,21,[[253,'u32'],[0,'e'],[1,'e']]);msg(3,[ts(t0),0,0]);
   def(4,20,[[253,'u32'],[3,'u8']]);
-  if(hr.length)for(const x of hr)msg(4,[ts(x.t),x.h]);else{msg(4,[ts(t0),null]);msg(4,[ts(t1),null])}
+  /* ett datapunkt per sekund, med puls når den finnes: intervals.icu advarer mot filer med glisne datapunkter */
+  for(let t=t0,j=0,h=null;t<=t1;t+=1000){while(j<hr.length&&hr[j].t<=t)h=hr[j++];msg(4,[ts(t),h&&t-h.t<5000?h.h:null])}
   def(5,225,[[254,'u32'],[0,'u32'],[3,'u16'],[4,'u16'],[5,'e'],[6,'u32'],[7,'u16'],[8,'u16'],[9,'u16'],[10,'u16']]);
-  const all=r.items.flatMap(it=>it.sets.map(s=>({it,s}))).sort((a,b)=>a.s.t1-b.s.t1);let k=0,prev=null;
-  for(const {it,s} of all){
-    if(prev!=null&&s.t0-prev>=1000)msg(5,[ts(s.t0),s.t0-prev,null,null,0,ts(prev),null,null,null,k++]);
+  let k=0,prev=null;
+  for(const {it,s,b,e} of sets){
+    if(prev!=null&&b-prev>=1000)msg(5,[ts(b),b-prev,null,null,0,ts(prev),null,null,null,k++]);
     const f=it.f||[65534,null];
-    msg(5,[ts(s.t1),s.t1-s.t0,it.k==='t'?null:s.reps,s.kg?s.kg*16:null,1,ts(s.t0),f[0],f[1]??65535,1,k++]);prev=s.t1}
+    msg(5,[ts(e),e-b,it.k==='t'?null:s.reps,s.kg?s.kg*16:null,1,ts(b),f[0],f[1]??65535,1,k++]);prev=e}
   msg(3,[ts(t1),0,4]);
   def(6,19,[[254,'u16'],[253,'u32'],[2,'u32'],[7,'u32'],[8,'u32'],[0,'e'],[1,'e'],[15,'u8'],[16,'u8'],[25,'e'],[39,'e']]);
   msg(6,[0,ts(t1),ts(t0),t1-t0,t1-t0,9,1,r.avgH||null,r.maxH||null,10,20]);
@@ -2046,13 +2062,13 @@ function setTxt(it,s){
   if(it.k==='b')return s.kg?'+'+nf(s.kg)+' × '+s.reps:String(s.reps);
   return nf(s.kg||0)+' × '+s.reps;
 }
-/* alle settene i en øvelse: «60 kg × 8, 8, 8», «oppv. 40 kg × 8; 60 kg × 8, 8», «45 s, 45 s» */
+/* alle settene i en øvelse: «60 kg × 8, 8, 8», «oppv. 40 kg × 8; 60 kg × 8, 8», «45 s, 50 s», «0:45, 1:00» */
 function setsTxt(it,sets){
-  const runs=[];
+  const long=it.k==='t'&&sets.some(s=>(s.secs||0)>=60),tt=v=>long?fmt(v):Math.round(v)+' s',runs=[];
   for(const s of sets){const key=(s.kg||0)+'|'+(s.w?1:0),r=runs[runs.length-1];if(r&&r.key===key)r.v.push(s);else runs.push({key,kg:s.kg||0,w:s.w,v:[s]})}
-  return runs.map(r=>(r.w?'oppv. ':'')+(r.kg?(it.k==='b'?'+':'')+nf(r.kg)+' kg × ':'')+r.v.map(s=>it.k==='t'?secTxt(s.secs||0):s.reps).join(', ')).join('; ')+(it.sd&&sets.length?' per side':'');
+  return runs.map(r=>(r.w?'oppv. ':'')+(r.kg?(it.k==='b'?'+':'')+nf(r.kg)+' kg × ':'')+r.v.map(s=>it.k==='t'?tt(s.secs||0):s.reps).join(', ')).join('; ')+(it.sd&&sets.length?' per side':'');
 }
-const volOf=items=>items.reduce((t,it)=>t+it.sets.reduce((a,s)=>a+(s.t1&&s.kg&&it.k!=='t'?s.kg*(s.reps||0)*(it.sd?2:1):0),0),0);
+const volOf=items=>items.reduce((t,it)=>t+it.sets.reduce((a,s)=>a+(s.t1&&s.kg&&it.k!=='t'?s.kg*(s.reps||0):0),0),0);   // som på intervals.icu: vekt × reps, også per side
 const nSetsOf=items=>items.reduce((t,it)=>t+it.sets.filter(s=>s.t1).length,0);
 /* beste sett: anslått 1RM med vekt, flest reps uten, lengst tid i tidsøvelser. Oppvarming teller ikke. */
 function score(k,sets){const w=sets.filter(s=>!s.w);return w.length?Math.max(...w.map(s=>k==='w'?e1rm(s.kg||0,s.reps||0):k==='b'?(s.reps||0):(s.secs||0))):0}
@@ -2402,9 +2418,7 @@ async function strFinish(){
   const items=q.items.map(it=>({ex:it.ex,n:it.n,k:it.k,g:it.g,sd:it.sd,wt:it.wt,f:it.f,rest:it.rest,tg:it.tg,
     sets:it.sets.filter(s=>s.t1).map(s=>{const sg=s.sg||{},o={kg:s.kg??sg.kg??0,t0:s.t0,t1:s.t1};if(it.k==='t')o.secs=s.secs??sg.secs;else o.reps=s.reps??sg.reps;if(s.w)o.w=1;if(s.pr)o.pr=1;return o})})).filter(it=>it.sets.length);
   if(!items.length)return strDrop();
-  /* starten på hvert sett: tidssett har sin egen, ellers anslått ut fra antall reps, men aldri før forrige sett */
-  const all=items.flatMap(it=>it.sets).sort((a,b)=>a.t1-b.t1);let prev=q.start;
-  for(const s of all){s.t0=Math.max(q.start,Math.min(s.t1-1000,Math.max(prev,s.t0??s.t1-Math.min(120,Math.max(10,(s.reps||8)*4))*1000)));prev=s.t1}   // minst ett sekund per sett
+  const all=items.flatMap(it=>it.sets).sort((a,b)=>a.t1-b.t1);   // tidslinja for FIT-fila lages av laySets
   let end=Date.now();const lastT=all[all.length-1].t1;if(end-lastT>15*60000)end=lastT+60000;   // glemt å avslutte: økta slutter like etter siste sett
   const hr=q.hr.filter(x=>x.t>=q.start&&x.t<=end);
   const r={id:q.id,sport:'str',start:q.start,end,name:q.name,eventId:q.eventId,tpl:q.tpl,rpe:q.rpe||null,items,samples:hr,up:{state:'no'},dist:0,kj:0,

@@ -67,10 +67,13 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     await p.keyboard.press('Escape');ok(!(await inRide()),'Esc lukker øktvisningen');
     await p.click('#bStart');await p.click('#bStart');ok(!(await inRide()),'lukket visning forblir lukket etter pause og start');
     await p.keyboard.press('v');ok(await inRide(),'V åpner den igjen');
+    const secs=async()=>(await txt(p,'vTime')).split(':').reduce((a,x)=>a*60+ +x,0),tA=await secs();   // måler hvor mye klokka går, så ekte tid mellom stegene ikke teller
     await p.clock.fastForward(60000);await p.clock.runFor(1000);  // som en fane i bakgrunnen: tidtakere slipper bare til én gang
-    ok(await txt(p,'vTime')==='3:06','tar igjen tid etter bremsede tidtakere',await txt(p,'vTime'));
+    const tB=await secs();
+    ok(tB-tA>=61&&tB-tA<=62,'tar igjen tid etter bremsede tidtakere','+'+(tB-tA)+' s');
     await p.clock.fastForward(600000);await p.clock.runFor(1000);
-    ok(await txt(p,'vTime')==='3:08','lang dvale regnes som pause',await txt(p,'vTime'));
+    const tC=await secs();
+    ok(tC-tB>=1&&tC-tB<=3,'lang dvale regnes som pause','+'+(tC-tB)+' s');
     await p.click('#bHome');
     ok(!(await p.isVisible('#home'))&&await txt(p,'toast')==='Avslutt økta først','forsiden er sperret mens økta pågår');
     for(let i=0;i<2;i++){await p.click('#bSkip');await p.clock.runFor(20000)}   // hopp til første pause
@@ -212,6 +215,7 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     ok(sf.isFit&&sf.intact&&!sf.errors.length&&ss.sport==='training'&&ss.subSport==='strengthTraining','gyldig FIT merket som styrketrening',ss.sport+'/'+ss.subSport);
     ok(act.length===4&&act.slice(0,3).every(s=>s.repetitions===8&&s.weight===60&&cat(s)==='squat')&&cat(act[3])==='plank'&&Math.abs(act[3].duration-45)<1,'ett sett per sett, med reps, vekt og øvelse',JSON.stringify(act.map(s=>[s.repetitions,s.weight,cat(s),Math.round(s.duration)])));
     ok(ss.workoutRpe===70&&sm.recordMesgs.some(r=>r.heartRate===142),'RPE og puls er med i FIT-fila',ss.workoutRpe);
+    ok(Math.abs(sm.recordMesgs.length-Math.round(ss.totalElapsedTime))<=1&&sm.recordMesgs.every((r,i,a)=>!i||r.timestamp-a[i-1].timestamp===1000),'ett datapunkt per sekund i FIT-fila',sm.recordMesgs.length+' punkter, '+Math.round(ss.totalElapsedTime)+' s');
     await p.click('#bMkTpl');
     ok(/Lagret som mal/.test(await txt(p,'toast'))&&(await p.$$('#slist [data-st]')).length===4,'økta kan lagres som mal');
     await p.click('#bRepeat');
@@ -226,10 +230,14 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     ok(gets.length===3&&gets.every(x=>/\/athlete\/0\/events\?oldest=.+&category=WORKOUT$/.test(x.url))&&await txt(p,'toast')==='1 styrkeøkt planlagt neste 7 dager'&&(await p.$$('#slist [data-sp]')).length===1&&/Styrke A/.test(await p.innerText('#slist')),'«Hent» oppdaterer planen, og i styrkemodus vises bare styrkeøkter',gets.length+' hentinger · '+await txt(p,'toast'));
     await p.click('#slist [data-sp]');
     ok((await p.$$('#qList .qx')).length===2&&(await p.$$('.qx[data-i="0"] .qrow:not(.hd)')).length===3&&await p.getAttribute(row(0,0)+' [data-f=kg]','placeholder')==='70'&&await p.getAttribute(row(0,0)+' [data-f=reps]','placeholder')==='5'&&await p.getAttribute(row(1,0)+' [data-f=secs]','placeholder')==='40'&&/Plan 70 kg/.test(await tx('.qx[data-i="0"] .qsub')),'planen leses: øvelser, sett, reps, sekunder og vekt');
-    await p.click(row(0,0)+' [data-a=ok]');await p.click('#qEnd');await p.click('[data-x=save]');await settle(p);
+    await p.click(row(0,0)+' [data-a=ok]');await p.click(row(1,0)+' [data-a=ok]');await p.click(row(1,1)+' [data-a=ok]');   // to planker krysset av med en gang, som når settene legges inn etterpå
+    await p.click('#qEnd');await p.click('[data-x=save]');await settle(p);
     await until(()=>p.icu.filter(x=>x.method==='POST').length>=2);
     const post2=p.icu.filter(x=>x.method==='POST')[1];
     ok(post2&&/paired_event_id=55/.test(post2.url)&&p.icu.filter(x=>x.method==='PUT').length===1,'planlagt økt kobles til planen, og uten RPE sendes ingen RPE',post2&&post2.url.split('?')[1].split('&').filter(x=>/paired|name/.test(x)).join('&'));
+    const pm=(await decodeFit((await saveDownload(p,'#bFit')).file)).messages,pa=(pm.setMesgs||[]).filter(s=>s.setType==='active'),pt=pm.sessionMesgs[0].totalElapsedTime;
+    const inOrder=pa.every((s,i)=>!i||s.startTime.getTime()>=pa[i-1].startTime.getTime()+pa[i-1].duration*1000-1000);
+    ok(pa.length===3&&pa.slice(1).every(s=>Math.round(s.duration)===40)&&inOrder&&pt>=81&&Math.abs(pm.recordMesgs.length-Math.round(pt))<=1,'tidssett beholder tida som er loggført, også når de krysses av fort, og settene overlapper ikke',JSON.stringify(pa.map(s=>Math.round(s.duration)))+' · '+Math.round(pt)+' s');
     await p.click('.tabs [data-t=okter]');
     ok(await tx('#slist .card:first-child .src')==='intervals.icu · i dag · gjort','gjennomført plan merkes «gjort»',await tx('#slist .card:first-child .src'));
     await p.click('#bNewTpl');await p.fill('#edN','Bein');await p.click('#xs [data-x=add]');await p.click('#xs [data-x="ex:squat"]');await p.click('#xs [data-x=save]');
