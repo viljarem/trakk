@@ -9,6 +9,7 @@ Treningsapp for sykkelrulle og tredemølle som kjører rett i nettleseren (Chrom
 - Ruter tegnet i kart, med motstand etter terreng og virtuelle gir (Click eller Di2)
 - Tymewear VitalPro: VE og pustefrekvens live, med Tyme-soner og tid i sone
 - Løpemodus for mølle uten Bluetooth: Stryd gir fart, kadens og watt (ellers stiller du farten selv), med tempo, km-tider, løpeøkter fra intervals.icu og tale ved intervallbytte
+- Øktvisning: alt du trenger underveis på én skjerm, med avvik fra målet i ringen og graf med egne felt for effekt, puls og pust
 - Økta lagres underveis og kan hentes fram igjen etter krasj eller omlasting
 - Historikk over alle økter, med oppsummering per drag
 - Ferdige økter lastes automatisk opp til intervals.icu som FIT-fil (med pustedata og runder). Feiler det, prøver Tråkk igjen senere, og filen kan lastes ned
@@ -18,7 +19,15 @@ Treningsapp for sykkelrulle og tredemølle som kjører rett i nettleseren (Chrom
 Åpne siden i Chrome eller Edge. Safari og Firefox støtter ikke Web Bluetooth.
 Legg inn FTP og intervals.icu API-nøkkel under Innstillinger. Nøkkelen lagres bare lokalt i nettleseren.
 
-Tastatur: ↑/↓ juster, shift for større steg, mellomrom start/pause.
+Tastatur: ↑/↓ juster, shift for større steg, mellomrom start/pause, V øktvisning av/på.
+
+## Øktvisning
+
+Når du trykker Start, går Tråkk over i øktvisning: tallene, grafen og knappene får plass på én skjerm, og menyer og lister skjules. Knappen nederst til høyre (eller V) slår den av og på, og knappen øverst til høyre gir fullskjerm. Visningen lukkes av seg selv når økta er lagret.
+
+- Ringen viser hvor langt du er kommet i draget (eller kilometeren, eller ruta). Tallet skifter farge når du ligger under eller over målet, og linjen under sier hvor mye.
+- Flisene viser snitt og maks underveis.
+- Grafen har planen som flater og det du faktisk gjør som linje. Puls og pust har egne felt under, med hver sin skala. Hold pekeren over grafen for å lese av verdiene på et tidspunkt.
 
 ## Løping på mølle
 

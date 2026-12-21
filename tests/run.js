@@ -45,6 +45,22 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     await p.click('#bStart');await p.clock.runFor(125000);
     ok(await txt(p,'vTime')==='2:05','klokka følger ekte tid',await txt(p,'vTime'));
     ok(await p.evaluate(()=>window.__wake)>=1,'skjermen holdes våken');
+    // øktvisning: åpnes ved Start, alt på én skjerm, avvik fra mål, snitt i flisene og graf med peker
+    const inRide=()=>p.evaluate(()=>document.body.classList.contains('ride'));
+    ok(await inRide(),'øktvisningen åpnes ved Start');
+    ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight&&!document.querySelector('.segbar').offsetParent&&document.querySelector('.dock').getBoundingClientRect().bottom<=innerHeight),'alt får plass på én skjerm uten rulling');
+    ok(/W over mål/.test(await txt(p,'vDelta'))&&await p.evaluate(()=>document.getElementById('ring').classList.contains('high')),'avvik fra målet vises i ringen',await txt(p,'vDelta'));
+    ok(await txt(p,'cS')==='snitt 90'&&await txt(p,'hS')==='snitt 142 · maks 142','snitt og maks i flisene',await txt(p,'cS')+' | '+await txt(p,'hS'));
+    const cb=await p.locator('#chart').boundingBox(),flat=t=>t.replace(/\s+/g,' ').trim();
+    await p.mouse.move(cb.x+cb.width*.05,cb.y+cb.height*.3);
+    let tip=flat(await p.innerText('#tip'));
+    ok(await p.isVisible('#tip')&&/Effekt, \d+ s 210 W/.test(tip)&&/Puls 142 bpm/.test(tip)&&/VE 30 L\/min/.test(tip),'pekeren over grafen viser alle verdiene samlet',tip);
+    await p.mouse.move(cb.x+cb.width*.9,cb.y+cb.height*.3);tip=flat(await p.innerText('#tip'));
+    ok(/Plan \d+ W i /.test(tip),'pekeren over resten av økta viser planen',tip);
+    await p.mouse.move(2,2);ok(!(await p.isVisible('#tip')),'ruta forsvinner når pekeren forlater grafen');
+    await p.keyboard.press('Escape');ok(!(await inRide()),'Esc lukker øktvisningen');
+    await p.click('#bStart');await p.click('#bStart');ok(!(await inRide()),'lukket visning forblir lukket etter pause og start');
+    await p.keyboard.press('v');ok(await inRide(),'V åpner den igjen');
     await p.clock.fastForward(60000);await p.clock.runFor(1000);  // som en fane i bakgrunnen: tidtakere slipper bare til én gang
     ok(await txt(p,'vTime')==='3:06','tar igjen tid etter bremsede tidtakere',await txt(p,'vTime'));
     await p.clock.fastForward(600000);await p.clock.runFor(1000);
@@ -59,10 +75,11 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     await p.click('#shOk');
     const elAfter=await txt(p,'vTime');
     ok(elAfter===elBefore||Math.abs(elAfter.split(':')[1]-elBefore.split(':')[1])<=5,'tid og økt er hentet fram',elBefore+' → '+elAfter);
-    ok(/4 × 8 min terskel/.test(await txt(p,'seginfo')),'økta fortsetter der den slapp',await txt(p,'seginfo'));
+    ok(/4 × 8 min terskel/.test(await txt(p,'chartH')),'økta fortsetter der den slapp',await txt(p,'chartH'));
     await p.click('#cTr');await p.click('#cHr');await p.click('#cVp');await p.click('#bStart');await p.clock.runFor(30000);
     await p.click('#bStop');await p.click('#shOk');await settle(p);
     ok(await txt(p,'doneTitle')==='4 × 8 min terskel','økta beholder navnet sitt',await txt(p,'doneTitle'));
+    ok(!(await p.evaluate(()=>document.body.classList.contains('ride')))&&await p.isVisible('#p-ferdig'),'øktvisningen lukkes når økta er lagret');
     ok((await p.$$('#doneLaps tr')).length>=4,'oppsummering per drag',(await p.$$('#doneLaps tr')).length+' rader');
     ok(/Tid i Tyme-soner/.test(await p.innerText('#doneVe')),'tid i Tyme-soner vises');
     ok((await p.$$('#hist .hrow')).length===1,'økta ligger i historikken');
