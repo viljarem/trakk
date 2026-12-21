@@ -7,6 +7,7 @@ let fails=0;
 const ok=(cond,what,extra='')=>{console.log((cond?'  ✓ ':'  ✗ ')+what+(extra!==''?'  ['+extra+']':''));if(!cond)fails++};
 const txt=async(p,id)=>(await p.textContent('#'+id)).trim();
 const settle=p=>p.waitForTimeout(250);            // ekte ventetid, så databasen rekker å skrive
+const waitFor=async(f,ms=4000)=>{for(let t=0;t<ms&&!f();t+=100)await new Promise(r=>setTimeout(r,100))};
 
 async function open(browser,url,{settings,icu}={}){
   const ctx=await browser.newContext({viewport:{width:1280,height:900},acceptDownloads:true});
@@ -36,10 +37,12 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
   try{
     console.log('1. Sykkeløkt: klokke, autolagring, gjenoppta, historikk, FIT, opplasting');
     let n=0;
-    // 1. kall: FIT avvises (422) → appen prøver TCX. 2. kall: tjenerfeil. 3. kall (nytt forsøk): vellykket.
-    const icu=i=>i===1?{status:422,body:''}:i===2?{status:500,body:''}:{status:201,body:JSON.stringify({id:'i123',activities:[{id:'i123'}]})};
+    // Planhenting (GET) gir tom kalender. Opplasting: 1. forsøk: FIT avvises (422) → appen prøver TCX. 2.: tjenerfeil. 3. (nytt forsøk): vellykket.
+    let posts=0;
+    const icu=(i,q)=>q.method()==='GET'?{status:200,body:'[]'}:++posts===1?{status:422,body:''}:posts===2?{status:500,body:''}:{status:201,body:JSON.stringify({id:'i123',activities:[{id:'i123'}]})};
     let p=await open(browser,srv.url,{settings:{key:'testkey',veE:20,ve1:28,ve2:40,veT:55},icu});
-    ok(p.ext.length===0,'ingen kall til andre nettsteder ved oppstart',p.ext.join(' '));
+    await waitFor(()=>p.icu.length>0);
+    ok(p.ext.length===1&&p.icu[0].method==='GET'&&/^https:\/\/intervals\.icu\/api\/v1\/athlete\/0\/events\?oldest=\d{4}-\d\d-\d\d&newest=\d{4}-\d\d-\d\d&category=WORKOUT$/.test(p.ext[0]),'ved oppstart hentes bare planlagte økter fra intervals.icu',p.ext.join(' '));
     ok(await p.isVisible('#home')&&(await p.$$('#home .hc')).length===3&&!(await p.isVisible('.dock'))&&!(await p.isVisible('#cHr')),'forsiden med tre valg vises ved oppstart');
     await p.click('#home [data-s=bike]');
     ok(!(await p.isVisible('#home'))&&await p.isVisible('.dock')&&await txt(p,'okH')==='Sykkel','sykkel åpnes fra forsiden');
@@ -90,12 +93,13 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     ok((await p.$$('#hist .hrow')).length===1,'økta ligger i historikken');
     ok(await dbGet(p,'kv','current')===null,'pågående økt er ryddet bort');
     ok(/Ikke lastet opp ennå/.test(await txt(p,'upStat')),'feilet opplasting vises tydelig',await txt(p,'upStat'));
-    ok(p.icu.length===2&&p.icu.every(x=>x.method==='POST'&&/external_id=trakk-\d+/.test(x.url))&&p.icu[1].body.includes(Buffer.from('TrainingCenterDatabase')),'avvist FIT gir nytt forsøk med TCX',p.icu.length+' kall');
+    const ups=()=>p.icu.filter(x=>x.method!=='GET');
+    ok(ups().length===2&&ups().every(x=>x.method==='POST'&&/external_id=trakk-\d+/.test(x.url))&&ups()[1].body.includes(Buffer.from('TrainingCenterDatabase')),'avvist FIT gir nytt forsøk med TCX',ups().length+' opplastinger');
     await p.clock.runFor(16000);await settle(p);
-    ok(p.icu.length===3,'prøver opplasting igjen automatisk',p.icu.length+' kall');
+    ok(ups().length===3,'prøver opplasting igjen automatisk',ups().length+' opplastinger');
     ok(/Lastet opp til intervals.icu/.test(await txt(p,'upStat')),'lykkes på nytt forsøk',await txt(p,'upStat'));
     ok(await p.getAttribute('#upStat a','href')==='https://intervals.icu/activities/i123','lenke til økta på intervals.icu');
-    const last=p.icu[p.icu.length-1];
+    const last=ups().at(-1);
     ok(last.body&&last.body.includes(Buffer.from('.FIT')),'laster opp FIT-fil');
 
     const dl=await saveDownload(p,'#bFit');
@@ -126,6 +130,7 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
 
     console.log('3. Løp: Stryd, km-runder, FIT som tredemølle');
     p=await open(browser,srv.url);
+    ok(p.ext.length===0,'uten API-nøkkel kontaktes ingen nettsteder ved oppstart',p.ext.join(' '));
     await p.click('#home [data-s=run]');await p.click('#cSt');await p.click('#cHr');
     await p.click('#bStart');await p.clock.runFor(605000);
     ok(await txt(p,'vW')==='5:00','tempo fra Stryd',await txt(p,'vW'));
@@ -148,13 +153,19 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     await p.close();
 
     console.log('5. Styrke og kjerne: sett, pause, tidssett, gjenoppta, opplasting, FIT og forslag');
-    const evs=[{id:55,type:'WeightTraining',name:'Styrke A',description:'Knebøy 3x5 @ 70 kg\nPlanke 2x40s',start_date_local:'2026-12-22T17:00:00'},
-      {id:56,type:'Ride',name:'Terskel',start_date_local:'2026-12-22T18:00:00',workout_doc:{steps:[{duration:600,power:{value:80,units:'%ftp'}}]}}];
-    p=await open(browser,srv.url,{settings:{key:'testkey'},icu:(i,q)=>q.method()==='GET'?{status:200,body:JSON.stringify(evs)}:q.method()==='PUT'?{status:200,body:'{}'}:{status:201,body:JSON.stringify({id:'i900',activities:[{id:'i900'}]})}});
+    const day=(n,h)=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}T${h}:00:00`};
+    const evs=[{id:55,type:'WeightTraining',name:'Styrke A',description:'Knebøy 3x5 @ 70 kg\nPlanke 2x40s',start_date_local:day(0,17)},
+      {id:56,type:'Ride',name:'Terskel',start_date_local:day(1,18),workout_doc:{steps:[{duration:600,power:{value:80,units:'%ftp'}}]}}];
+    let icuDown=false;
+    p=await open(browser,srv.url,{settings:{key:'testkey'},icu:(i,q)=>q.method()==='GET'?(icuDown?{status:503,body:''}:{status:200,body:JSON.stringify(evs)}):q.method()==='PUT'?{status:200,body:'{}'}:{status:201,body:JSON.stringify({id:'i900',activities:[{id:'i900'}]})}});
     const row=(i,j)=>`.qrow[data-i="${i}"][data-j="${j}"]`,tx=async s=>(await p.textContent(s)).trim(),isLive=()=>p.evaluate(()=>document.body.classList.contains('live'));
     const until=async f=>{for(let k=0;k<40&&!f();k++)await p.waitForTimeout(100)};
+    await waitFor(()=>p.icu.some(x=>x.method==='GET'));await settle(p);
+    const plan=async sp=>await p.isVisible(`#home [data-plan=${sp}]`)?await tx(`#home [data-plan=${sp}]`):'';
+    ok(await plan('str')==='I dag · Styrke A'&&await plan('bike')==='I morgen · Terskel'&&await plan('run')==='','planlagte økter hentes av seg selv, og forsiden viser neste per sport',[await plan('str'),await plan('bike')].join(' | '));
     await p.click('#home [data-s=str]');
-    ok((await p.$$('#slist .card')).length===3&&!(await p.isVisible('.dock'))&&!(await p.isVisible('#wlist')),'styrkemodus viser maler og ikke sykkelpanelet');
+    ok((await p.$$('#slist [data-st]')).length===3&&!(await p.isVisible('.dock'))&&!(await p.isVisible('#wlist')),'styrkemodus viser maler og ikke sykkelpanelet');
+    ok((await p.$$('#slist [data-sp]')).length===1&&await tx('#slist .card:first-child .src')==='intervals.icu · i dag','dagens planlagte styrkeøkt ligger øverst',await tx('#slist .card:first-child .src'));
     await p.click('#cHr');await p.click('#slist [data-st="t1"]');
     ok(await isLive()&&(await p.$$('#qList .qx')).length===5,'malen starter økta med fem øvelser');
     await p.click('#bHome');
@@ -178,8 +189,12 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     await settle(p);
     const sq=await dbGet(p,'kv','strCurrent');
     ok(sq&&sq.items.length===5&&sq.items[0].sets.filter(s=>s.t1).length===3,'styrkeøkta lagres underveis');
+    icuDown=true;                                       // uten nett: planen må komme fra lageret på enheten
     await p.reload();await settle(p);
     ok(await isLive()&&await txt(p,'qSets')==='4/15'&&await p.inputValue(row(4,0)+' [data-f=secs]')==='45','hentes fram etter omlasting med settene som var gjort',await txt(p,'qSets'));
+    await waitFor(()=>p.icu.filter(x=>x.method==='GET').length>=2);await settle(p);
+    ok((await p.$$('#slist [data-sp]')).length===1,'planen finnes uten nett, fra lageret på enheten');
+    icuDown=false;
     await p.click('#qEnd');await p.click('[data-x="rpe:7"]');
     ok(await txt(p,'rpeL')==='Svært hard','RPE velges når økta avsluttes');
     await p.click('[data-x=save]');await settle(p);
@@ -198,7 +213,7 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     ok(act.length===4&&act.slice(0,3).every(s=>s.repetitions===8&&s.weight===60&&cat(s)==='squat')&&cat(act[3])==='plank'&&Math.abs(act[3].duration-45)<1,'ett sett per sett, med reps, vekt og øvelse',JSON.stringify(act.map(s=>[s.repetitions,s.weight,cat(s),Math.round(s.duration)])));
     ok(ss.workoutRpe===70&&sm.recordMesgs.some(r=>r.heartRate===142),'RPE og puls er med i FIT-fila',ss.workoutRpe);
     await p.click('#bMkTpl');
-    ok(/Lagret som mal/.test(await txt(p,'toast'))&&(await p.$$('#slist .card')).length===4,'økta kan lagres som mal');
+    ok(/Lagret som mal/.test(await txt(p,'toast'))&&(await p.$$('#slist [data-st]')).length===4,'økta kan lagres som mal');
     await p.click('#bRepeat');
     ok(/Prøv 62,5 kg/.test(await tx('.qx[data-i="0"] .qsub'))&&await tx(row(0,0)+' .qp')==='60 × 8'&&await p.getAttribute(row(0,0)+' [data-f=kg]','placeholder')==='62,5','neste gang vises forrige økt, og vekta foreslås ett steg opp',await tx('.qx[data-i="0"] .qsub'));
     ok(/Prøv 50 s/.test(await tx('.qx[data-i="1"] .qsub')),'tidsøvelser foreslås fem sekunder lengre',await tx('.qx[data-i="1"] .qsub'));
@@ -206,16 +221,18 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     ok((await p.$$('#qList .qx')).length===3&&/Kabelroing/.test(await p.innerText('#qList')),'egen øvelse kan lages og legges til');
     await p.click('#qEnd');await p.click('[data-x=drop]');await settle(p);
     ok(!(await isLive())&&await dbGet(p,'kv','strCurrent')===null&&(await p.$$('#hist .hrow')).length===1,'økt uten sett forkastes');
-    await p.click('.tabs [data-t=okter]');await p.click('#bFetch');await settle(p);
-    const get=p.icu.find(x=>x.method==='GET');
-    ok(get&&/category=WORKOUT/.test(get.url)&&(await p.$$('#slist [data-sp]')).length===1&&/Styrke A/.test(await p.innerText('#slist')),'styrkeøkter fra intervals.icu vises, sykkeløkter ikke');
+    await p.click('.tabs [data-t=okter]');await p.click('#bFetch');await waitFor(()=>p.icu.filter(x=>x.method==='GET').length>=3);await settle(p);
+    const gets=p.icu.filter(x=>x.method==='GET');
+    ok(gets.length===3&&gets.every(x=>/\/athlete\/0\/events\?oldest=.+&category=WORKOUT$/.test(x.url))&&await txt(p,'toast')==='1 styrkeøkt planlagt neste 7 dager'&&(await p.$$('#slist [data-sp]')).length===1&&/Styrke A/.test(await p.innerText('#slist')),'«Hent» oppdaterer planen, og i styrkemodus vises bare styrkeøkter',gets.length+' hentinger · '+await txt(p,'toast'));
     await p.click('#slist [data-sp]');
     ok((await p.$$('#qList .qx')).length===2&&(await p.$$('.qx[data-i="0"] .qrow:not(.hd)')).length===3&&await p.getAttribute(row(0,0)+' [data-f=kg]','placeholder')==='70'&&await p.getAttribute(row(0,0)+' [data-f=reps]','placeholder')==='5'&&await p.getAttribute(row(1,0)+' [data-f=secs]','placeholder')==='40'&&/Plan 70 kg/.test(await tx('.qx[data-i="0"] .qsub')),'planen leses: øvelser, sett, reps, sekunder og vekt');
     await p.click(row(0,0)+' [data-a=ok]');await p.click('#qEnd');await p.click('[data-x=save]');await settle(p);
     await until(()=>p.icu.filter(x=>x.method==='POST').length>=2);
     const post2=p.icu.filter(x=>x.method==='POST')[1];
     ok(post2&&/paired_event_id=55/.test(post2.url)&&p.icu.filter(x=>x.method==='PUT').length===1,'planlagt økt kobles til planen, og uten RPE sendes ingen RPE',post2&&post2.url.split('?')[1].split('&').filter(x=>/paired|name/.test(x)).join('&'));
-    await p.click('.tabs [data-t=okter]');await p.click('#bNewTpl');await p.fill('#edN','Bein');await p.click('#xs [data-x=add]');await p.click('#xs [data-x="ex:squat"]');await p.click('#xs [data-x=save]');
+    await p.click('.tabs [data-t=okter]');
+    ok(await tx('#slist .card:first-child .src')==='intervals.icu · i dag · gjort','gjennomført plan merkes «gjort»',await tx('#slist .card:first-child .src'));
+    await p.click('#bNewTpl');await p.fill('#edN','Bein');await p.click('#xs [data-x=add]');await p.click('#xs [data-x="ex:squat"]');await p.click('#xs [data-x=save]');
     ok(/Bein/.test(await p.innerText('#slist'))&&(await p.$$('#slist [data-st]')).length===5,'ny mal lages i malredigereren');
     await p.setViewportSize({width:390,height:844});
     await p.click('#slist [data-st="t2"]');await p.click(row(0,0)+' [data-a=ok]');
@@ -225,11 +242,15 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     await p.setViewportSize({width:1280,height:900});
     await p.click('#bHome');
     ok(/^Sist .+ · Styrke A$/.test(await p.textContent('#home [data-last=str]')),'forsiden viser siste styrkeøkt',await p.textContent('#home [data-last=str]'));
+    ok(await plan('str')===''&&await plan('bike')==='I morgen · Terskel','gjort økt forsvinner fra forsiden, neste plan står igjen',[await plan('str'),await plan('bike')].join(' | '));
     await p.click('#home [data-s=bike]');
     ok(await p.isVisible('.dock')&&await p.isVisible('#wlist')&&!(await p.isVisible('#slist')),'tilbake til sykkel gir vanlig visning');
     ok(p.ext.every(u=>u.startsWith('https://intervals.icu/')),'bare intervals.icu kontaktes',[...new Set(p.ext.map(u=>new URL(u).host))].join(', '));
-    await p.click('.tabs [data-t=innst]');await p.click('#bWipe');await p.click('#shOk');
-    await p.waitForLoadState('load');await settle(p);
+    await p.click('.tabs [data-t=innst]');await p.fill('#sKey','');await p.dispatchEvent('#sKey','change');
+    ok(await p.evaluate(()=>localStorage.getItem('trakk.plans'))===null&&!(await p.$('#wlist .src.icu')),'fjernes nøkkelen, fjernes også planen fra enheten');
+    icuDown=true;                                       // testoppsettet legger nøkkelen inn igjen ved omlasting; da skal ingen plan lagres
+    await p.click('#bWipe');await p.click('#shOk');
+    await p.waitForLoadState('load');await settle(p);await waitFor(()=>p.icu.filter(x=>x.method==='GET').length>=4);await settle(p);
     const left=await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('trakk.')&&k!=='trakk.settings'));   // innstillingene legges inn på nytt av testoppsettet ved omlasting
     ok(!left.length&&(await dbGet(p,'rides',null)||[]).length===0&&await dbGet(p,'kv','strCurrent')===null,'sletting fjerner også styrkeøkter, maler og egne øvelser',left.join(', '));
     ok(p.errs.length===0,'ingen feil i nettleseren',p.errs.join(' | '));
