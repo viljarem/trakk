@@ -1,6 +1,6 @@
 # Tråkk
 
-Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i nettleseren (Chrome eller Edge på Mac/PC). Styrke virker også på mobil, iPhone inkludert.
+Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i nettleseren (Chrome eller Edge på Mac/PC, eller Chrome på et Android-nettbrett). Styrke virker også på mobil, iPhone inkludert.
 
 - Styrer smartrulle via Bluetooth FTMS (testet for Elite Suito-T): ERG (fast watt) og stigning
 - Pulsbelte og wattmåler via standard Bluetooth
@@ -11,7 +11,7 @@ Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i net
 - Forside med tre valg: sykkel, løp og styrke, med neste planlagte økt for hver
 - Styrke og kjerne: logg settene mens økta går, med pausetid, tidtaker for planke og lignende, hva du løftet sist og forslag til neste vekt
 - Løpemodus for mølle uten Bluetooth: Stryd gir fart, kadens og watt (ellers stiller du farten selv), med tempo, km-tider, løpeøkter fra intervals.icu og tale ved intervallbytte
-- Øktvisning: alt du trenger underveis på én skjerm, med avvik fra målet i ringen og graf med egne felt for effekt, puls og pust
+- Øktvisning: alt du trenger underveis på én skjerm, også på nettbrett, stående eller liggende. Nedtelling for steget, drag igjen, neste steg og tekst fra økta, avvik fra målet i ringen og graf med egne felt for effekt, puls og pust
 - Økta lagres underveis og kan hentes fram igjen etter krasj eller omlasting
 - Historikk over alle økter, med oppsummering per drag
 - Ferdige økter lastes automatisk opp til intervals.icu som FIT-fil (med pustedata og runder). Feiler det, prøver Tråkk igjen senere, og filen kan lastes ned
@@ -36,15 +36,20 @@ Planlegg øktene på intervals.icu. Når API-nøkkelen er lagt inn, henter Tråk
 
 Når du trykker Start, går Tråkk over i øktvisning: tallene, grafen og knappene får plass på én skjerm, og menyer og lister skjules. Knappen nederst til høyre (eller V) slår den av og på, og knappen øverst til høyre gir fullskjerm. Visningen lukkes av seg selv når økta er lagret.
 
+- Stegpanelet viser tida som er igjen av steget og hva steget er, som «Terskel 2 av 5» eller «Pause · 3 drag igjen». En strek per drag viser hvor mange som er gjort, og draget du er i, fylles etter hvert. Nederst står neste steg med varighet og mål. De siste fem sekundene blir panelet oransje.
+- Tråkk leser opp neste steg ti sekunder før det starter og piper de tre siste sekundene. Hopper du over et steg med «Neste», leses det nye steget opp.
+- Tekst fra økta: beskrivelsen står over grafen (trykk på den for å lese alt), og tekst på steget står i stegpanelet og leses opp. Fra intervals.icu er det beskrivelsen og teksten på stegene, og fra .zwo-filer beskrivelsen og tekstmeldingene.
 - Ringen viser hvor langt du er kommet i draget (eller kilometeren, eller ruta). Tallet skifter farge når du ligger under eller over målet, og linjen under sier hvor mye.
 - Flisene viser snitt og maks underveis.
 - Grafen har planen som flater og det du faktisk gjør som linje. Puls og pust har egne felt under, med hver sin skala. Hold pekeren over grafen for å lese av verdiene på et tidspunkt.
+- Nettbrett har egne oppsett for stående og liggende skjerm. Liggende, der Chrome tar mye av høyden, blir topplinja og knappene mindre så grafen får plass. Fullskjerm, eller Tråkk lagt til på startskjermen, gir mest plass.
 
 ## Løping på mølle
 
 Velg «Løp» øverst. Koble til Stryd, pulsbelte og eventuelt pustesensoren.
 Legg inn terskeltempo, terskelwatt og terskelpuls under Innstillinger, eller hent dem fra intervals.icu.
-Uten Stryd bruker Tråkk farten du stiller inn med + / −. I en økt med tempomål viser Tråkk hvilken fart du skal stille mølla på.
+Uten Stryd bruker Tråkk farten du stiller inn med + / −. I en økt med tempomål viser Tråkk hvilken fart du skal stille mølla på, både for steget du er i og for det neste.
+Et Android-nettbrett i Chrome ved mølla fungerer fint, stående eller liggende.
 Økta lastes opp som løping fra Tråkk, så ikke lagre den samme økta på klokka også.
 
 ## Styrke og kjerne
@@ -58,6 +63,7 @@ Velg «Styrke» øverst. Start fra en mal, fra en styrkeøkt du har planlagt på
 - I en økt planlagt på intervals.icu legges øvelsene inn av seg selv når de står på hver sin linje, som «Knebøy 3x5 @ 70 kg» eller «Planke 3x45s».
 - Økta lagres underveis og hentes fram igjen hvis siden lukkes.
 - Når du avslutter, kan du gi økta en RPE fra 1 til 10. Økta lastes opp til intervals.icu som styrketrening: settene ligger i FIT-fila, og en oppsummering står i beskrivelsen.
+- Volumet (vekt × reps) regnes som på intervals.icu: et sett per side telles én gang.
 
 Pulsbelte kan kobles til i Chrome på Mac, PC eller Android, og da kommer pulsen med i økta.
 
@@ -91,7 +97,7 @@ npm install
 npm test
 ```
 
-Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. De kontrollerer klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, og at FIT-filene kan leses av Garmins offisielle leser.
+Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. De kontrollerer klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, og at FIT-filene kan leses av Garmins offisielle leser. De kontrollerer også øktvisningen på nettbrett, stående og liggende: at alt får plass uten rulling, stegpanelet og teksten fra økta.
 
 ## Takk
 

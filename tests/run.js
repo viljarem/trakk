@@ -51,6 +51,8 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     await p.click('#bStart');await p.clock.runFor(125000);
     ok(await txt(p,'vTime')==='2:05','klokka følger ekte tid',await txt(p,'vTime'));
     ok(await p.evaluate(()=>window.__wake)>=1,'skjermen holdes våken');
+    ok(await txt(p,'vStep')==='Oppvarming'&&/^7:5\d$/.test(await txt(p,'vLeft')),'stegpanelet viser steget og tida som er igjen',await txt(p,'vStep')+' · '+await txt(p,'vLeft'));
+    ok(await txt(p,'vNext')==='Neste: Terskel 1 av 4 · 8:00 243 W','neste steg med navn, varighet og mål',await txt(p,'vNext'));
     // øktvisning: åpnes ved Start, alt på én skjerm, avvik fra mål, snitt i flisene og graf med peker
     const inRide=()=>p.evaluate(()=>document.body.classList.contains('ride'));
     ok(await inRide(),'øktvisningen åpnes ved Start');
@@ -77,6 +79,8 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     await p.click('#bHome');
     ok(!(await p.isVisible('#home'))&&await txt(p,'toast')==='Avslutt økta først','forsiden er sperret mens økta pågår');
     for(let i=0;i<2;i++){await p.click('#bSkip');await p.clock.runFor(20000)}   // hopp til første pause
+    const reps=()=>p.$$eval('#vReps i',l=>l.map(i=>i.className||'-').join(' '));
+    ok(await txt(p,'vStep')==='Pause · 3 drag igjen'&&await reps()==='d - - -'&&await txt(p,'vNext')==='Neste: Terskel 2 av 4 · 8:00 243 W','i pausen: drag igjen, ett av fire gjort, og neste drag',await txt(p,'vStep')+' · '+await reps());
     await settle(p);
     const cur=await dbGet(p,'kv','current');
     ok(cur&&cur.samples.length>=220,'pågående økt er lagret underveis',cur&&cur.samples.length);
@@ -277,6 +281,53 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     ok(await q.getAttribute('#strBar','class')==='rest'&&await fits(),'på telefonen krysses settet av, og pausen starter');
     ok(!qerr.length,'ingen feil i nettleseren',qerr.join(' | '));
     await ctx6.close();
+
+    console.log('7. Nettbrett: mølleøkt med steg, drag og tekst fra økta');
+    const tab=async vp=>{const c=await browser.newContext({viewport:vp,isMobile:true,hasTouch:true});const t=await c.newPage();t.errs=[];t.on('pageerror',e=>t.errs.push(e.message));
+      await t.clock.install();await t.addInitScript(mockDevices);await t.goto(srv.url);await settle(t);
+      await t.tap('#home [data-s=run]');for(const d of ['#cSt','#cHr','#cVp'])await t.tap(d);return {c,t}};
+    /* alt på én skjerm: ingen rulling, kontrollene synlige, ingenting stikker ut av flisene, og grafen har plass */
+    const fit=t=>t.evaluate(()=>{const de=document.documentElement,out=[...document.querySelectorAll('.hero .tile *,.hero .ringcard *')].filter(e=>{const r=e.getBoundingClientRect();if(!r.width)return false;const c=e.closest('.tile,.ringcard').getBoundingClientRect();return r.right>c.right+1||r.left<c.left-1||r.bottom>c.bottom+1||r.top<c.top-1}).map(e=>e.id||e.tagName);
+      return {ok:de.scrollHeight<=innerHeight&&de.scrollWidth<=innerWidth&&document.querySelector('.dock').getBoundingClientRect().bottom<=innerHeight&&!out.length,chart:Math.round(document.getElementById('chartWrap').getBoundingClientRect().height),out}});
+    let {c:c7,t}=await tab({width:800,height:1170});
+    await t.tap('#wlist [data-go=rx2]');await t.tap('#bStart');await t.clock.runFor(2000);
+    for(let i=0;i<3;i++){await t.tap('#bSkip');await t.clock.runFor(1000)}   // oppvarming, drag 1 og pause hoppes over
+    await t.clock.runFor(60000);
+    let v=await fit(t);
+    ok(v.ok&&v.chart>=200,'stående: alt får plass uten rulling',JSON.stringify(v));
+    const treps=()=>t.$$eval('#vReps i',l=>l.map(i=>i.className||'-').join(' '));
+    ok(await txt(t,'vStep')==='Terskel 2 av 5'&&await treps()==='d c - - -','drag 2 av 5, med ett gjort og ett i gang',await txt(t,'vStep')+' · '+await treps());
+    ok(await txt(t,'vNext')==='Neste: Pause · 1:30 6:55 /km · 8.7 km/t','neste steg viser tempo og fart på mølla',await txt(t,'vNext'));
+    ok(/mølla 13\.3 km\/t/.test(await txt(t,'vTsub')),'målet viser farten mølla skal stå på',await txt(t,'vTsub'));
+    for(const vp of [{width:1280,height:690},{width:1000,height:428}]){
+      await t.setViewportSize(vp);await t.waitForTimeout(150);v=await fit(t);
+      ok(v.ok&&v.chart>=(vp.height<500?70:150),'liggende '+vp.width+' × '+vp.height+': alt får plass uten rulling',JSON.stringify(v));
+    }
+    ok(!t.errs.length,'ingen feil i nettleseren',t.errs.join(' | '));
+    await c7.close();
+    ({c:c7,t}=await tab({width:1280,height:690}));
+    const zwo='<workout_file><name>Mølle med tekst</name><description>Rolig start. Hold kontrollert terskelfart i dragene.\nAvslutt med 5 min rolig.</description><sportType>run</sportType><workout>'+
+      '<Warmup Duration="600" PowerLow="0.6" PowerHigh="0.8"><textevent timeoffset="0" message="Start rolig"/></Warmup>'+
+      '<IntervalsT Repeat="4" OnDuration="240" OffDuration="90" OnPower="1.0" OffPower="0.65"><textevent timeoffset="10" message="Kort steg, høy frekvens"/></IntervalsT>'+
+      '<Cooldown Duration="300" PowerLow="0.7" PowerHigh="0.55"/></workout></workout_file>';
+    await t.setInputFiles('#fZwo',{name:'molle.zwo',mimeType:'application/xml',buffer:Buffer.from(zwo)});await settle(t);
+    ok(/^Rolig start\. Hold kontrollert/.test((await t.textContent('#wlist .card:first-child .wd'))||''),'beskrivelsen fra .zwo vises på økta i lista',await t.textContent('#wlist .card:first-child .wd'));
+    await t.tap('#wlist [data-go^=zwo]');
+    ok(await t.isVisible('#woDesc')&&await txt(t,'woDesc')==='Rolig start. Hold kontrollert terskelfart i dragene. · Avslutt med 5 min rolig.','beskrivelsen vises over grafen',await txt(t,'woDesc'));
+    await t.tap('#bStart');await t.clock.runFor(2000);
+    const said=()=>t.evaluate(()=>window.__said.join(' | '));
+    ok(await txt(t,'vCue')==='Start rolig'&&/^Oppvarming\. .+\. Start rolig$/.test(await said()),'tekst på steget vises og leses opp',await said());
+    await t.tap('#bSkip');await t.clock.runFor(5000);
+    ok(await txt(t,'vStep')==='Drag 1 av 4'&&!(await t.isVisible('#vCue'))&&/^Neste: Pause · 1:30 /.test(await txt(t,'vNext')),'På og Av fra .zwo heter drag og pause',await txt(t,'vStep')+' · '+await txt(t,'vNext'));
+    ok(/\| Drag 1 av 4\. 4 minutter /.test(await said()),'steget du hopper til, leses opp',await said());
+    await t.clock.runFor(8000);
+    ok(await txt(t,'vCue')==='Kort steg, høy frekvens'&&/\| Kort steg, høy frekvens$/.test(await said()),'tekstmelding midt i draget kommer når tida er inne',await said());
+    v=await fit(t);ok(v.ok,'teksten får plass i stegpanelet',JSON.stringify(v));
+    await t.click('#woDesc');
+    ok(await t.isVisible('#sheet')&&await txt(t,'shT')==='Mølle med tekst'&&await t.textContent('#shP')==='Rolig start. Hold kontrollert terskelfart i dragene.\nAvslutt med 5 min rolig.','hele beskrivelsen kan leses',await t.textContent('#shP'));
+    await t.click('#shOk');ok(!(await t.isVisible('#sheet')),'og lukkes igjen');
+    ok(!t.errs.length,'ingen feil i nettleseren',t.errs.join(' | '));
+    await c7.close();
   }catch(e){console.log('  ✗ testen stoppet: '+e.stack);fails++}
   await browser.close();srv.close();
   console.log(fails?'\n'+fails+' feil':'\nAlt i orden');process.exit(fails?1:0);

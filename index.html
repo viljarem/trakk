@@ -99,19 +99,29 @@ main{max-width:1180px;margin:0 auto;padding:20px;display:grid;gap:20px}
 .zsum{margin-top:14px}.zsum .bar{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px}.zsum .leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:13px;color:var(--ink2)}.zsum .leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 .splits{margin-top:14px;font-size:14px;color:var(--ink2);line-height:1.7}.splits b{color:var(--ink);font-variant-numeric:tabular-nums;margin-right:10px}
 body.run .bikeonly{display:none!important}body:not(.run) .runonly{display:none!important}
-.tiles.vp .t-left{grid-column:auto;flex-direction:column;align-items:flex-start;gap:4px}
-.tiles.vp .t-left .grow{display:none}.tiles.vp #vNext{text-align:start;font-size:14px}
-.t-left{grid-column:1/-1;flex-direction:row;align-items:center;gap:16px}
+/* stegpanelet: tid igjen, hva steget er og hvor mange drag som gjenstår, tekst fra økta og neste steg */
+.t-left{grid-column:1/-1;order:-1;flex-direction:row;align-items:center;gap:16px;transition:background .3s}
 .t-left .v{font-size:clamp(34px,4.2vw,44px);margin:0}
-.t-left .grow{flex:1}
 .t-left .h{color:var(--orange)}
-#vNext{font-size:15px;color:var(--ink2);text-align:end}
+.t-left.soon{background:color-mix(in srgb,var(--orange) 14%,var(--card))}.t-left.soon .v{color:var(--orange)}
+.tl-b{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:end}
+#vStep{font-size:17px;font-weight:600;letter-spacing:-.01em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vCue{font-size:14px;line-height:1.35;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#vNext{font-size:15px;color:var(--ink2);max-width:100%}
+#vNext>span{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vNext b{color:var(--ink);font-weight:600}
+.t-left.soon #vNext{color:var(--ink)}
+.reps{display:flex;gap:4px;width:min(100%,280px)}
+.reps i{flex:1;max-width:26px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--orange) 24%,transparent)}
+.reps i.d{background:var(--orange)}
+.reps i.c{background:linear-gradient(90deg,var(--orange) calc(var(--p,0)*100%),color-mix(in srgb,var(--orange) 24%,transparent) 0)}
+:where(.tiles.vp) .t-vp{grid-column:1/-1}
 
 .chart{background:var(--card);border-radius:28px;padding:18px 18px 12px}
 .chart .hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 4px 10px;flex-wrap:wrap}
 .chart h2{font:700 20px/1.2 var(--font);letter-spacing:-.02em;margin:0}
 #seginfo{font-size:14px;color:var(--ink2)}
+.wdesc{display:block;max-width:100%;margin:-4px 4px 8px;font-size:14px;color:var(--ink2);text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lg{display:flex;align-items:center;gap:14px;margin:0 auto 0 8px;font-size:12px;font-weight:600;color:var(--ink2);white-space:nowrap}
 .lg span{display:inline-flex;align-items:center;gap:6px}
 .lg .ln{width:12px;height:2px;border-radius:1px;background:var(--ink)}
@@ -156,36 +166,75 @@ body.ride .pill{font-size:0;gap:0;padding:0 9px}
 body.ride .pill .st{margin-left:6px}
 body.ride .pill small{display:none}
 @media(max-width:640px){.pill{font-size:0;gap:0;padding:0 9px}.pill .st{margin-left:6px}.pill small{display:none}.top .in{gap:8px;padding:8px 12px}body.ride #clock{display:none}}
-@media(min-width:821px) and (min-height:540px){
+/* øktvisning på stor skjerm, liggende (PC, nettbrett) eller stående nettbrett: alt får plass uten rulling.
+   --u er målestokken: høyden på øverste del. Ringen, stegpanelet og flisene ligger i ett rutenett. */
+@media(min-width:821px) and (min-height:420px),(min-width:560px) and (min-height:700px){
   body.ride{height:100dvh;overflow:hidden;padding-bottom:0;display:flex;flex-direction:column}
   body.ride nav.top{position:static;flex:none}
   body.ride .top .in{max-width:1760px;padding-block:8px;flex-wrap:nowrap}
-  body.ride main{--hh:clamp(190px,34vh,430px);flex:1 1 0;min-height:0;width:100%;max-width:1760px;padding:14px 20px;gap:14px;display:flex;flex-direction:column}
-  body.ride .hero{flex:none;height:var(--hh);grid-template-columns:var(--hh) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:14px}
-  body.ride .ringcard{padding:calc(var(--hh)*.06)}
-  body.ride .ring{width:100%}
-  body.ride .tiles{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:12px}
-  body.ride .tile{justify-content:center;overflow:hidden;padding:calc(var(--hh)*.035) clamp(14px,1.4vw,24px)}
-  body.ride .tile .v{font-size:calc(var(--hh)*.185);margin-top:calc(var(--hh)*.015)}
-  body.ride .tile .s{font-size:clamp(12px,calc(var(--hh)*.056),18px);margin-top:2px}
-  body.ride .tile .lbl{font-size:clamp(12px,calc(var(--hh)*.058),17px)}
+  body.ride main{flex:1 1 0;min-height:0;width:100%;max-width:1760px;padding:14px 20px;gap:12px;display:flex;flex-direction:column}
+  body.ride .hero{flex:none;gap:12px}
+  body.ride .tiles{display:contents}
+  body.ride .ringcard{grid-area:ring;min-height:0;padding:calc(var(--u)*.05)}
+  body.ride .ring{width:min(100%,calc(var(--u)*.9))}
+  body.ride .t-left{grid-area:step}body.ride .t-tgt{grid-area:tgt}body.ride .t-hr{grid-area:hr}body.ride .t-time{grid-area:time}body.ride .t-cad{grid-area:cad}body.ride .t-vp{grid-area:vp}
+  body.ride .tile{justify-content:center;overflow:hidden;min-height:0;padding:var(--pad) clamp(14px,1.4vw,22px)}
+  body.ride .tile .v{font-size:var(--tv);margin-top:calc(var(--tv)*.08)}
+  body.ride .tile .s{font-size:var(--ts);margin-top:2px}
+  body.ride .tile>*{flex-shrink:0}
+  body.ride .tile .lbl{font-size:var(--tl)}
   body.ride .zbar{margin:4px 0 2px}
-  body.ride .t-tgt{order:1}body.ride .t-left{order:2;grid-column:span 2}body.ride .t-time{order:3}body.ride .t-hr{order:4}body.ride .t-cad{order:5}body.ride .t-vp{order:6}
-  body.ride .tiles.vp .t-left{grid-column:auto;justify-content:center}
-  body.ride .tiles.vp #vNext{font-size:clamp(12px,calc(var(--hh)*.056),18px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-  body.ride .tiles.vp #vNext br{display:none}
-  body.ride #vNext{font-size:clamp(14px,2.2vh,20px)}
+  body.ride .t-left{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:calc(var(--u)*.012)}
+  body.ride .t-left .v{font-size:var(--cd);line-height:.95;margin-top:calc(var(--u)*.01)}
+  body.ride .tl-b{flex:1;min-height:0;align-items:flex-start;text-align:start;gap:calc(var(--u)*.018)}
+  body.ride #vStep{font-size:var(--sn)}
+  body.ride #vCue{font-size:var(--ts)}
+  body.ride #vNext{font-size:calc(var(--ts)*1.08);margin-top:auto;line-height:1.3}
+  body.ride .t-vp .s{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+  body.ride .reps i{height:calc(var(--sn)*.34);border-radius:calc(var(--sn)*.17);max-width:none}
+  body.ride .reps{width:100%}
   body.ride .chart,body.ride .rideRoute{flex:1 1 0;min-height:0}
-  body.ride .chart{display:flex;flex-direction:column;padding:14px 16px 10px}
+  body.ride .chart{display:flex;flex-direction:column;padding:12px 16px 8px}
   body.ride .chart .hd{margin-bottom:6px}
   body.ride #chartWrap{flex:1 1 0;min-height:0;height:auto}
   body.ride main:has(#rideRoute:not([hidden])) .chart{display:none}
   body.ride #rideMap{height:100%}
   body.ride .rp{display:flex;flex-direction:column}
   body.ride #rideProf{flex:1 1 0;min-height:0;height:auto}
-  body.ride .dock{position:static;transform:none;flex:none;margin:0 auto 14px}
+  body.ride .dock{position:static;transform:none;flex:none;margin:0 auto 12px}
 }
-@media(min-width:821px) and (min-height:540px) and (max-height:820px){body.ride .zbar{display:none}}
+/* liggende: ringen, stegpanelet over to rader, og flisene ved siden av (pustetallene får en høy flis) */
+@media(min-width:821px) and (min-height:420px){
+  body.ride main{--u:clamp(160px,34vh,430px);--tv:calc(var(--u)*.185);--ts:clamp(12px,calc(var(--u)*.056),18px);--tl:clamp(12px,calc(var(--u)*.058),17px);--cd:calc(var(--u)*.3);--sn:clamp(15px,calc(var(--u)*.074),26px);--pad:calc(var(--u)*.035)}
+  body.ride .hero{height:var(--u);grid-template-columns:var(--u) minmax(0,1.35fr) repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));grid-template-areas:"ring step tgt hr" "ring step time cad"}
+  body.ride .hero:has(.tiles.vp){grid-template-columns:var(--u) minmax(0,1.35fr) repeat(3,minmax(0,1fr));grid-template-areas:"ring step tgt hr vp" "ring step time cad vp"}
+}
+/* lav liggende skjerm (nettbrett med nettlesermenyen synlig): tettere topplinje, kontroller og luft, så grafen får plass */
+@media(min-width:821px) and (min-height:420px) and (max-height:579px){
+  body.ride main{--u:clamp(160px,38vh,220px);--tv:calc(var(--u)*.17);padding:8px 16px;gap:8px}
+  body.ride .hero{gap:8px}
+  body.ride .tile{gap:0}
+  body.ride .tile .s{margin-top:0}
+  body.ride .ringcard{padding:calc(var(--u)*.025)}
+  body.ride .ring{width:min(100%,calc(var(--u)*.95))}
+  body.ride .top .in{padding-block:4px}
+  body.ride .pill{height:32px}
+  body.ride .chart{padding:8px 14px 4px}
+  body.ride .chart .hd{margin-bottom:2px}
+  body.ride .dock{padding:6px;gap:8px;margin-bottom:8px}
+  body.ride .play{width:48px;height:48px}
+  body.ride .stopb,body.ride .viewb{width:38px;height:38px}
+  body.ride .dock .txt{height:38px}
+  body.ride .stepper{padding:3px}
+  body.ride .stepper button{width:34px;height:34px}
+  body.ride #adjVal{font-size:19px;min-width:80px}
+}
+/* stående nettbrett: ringen og stegpanelet øverst, flisene i to rader under */
+@media(min-width:560px) and (max-width:820px) and (min-height:700px){
+  body.ride main{--u:min(calc(50vw - 26px),34dvh);--tr:clamp(84px,10dvh,124px);--tv:calc(var(--tr)*.4);--ts:clamp(12px,calc(var(--tr)*.13),17px);--tl:clamp(12px,calc(var(--tr)*.13),16px);--cd:calc(var(--u)*.28);--sn:clamp(15px,calc(var(--u)*.07),24px);--pad:calc(var(--tr)*.09)}
+  body.ride .hero{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:var(--u) var(--tr) var(--tr);grid-template-areas:"ring ring ring step step step" "tgt tgt tgt hr hr hr" "time time time cad cad cad"}
+  body.ride .hero:has(.tiles.vp){grid-template-areas:"ring ring ring step step step" "tgt tgt hr hr vp vp" "time time cad cad vp vp"}
+}
 @media(min-width:821px) and (min-height:540px) and (max-height:720px){body.ride .chart h2{font-size:17px}}
 
 /* seksjoner */
@@ -241,7 +290,7 @@ body.ride .pill small{display:none}
 .sheetbox{width:min(100%,440px);background:var(--card);border-radius:28px;padding:26px 22px 18px;text-align:center;display:grid;gap:10px;animation:up .35s cubic-bezier(.2,1,.3,1);margin-bottom:max(12px,env(safe-area-inset-bottom))}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .sheetbox h3{margin:0;font:700 22px var(--font);letter-spacing:-.02em}
-.sheetbox p{margin:0 0 8px;color:var(--ink2);font-size:15px}
+.sheetbox p{margin:0 0 8px;color:var(--ink2);font-size:15px;white-space:pre-line;max-height:50vh;overflow:auto}
 .sheetbox .btn{height:50px;border-radius:14px;font-size:17px}
 #upStat{margin:14px 0 0;font-size:14px;color:var(--ink2)}
 #upStat.ok{color:var(--green)}#upStat.bad{color:var(--red)}#upStat a{color:var(--blue)}
@@ -326,6 +375,7 @@ body.live .segbar,body.live .panel{display:none!important}
 body.live #clock{display:block}
 body.live #strLive{display:grid;gap:12px;width:100%;max-width:720px;margin:0 auto}
 .exl{font-size:14px;color:var(--ink2);line-height:1.45}
+.exl.wd{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;margin-bottom:8px}
 .qhead{background:var(--card);border-radius:22px;padding:16px 18px}
 .qtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .qtop h2{margin:2px 0 0;font:700 24px/1.15 var(--font);letter-spacing:-.02em}
@@ -478,7 +528,7 @@ body.live #strBar{display:flex}
 <div class="tile t-hr"><div class="h"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg><span class="lbl" style="color:inherit">Puls</span></div><div class="v"><span id="vH">–</span><small>bpm</small></div><div class="s" id="hS">snitt – · maks –</div></div>
 <div class="tile t-time"><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span class="lbl" style="color:inherit">Tid</span></div><div class="v" id="vTime">0:00</div><div class="s" id="vStats">snitt – W · 0 kJ</div></div>
 <div class="tile t-vp" id="tVp" hidden><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3"/></svg><span class="lbl" style="color:inherit">VE · pust</span><span class="vz" id="vVz" hidden></span></div><div class="v"><span id="vVe">–</span><small>L/min</small></div><div class="zbar" id="zBar" hidden><i></i><i></i><i></i><i></i><i></i><b id="zMark"></b></div><div class="s" id="vBr">RF – /min</div></div>
-<div class="tile t-left"><div><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="lbl" style="color:inherit" id="lblLeft">Intervall igjen</span></div><div class="v" id="vLeft">–</div></div><div class="grow"></div><div id="vNext">Ingen økt lastet</div></div>
+<div class="tile t-left" id="tLeft"><div class="tl-a"><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="lbl" style="color:inherit" id="lblLeft">Tid igjen</span></div><div class="v" id="vLeft">–</div></div><div class="tl-b"><div id="vStep" hidden></div><div class="reps" id="vReps" hidden></div><div id="vCue" hidden></div><div id="vNext">Ingen økt lastet</div></div></div>
 </div>
 </section>
 
@@ -489,6 +539,7 @@ body.live #strBar{display:flex}
 
 <section class="chart strhide">
 <div class="hd"><h2 id="chartH">Fri sykling</h2><span class="lg" id="chartLg"></span><span id="seginfo"></span></div>
+<button class="wdesc" id="woDesc" hidden></button>
 <div id="chartWrap"><canvas id="chart" role="img" aria-label="Graf over økta: plan og effekt eller fart, puls og pust"></canvas><div id="tip" hidden></div></div>
 </section>
 
@@ -1201,16 +1252,19 @@ function parseZwo(xml,fname){
   const d=new DOMParser().parseFromString(xml,'application/xml');
   const name=d.querySelector('workout_file > name')?.textContent?.trim()||fname.replace(/\.\w+$/,'');
   const w=d.querySelector('workout');if(!w)throw new Error('Fant ingen <workout> i '+fname);
-  const segs=[],n=(e,a,def=0)=>parseFloat(e.getAttribute(a)??def);
+  const segs=[],n=(e,a,def=0)=>parseFloat(e.getAttribute(a)??def),desc=(d.querySelector('workout_file > description')?.textContent||'').trim();
   for(const e of w.children){
-    const t=e.tagName.toLowerCase();
+    const t=e.tagName.toLowerCase(),k0=segs.length;
     if(t==='steadystate')segs.push({dur:n(e,'Duration'),lo:n(e,'Power'),hi:n(e,'Power')});
     else if(t==='warmup'||t==='cooldown'||t==='ramp')segs.push({dur:n(e,'Duration'),lo:n(e,'PowerLow'),hi:n(e,'PowerHigh'),label:t==='warmup'?'Oppvarming':t==='cooldown'?'Nedkjøling':''});
     else if(t==='intervalst'){for(let i=0;i<n(e,'Repeat',1);i++){segs.push({dur:n(e,'OnDuration'),lo:n(e,'OnPower'),hi:n(e,'OnPower'),label:'På'});segs.push({dur:n(e,'OffDuration'),lo:n(e,'OffPower'),hi:n(e,'OffPower'),label:'Av'})}}
     else if(t==='freeride'||t==='maxeffort')segs.push({dur:n(e,'Duration'),free:true,label:t==='maxeffort'?'Maks':'Fritt'});
+    /* tekstmeldinger (textevent) har tid fra starten av elementet; de fordeles på stegene det ble til */
+    for(const c of e.children){if(c.tagName.toLowerCase()!=='textevent')continue;const m=(c.getAttribute('message')||'').trim(),to=n(c,'timeoffset');if(!m)continue;
+      let a=0;for(let j=k0;j<segs.length;j++){const g=segs[j];if(to<a+g.dur||j===segs.length-1){(g.cues||(g.cues=[])).push({t:Math.max(0,to-a),m});break}a+=g.dur}}
   }
   const run=/run/i.test(d.querySelector('sportType')?.textContent||'');if(run)for(const g of segs)if(!g.free)g.kind='pace';
-  return {id:'zwo'+Date.now()+Math.random().toString(36).slice(2,6),name,src:'Importert',...(run?{sport:'run'}:{}),segs:segs.filter(s=>s.dur>0)};
+  return {id:'zwo'+Date.now()+Math.random().toString(36).slice(2,6),name,src:'Importert',...(run?{sport:'run'}:{}),...(desc?{desc}:{}),segs:segs.filter(s=>s.dur>0)};
 }
 
 const total=w=>w.segs.reduce((a,s)=>a+s.dur,0);
@@ -1225,7 +1279,7 @@ function profileSvg(w){
 }
 function card(w){
   const icu=w.src==='intervals.icu';
-  return `<div class="card"><div class="src${icu?' icu':''}">${esc(w.src)}${w.day?' · '+esc(dayLbl(w.day))+(isDone(w)?' · gjort':''):''}</div><h3>${esc(w.name)}</h3><div class="meta"><span>${fmt(total(w))}</span><span>${w.segs.length} steg</span>${w.sport==='run'?`<span>≈ ${(w.segs.reduce((a,s)=>a+(s.dist||s.dur*(s.kind==='pace'?(s.lo+s.hi)/2:.75)*thrKmh()/3.6),0)/1000).toFixed(1)} km</span>`:''}</div>${profileSvg(w)}<div class="row"><button class="btn" data-go="${esc(w.id)}">Start</button>${w.src==='Importert'?`<button class="btn del" data-del="${esc(w.id)}">Fjern</button>`:''}</div></div>`;
+  return `<div class="card"><div class="src${icu?' icu':''}">${esc(w.src)}${w.day?' · '+esc(dayLbl(w.day))+(isDone(w)?' · gjort':''):''}</div><h3>${esc(w.name)}</h3>${w.desc?`<div class="exl wd">${esc(w.desc)}</div>`:''}<div class="meta"><span>${fmt(total(w))}</span><span>${w.segs.length} steg</span>${w.sport==='run'?`<span>≈ ${(w.segs.reduce((a,s)=>a+(s.dist||s.dur*(s.kind==='pace'?(s.lo+s.hi)/2:.75)*thrKmh()/3.6),0)/1000).toFixed(1)} km</span>`:''}</div>${profileSvg(w)}<div class="row"><button class="btn" data-go="${esc(w.id)}">Start</button>${w.src==='Importert'?`<button class="btn del" data-del="${esc(w.id)}">Fjern</button>`:''}</div></div>`;
 }
 function allW(){return [...byDone(planned),...imported,...sample,...sampleRun].filter(w=>(w.sport==='run')===RUN())}
 function renderList(){$('wlist').innerHTML=allW().map(card).join('')}
@@ -1253,13 +1307,16 @@ const PLAN_DAYS=7;let plansAt=0,plansGen=0;   // plansGen: et svar som kommer et
 const dayDiff=s=>{const d=new Date(s),t=new Date();return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5)};
 const dayLbl=s=>{const n=dayDiff(s);return n===0?'i dag':n===1?'i morgen':new Date(s).toLocaleDateString('no',{weekday:'long',day:'numeric',month:'short'}).replace(/\.$/,'')};
 const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+/* beskrivelsen på intervals.icu inneholder også stegene («- 8m 97%») og overskriftene over dem; de tas bort her */
+const stripSteps=t=>{const L=String(t||'').split('\n');return L.filter((l,i)=>!/^\s*-/.test(l)&&!(l.trim()&&/^\s*-/.test(L[i+1]||''))).join('\n').replace(/\n{3,}/g,'\n\n').trim()};
+const woDesc=x=>stripSteps(x.workout_doc&&typeof x.workout_doc.description==='string'&&x.workout_doc.description.trim()?x.workout_doc.description:x.description);
 const doneEv=()=>new Set(hist.map(m=>m.eventId).filter(Boolean).map(String));
 const isDone=w=>doneEv().has(String(w.eventId));
 const byDone=l=>{const d=doneEv();return [...l.filter(w=>!d.has(String(w.eventId))),...l.filter(w=>d.has(String(w.eventId)))]};
 function setPlans(ev){
   ev=(ev||[]).filter(x=>x&&x.start_date_local&&dayDiff(x.start_date_local)>=0).sort((a,b)=>String(a.start_date_local).localeCompare(String(b.start_date_local)));
   plannedStr=ev.filter(x=>/weight|strength/i.test(x.type||'')).map(x=>({id:'icu'+x.id,eventId:x.id,name:x.name||'Styrkeøkt',desc:String(x.description||'').trim(),day:x.start_date_local}));
-  planned=ev.filter(x=>x.workout_doc&&x.workout_doc.steps&&/ride|run/i.test(x.type||'Ride')).map(x=>{const run=/run/i.test(x.type||'');return {id:'icu'+x.id,eventId:x.id,name:x.name||'Økt',src:'intervals.icu',...(run?{sport:'run'}:{}),day:x.start_date_local,segs:stepsToSegs(x.workout_doc.steps,[],run)}}).filter(w=>w.segs.length);
+  planned=ev.filter(x=>x.workout_doc&&x.workout_doc.steps&&/ride|run/i.test(x.type||'Ride')).map(x=>{const run=/run/i.test(x.type||'');const desc=woDesc(x);return {id:'icu'+x.id,eventId:x.id,name:x.name||'Økt',src:'intervals.icu',...(run?{sport:'run'}:{}),...(desc?{desc}:{}),day:x.start_date_local,segs:stepsToSegs(x.workout_doc.steps,[],run)}}).filter(w=>w.segs.length);
   renderPlans();
 }
 function renderPlans(){renderList();renderStrHome();renderHome()}
@@ -1272,7 +1329,7 @@ async function fetchPlans(quiet){
     const ev=await icu(`/events?oldest=${ymd(a)}&newest=${ymd(b)}&category=WORKOUT`);
     if(g!==plansGen)return;
     plansAt=Date.now();
-    store.set('plans',ev.map(x=>({id:x.id,type:x.type,name:x.name,description:x.description,start_date_local:x.start_date_local,workout_doc:x.workout_doc&&x.workout_doc.steps?{steps:x.workout_doc.steps}:null})));
+    store.set('plans',ev.map(x=>({id:x.id,type:x.type,name:x.name,description:x.description,start_date_local:x.start_date_local,workout_doc:x.workout_doc&&x.workout_doc.steps?{steps:x.workout_doc.steps,description:x.workout_doc.description}:null})));
     setPlans(ev);
     if(!quiet){const n=STR()?plannedStr.length:allW().filter(w=>w.src==='intervals.icu').length,what=STR()?'styrkeøkt':RUN()?'løpeøkt':'sykkeløkt';
       toast((n?n+' '+what+(n===1?'':'er'):'Ingen '+what+'er')+' planlagt neste '+PLAN_DAYS+' dager')}
@@ -1280,6 +1337,7 @@ async function fetchPlans(quiet){
 }
 const plansStale=()=>!!S.key&&Date.now()-plansAt>30*60000&&!R.started&&!Q;
 $('bFetch').addEventListener('click',()=>fetchPlans(false));
+$('woDesc').addEventListener('click',()=>{if(R.wo&&R.wo.desc)sheet({title:R.wo.name,text:R.wo.desc,ok:'Lukk'})});
 $('bFtp').addEventListener('click',async()=>{
   try{const a=await icu('');
     if(RUN()){const rs=(a.sportSettings||[]).find(s=>(s.types||[]).some(t=>/Run/.test(t)));if(!rs){toast('Fant ingen løpeinnstillinger');return}
@@ -1327,6 +1385,84 @@ function segValTxt(s,scaled=true){
   if(s.kind==='pace')return fmtPace(f*thrKmh())+' /km ('+(f*thrKmh()).toFixed(1)+' km/t)';
   if(s.kind==='power')return Math.round(f*S.rFtp)+' W';return Math.round(f*S.lthr)+' bpm';
 }
+/* ---------- stegene i økta ----------
+   Regelbasert: finner gjentak (drag og pause som kommer igjen), gir stegene navn og lager teksten i stegpanelet.
+   Et mønster er 1–4 steg som gjentas minst to ganger; siste runde kan mangle pausen. Like blokker etter hverandre,
+   med samme steg imellom, er serier. Et steg er et drag når det er minst 80 % så hardt som det hardeste i mønsteret. */
+function markReps(segs){
+  const mid=s=>s.free?(/maks/i.test(s.label||'')?9:0):(s.lo+s.hi)/2;
+  const k=segs.map(s=>s.free?'f'+s.dur+(s.label||''):s.dur+'|'+(s.kind||'')+'|'+(+s.lo).toFixed(3)+'|'+(+s.hi).toFixed(3)),blocks=[];
+  for(const s of segs){delete s.rep;delete s.ser}
+  for(let i=0;i<segs.length;){
+    let best=null;
+    for(let L=1;L<=4&&i+L<segs.length;L++){
+      let n=1;while(i+(n+1)*L<=segs.length&&k.slice(i,i+L).every((x,j)=>x===k[i+n*L+j]))n++;
+      let m=0;while(m<L-1&&i+n*L+m<segs.length&&k[i+m]===k[i+n*L+m])m++;   // siste runde uten pause
+      const len=n*L+m;if(n+(m?1:0)>=2&&(!best||len>best.len))best={L,len};
+    }
+    if(!best){i++;continue}
+    const {L,len}=best,top=Math.max(...segs.slice(i,i+L).map(mid)),work=j=>top>0&&mid(segs[i+j])>=top*.8;
+    let N=0,last=-1;for(let j=0;j<len;j++)if(work(j)&&Math.floor(j/L)!==last){N++;last=Math.floor(j/L)}
+    if(N<2){i++;continue}
+    let no=0;last=-1;
+    for(let j=0;j<len;j++){const r=Math.floor(j/L);if(work(j)){if(r!==last){no++;last=r}segs[i+j].rep={i:no,n:N,w:1}}else segs[i+j].rep={i:no,n:N}}
+    blocks.push({a:i,b:i+len,key:k.slice(i,i+L).join(',')+'*'+len});i+=len;
+  }
+  for(let x=0;x<blocks.length;){
+    let y=x;while(y+1<blocks.length&&blocks[y+1].key===blocks[x].key&&blocks[y+1].a-blocks[y].b<=1&&k[blocks[y].b]===k[blocks[x].b])y++;
+    if(y>x)for(let z=x;z<=y;z++){const sr={i:z-x+1,n:y-x+1};for(let j=blocks[z].a;j<blocks[z].b;j++)segs[j].ser=sr;if(z<y&&blocks[z].b<blocks[z+1].a)segs[blocks[z].b].ser={...sr,gap:1}}
+    x=y+1;
+  }
+  return segs;
+}
+/* navnet på et steg: teksten fra økta når den er kort, ellers drag, pause, oppvarming eller nedkjøling ut fra plassen i økta */
+const ONOFF={'på':'Drag',on:'Drag',av:'Pause',off:'Pause'};
+function stepName(segs,i){
+  const s=segs[i],l0=(s.label||'').trim(),lb=ONOFF[l0.toLowerCase()]||l0,mid=s.free?0:(s.lo+s.hi)/2;
+  if(lb&&lb.length<=26)return s.rep?lb.replace(/\s+\d+$/,''):lb;
+  if(s.free)return 'Fritt';
+  if(s.rep)return s.rep.w?'Drag':'Pause';
+  if(i===0&&mid<=.85)return 'Oppvarming';
+  if(i===segs.length-1&&mid<=.85)return RUN()?'Nedjogg':'Nedkjøling';
+  return 'Del '+(i+1)+' av '+segs.length;
+}
+/* «Terskel 2 av 5», «Pause · 3 drag igjen», «Drag 4 av 10 · serie 2 av 3». Kort form for neste steg og tale. */
+function stepTxt(segs,i,short){
+  const s=segs[i],n=stepName(segs,i),r=s.rep,sr=s.ser;
+  if(r&&r.w)return n+' '+r.i+' av '+r.n+(!short&&sr&&!sr.gap?' · serie '+sr.i+' av '+sr.n:'');
+  if(short)return n;
+  if(r){const l=r.n-r.i;return n+' · '+(l>0?l+' drag igjen':'alle '+r.n+' drag er gjort')}
+  if(sr&&sr.gap){const l=sr.n-sr.i;return n+' · '+l+(l===1?' serie igjen':' serier igjen')}
+  return n;
+}
+/* tekst fra økta til steget: lang stegtekst, eller siste tekstmelding fra en .zwo-fil som er kommet */
+function stepCue(s,t){const lb=(s.label||'').trim();let c=lb.length>26?lb:'';if(s.cues)for(const x of s.cues)if(x.t<=t)c=x.m;return c}
+const segTgtTxt=s=>s.free?'fritt':segValTxt(s).replace(/ \((.+)\)$/,' · $1');
+const stepSay=i=>{const s=R.wo.segs[i],c=stepCue(s,0);return stepTxt(R.wo.segs,i,true)+'. '+sayDur(s.dur)+(s.free?' fritt':' på '+segSay(s))+(c?'. '+c:'')};
+let repsKey='';
+function paintStep(g){
+  const segs=R.wo.segs,s=g.s,nx=segs[g.i+1],t=s.dur-g.left,r=s.rep,show=!!r&&r.n<=24;
+  $('lblLeft').textContent='Tid igjen';$('vLeft').textContent=fmt(g.left);
+  $('vStep').hidden=false;$('vStep').textContent=stepTxt(segs,g.i);
+  const cue=stepCue(s,t);$('vCue').hidden=!cue;if($('vCue').textContent!==cue)$('vCue').textContent=cue;
+  $('vReps').hidden=!show;
+  if(show){const key=g.i+'|'+r.n;if(key!==repsKey){repsKey=key;$('vReps').innerHTML='<i></i>'.repeat(r.n)}
+    [...$('vReps').children].forEach((el,j)=>{const no=j+1,cur=r.w&&no===r.i;el.className=no<r.i||(!r.w&&no===r.i)?'d':cur?'c':'';if(cur)el.style.setProperty('--p',(t/s.dur).toFixed(3))})}
+  $('vNext').innerHTML=nx?'<span>Neste: <b>'+esc(stepTxt(segs,g.i+1,true))+'</b> · '+fmt(nx.dur)+'</span> <span>'+esc(segTgtTxt(nx))+'</span>':'<b>Siste del av økta</b>';
+  $('tLeft').classList.toggle('soon',g.left<=5&&s.dur>=20);
+  $('seginfo').textContent=fmt(woTime())+' / '+fmt(total(R.wo));setRing(1-g.left/s.dur);
+  const ck=cue&&cue+'|'+g.i+'|'+(nx?1:0)+'|'+innerWidth+'x'+innerHeight+'|'+document.body.classList.contains('ride');if(ck!==cueKey){cueKey=ck;fitCue()}
+}
+/* når øktvisningen fyller skjermen, får stegteksten de linjene det er plass til i panelet (minst én) */
+const FIXQ=matchMedia('(min-width:821px) and (min-height:420px),(min-width:560px) and (min-height:700px)');let cueKey='';
+function fitCue(){
+  const c=$('vCue');c.style.removeProperty('-webkit-line-clamp');
+  if(c.hidden||!FIXQ.matches||!document.body.classList.contains('ride'))return;
+  const b=c.parentElement,gap=parseFloat(getComputedStyle(b).rowGap)||0,lh=parseFloat(getComputedStyle(c).lineHeight)||16;
+  let used=0;for(const k of b.children)if(k!==c&&!k.hidden)used+=k.offsetHeight+gap;
+  c.style.setProperty('-webkit-line-clamp',String(Math.max(1,Math.floor((b.clientHeight-used)/lh))));
+}
+function clearStep(){$('vStep').hidden=$('vReps').hidden=$('vCue').hidden=true;cueKey='';$('tLeft').classList.remove('soon')}
 function segSay(s){
   if(s.free)return 'fritt';const f=(s.lo+s.hi)/2*(s.kind==='hr'?1:R.scale/100);
   if(!RUN())return Math.round(f*S.ftp)+' watt';
@@ -1365,7 +1501,8 @@ $('modeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');i
 
 function loadWorkout(w,keep){
   if(R.route)endRoute();
-  R.wo=w;R.woStart=R.el;R.scale=100;R.mode='erg';R.segI=-1;
+  R.wo=w;R.woStart=R.el;R.scale=100;R.mode='erg';R.segI=-1;R.preI=null;markReps(w.segs);
+  $('woDesc').hidden=!w.desc;$('woDesc').textContent=w.desc?w.desc.replace(/\s*\n+\s*/g,' · '):'';
   if(!keep){R.gBase+=1000;R.woInfo={name:w.name,eventId:w.eventId||null};
     w.segs.forEach((g,i)=>{R.segMap[R.gBase+i]={l:g.label||'',t:segValTxt(g,false),k:g.free?'free':g.kind||'power',f:g.free?0:(g.lo+g.hi)/2}})}
   for(const x of $('modeSeg').children)x.classList.toggle('act',x.dataset.m==='erg');
@@ -1374,7 +1511,7 @@ function loadWorkout(w,keep){
 }
 function endWorkout(msg){
   if(R.wo&&!RUN()){const l=R.wo.segs[R.wo.segs.length-1];R.ergW=targetW()??(l&&!l.free?Math.round(l.hi*S.ftp*R.scale/100):R.ergW)}
-  R.wo=null;R.segI=null;$('bSkip').hidden=$('bEnd').hidden=true;$('modeSeg').hidden=false;applyTrainer();draw();if(msg)toast(msg);
+  R.wo=null;R.segI=null;$('woDesc').hidden=true;$('bSkip').hidden=$('bEnd').hidden=true;$('modeSeg').hidden=false;applyTrainer();draw();if(msg)toast(msg);
 }
 $('bEnd').addEventListener('click',()=>{if(R.route)return endRoute('Rute avsluttet');if(woTime()<300)R.woInfo=null;endWorkout(RUN()?'Økt avbrutt, fri løping':'Økt avbrutt, fri ERG')});
 $('bSkip').addEventListener('click',()=>{const g=segAt(woTime());if(g){R.woStart-=g.left;applyTrainer()}});
@@ -1426,9 +1563,11 @@ function step(now,live){
   let gi=null;
   if(R.wo){const gs=segAt(woTime()-.5);if(gs)gi=R.gBase+gs.i;
     const g=segAt(woTime());
-    if(g){if(g.i!==R.segI){const pv=R.segI>=0?R.wo.segs[R.segI]:null,pre=pv&&pv.dur>=45&&g.s.dur>=45;if(pv)bp(1320,.3);
-        if(R.segI===-1||(!pre&&g.s.dur>=45))sy((g.s.label?g.s.label+'. ':'')+sayDur(g.s.dur)+(g.s.free?' fritt':' på '+segSay(g.s)));R.segI=g.i}
-      else{const nx=R.wo.segs[g.i+1];if(nx&&Math.round(g.left)===10&&g.s.dur>=45&&nx.dur>=45)sy('Om ti sekunder. '+(nx.label?nx.label+'. ':'')+sayDur(nx.dur)+(nx.free?' fritt':' på '+segSay(nx)));
+    /* nytt steg leses opp når det starter, om det ikke ble varslet ti sekunder før (også når du hopper over med «Neste») */
+    if(g){if(g.i!==R.segI){if(R.segI>=0)bp(1320,.3);
+        if(R.segI===-1||(g.s.dur>=45&&R.preI!==g.i))sy(stepSay(g.i));R.segI=g.i}
+      else{const nx=R.wo.segs[g.i+1],el=Math.round(g.s.dur-g.left);if(nx&&Math.round(g.left)===10&&g.s.dur>=45&&nx.dur>=45){sy('Om ti sekunder. '+stepSay(g.i+1));R.preI=g.i+1}
+        if(g.s.cues)for(const x of g.s.cues)if(x.t>0&&Math.round(x.t)===el)sy(x.m);
         const l=Math.round(g.left);if(l>=1&&l<=3)bp(880,.12)}}}
   const willUp=S.auto&&S.key;
   if(R.wo&&!segAt(woTime())){const nm=R.wo.name;endWorkout();bp(1320,.5);sy('Økta er ferdig. Bra jobba!');sheet({title:'Bra jobba!',text:nm+' er fullført. '+(willUp?'Den lagres og lastes opp til intervals.icu.':'Den lagres nå.'),ok:'Lagre nå',no:RUN()?'Løp videre':'Sykle videre',auto:30,onOk:finishRide})}
@@ -1534,13 +1673,12 @@ function paintRunTarget(){
   const g=segAt(woTime()),rt=runTarget();$('gearBox').hidden=true;$('chartH').textContent=R.wo?R.wo.name:'Fri løping';
   if(R.wo&&g){
     if(!rt){$('vT').innerHTML='Fritt';$('vTsub').textContent='møllefart '+S.tmSpd.toFixed(1)+' km/t'}
-    else if(rt.kind==='pace'){$('vT').innerHTML=fmtPace(rt.v)+'<small>/km</small>';$('vTsub').innerHTML='still mølla på <b>'+rt.v.toFixed(1)+' km/t</b> · '+R.scale+' %'}
+    else if(rt.kind==='pace'){$('vT').innerHTML=fmtPace(rt.v)+'<small>/km</small>';$('vTsub').innerHTML='mølla <b>'+rt.v.toFixed(1)+' km/t</b>'+(R.scale!==100?' · '+R.scale+' %':'')}
     else if(rt.kind==='power'){$('vT').innerHTML=rt.v+'<small>W</small>';$('vTsub').textContent='Stryd-watt · '+R.scale+' %'}
     else{$('vT').innerHTML=rt.v+'<small>bpm</small>';$('vTsub').textContent='pulsmål'}
     $('adjVal').textContent=g.s.free||g.s.kind==='hr'?S.tmSpd.toFixed(1)+' km/t':R.scale+' %';
-    $('lblLeft').textContent='Intervall igjen';$('vLeft').textContent=fmt(g.left);const nx=R.wo.segs[g.i+1];
-    $('vNext').innerHTML=nx?'Neste <br><b>'+esc(segValTxt(nx))+'</b> i '+fmt(nx.dur):'<b>Siste intervall</b>';
-    $('seginfo').textContent=(g.s.label?g.s.label+' · ':'')+fmt(woTime())+' / '+fmt(total(R.wo));setRing(1-g.left/g.s.dur);return}
+    paintStep(g);return}
+  clearStep();
   if(S.spdSrc!=='manual'&&strydOk()){$('vT').innerHTML='Fritt';$('vTsub').textContent='farten måles av Stryd'}
   else{$('vT').innerHTML=S.tmSpd.toFixed(1)+'<small>km/t</small>';$('vTsub').textContent='møllefart · '+fmtPace(S.tmSpd)+' /km'}
   $('adjVal').textContent=S.tmSpd.toFixed(1)+' km/t';
@@ -1552,8 +1690,8 @@ function paintTarget(){
   if(RUN())return paintRunTarget();
   $('chartH').textContent=R.wo?R.wo.name:R.route?R.route.name:'Fri sykling';
   const t=targetW(),ga=gearsActive();
-  $('gearBox').hidden=!(ga&&!R.route);$('gearN').textContent=R.gear;$('lblLeft').textContent=R.route?'Igjen':R.wo?'Intervall igjen':'Distanse';
-  if(R.route){const gr=routeGradeAt(R.pos);$('vT').innerHTML=gr.toFixed(1)+'<small>%</small>';$('vTsub').textContent='stigning'+(ga?' · gir '+R.gear:'');$('adjVal').textContent=ga?'Gir '+R.gear:gr.toFixed(1)+' %';
+  $('gearBox').hidden=!(ga&&!R.route);$('gearN').textContent=R.gear;$('lblLeft').textContent=R.route?'Igjen':R.wo?'Tid igjen':'Distanse';
+  if(R.route){clearStep();const gr=routeGradeAt(R.pos);$('vT').innerHTML=gr.toFixed(1)+'<small>%</small>';$('vTsub').textContent='stigning'+(ga?' · gir '+R.gear:'');$('adjVal').textContent=ga?'Gir '+R.gear:gr.toFixed(1)+' %';
     $('vLeft').innerHTML=((R.route.total-R.pos)/1000).toFixed(1)+'<small> km</small>';
     let n5=0,c=0;for(let p=R.pos;p<Math.min(R.route.total,R.pos+500);p+=10){n5+=routeGradeAt(p);c++}
     $('vNext').innerHTML='Fart <b>'+(R.v*3.6).toFixed(1)+' km/t</b> <br>Neste 500 m: <b>'+(c?n5/c:0).toFixed(1)+' %</b>';
@@ -1562,10 +1700,8 @@ function paintTarget(){
   else if(R.wo){$('vT').innerHTML=t==null?'Fritt':t+'<small>W</small>';$('vTsub').textContent='økt · '+R.scale+' %';$('adjVal').textContent=R.scale+' %'}
   else{$('vT').innerHTML=t+'<small>W</small>';$('vTsub').textContent='ERG · fri sykling';$('adjVal').textContent=R.ergW+' W'}
   const g=segAt(woTime());
-  if(R.wo&&g){$('vLeft').textContent=fmt(g.left);const nx=R.wo.segs[g.i+1];
-    $('vNext').innerHTML=nx?'Neste <br><b>'+segValTxt(nx)+'</b> i '+fmt(nx.dur):'<b>Siste intervall</b>';
-    $('seginfo').textContent=(g.s.label?g.s.label+' · ':'')+fmt(woTime())+' / '+fmt(total(R.wo));setRing(1-g.left/g.s.dur)}
-  else{$('vLeft').innerHTML=(R.dist/1000).toFixed(1)+'<small> km</small>';$('vNext').innerHTML=R.started?'Fart <b>'+(L.spd||0).toFixed(1)+' km/t</b>':'Ingen økt lastet';$('seginfo').textContent=(R.mode==='slope'?'stigning':'ERG')+' · siste 10 min';setRing(0)}
+  if(R.wo&&g)paintStep(g);
+  else{clearStep();$('vLeft').innerHTML=(R.dist/1000).toFixed(1)+'<small> km</small>';$('vNext').innerHTML=R.started?'Fart <b>'+(L.spd||0).toFixed(1)+' km/t</b>':'Ingen økt lastet';$('seginfo').textContent=(R.mode==='slope'?'stigning':'ERG')+' · siste 10 min';setRing(0)}
 }
 
 /* ---------- graf ----------
@@ -1711,7 +1847,7 @@ cv.addEventListener('pointercancel',()=>setHover(null));
 /* ---------- ark (dialog) ---------- */
 let shTimer=null;
 function sheet({title,text,ok,no,onOk,onNo,auto}){
-  $('shT').textContent=title;$('shP').textContent=text;$('shNo').textContent=no;$('sheet').hidden=false;
+  $('shT').textContent=title;$('shP').textContent=text;$('shNo').textContent=no||'';$('shNo').hidden=!no;$('sheet').hidden=false;
   let n=auto||0;const lbl=()=>$('shOk').textContent=ok+(n?' ('+n+')':'');lbl();
   clearInterval(shTimer);if(n)shTimer=setInterval(()=>{n--;lbl();if(n<=0)close(onOk)},1000);
   const close=f=>{clearInterval(shTimer);$('sheet').hidden=true;$('shOk').onclick=$('shNo').onclick=null;f&&f()};
