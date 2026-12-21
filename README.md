@@ -8,6 +8,7 @@ Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i net
 - Planlagte økter fra intervals.icu, eller import av .zwo-filer
 - Ruter tegnet i kart, med motstand etter terreng og virtuelle gir (Click eller Di2)
 - Tymewear VitalPro: VE og pustefrekvens live, med Tyme-soner og tid i sone
+- Forside med tre valg: sykkel, løp og styrke
 - Styrke og kjerne: logg settene mens økta går, med pausetid, tidtaker for planke og lignende, hva du løftet sist og forslag til neste vekt
 - Løpemodus for mølle uten Bluetooth: Stryd gir fart, kadens og watt (ellers stiller du farten selv), med tempo, km-tider, løpeøkter fra intervals.icu og tale ved intervallbytte
 - Øktvisning: alt du trenger underveis på én skjerm, med avvik fra målet i ringen og graf med egne felt for effekt, puls og pust
@@ -18,6 +19,7 @@ Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i net
 ## Bruk
 
 Åpne siden i Chrome eller Edge. Safari og Firefox støtter ikke Web Bluetooth. Styrkemodusen trenger ikke Bluetooth og virker i alle nettlesere.
+Velg sykkel, løp eller styrke på forsiden. «‹ Tråkk» øverst tar deg tilbake dit, når ingen økt pågår.
 Legg inn FTP og intervals.icu API-nøkkel under Innstillinger. Nøkkelen lagres bare lokalt i nettleseren.
 
 Tastatur: ↑/↓ juster, shift for større steg, mellomrom start/pause, V øktvisning av/på.
@@ -50,6 +52,16 @@ Velg «Styrke» øverst. Start fra en mal, fra en styrkeøkt du har planlagt på
 - Når du avslutter, kan du gi økta en RPE fra 1 til 10. Økta lastes opp til intervals.icu som styrketrening: settene ligger i FIT-fila, og en oppsummering står i beskrivelsen.
 
 Pulsbelte kan kobles til i Chrome på Mac, PC eller Android, og da kommer pulsen med i økta.
+
+## På iPhone
+
+Styrke virker i Safari. Legg Tråkk til på Hjem-skjermen (Del-knappen, så «Legg til på Hjem-skjerm»), så åpnes den som en egen app:
+
+- Safari kan slette data for nettsider du ikke har brukt på sju dager. Appen på Hjem-skjermen har sin egen lagring og mister ikke historikken på den måten.
+- Lagringen er atskilt fra Safari. Legg derfor inn API-nøkkelen i appen, og logg øktene der.
+- Skjermen holdes våken mens økta pågår (i appen på Hjem-skjermen fra iOS 18.4).
+
+Historikken ligger på enheten du trener på: det du logger på telefonen, vises ikke i Tråkk på Mac-en. Alt som er lastet opp, ligger på intervals.icu.
 
 ## Personvern
 

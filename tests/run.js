@@ -40,6 +40,9 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     const icu=i=>i===1?{status:422,body:''}:i===2?{status:500,body:''}:{status:201,body:JSON.stringify({id:'i123',activities:[{id:'i123'}]})};
     let p=await open(browser,srv.url,{settings:{key:'testkey',veE:20,ve1:28,ve2:40,veT:55},icu});
     ok(p.ext.length===0,'ingen kall til andre nettsteder ved oppstart',p.ext.join(' '));
+    ok(await p.isVisible('#home')&&(await p.$$('#home .hc')).length===3&&!(await p.isVisible('.dock'))&&!(await p.isVisible('#cHr')),'forsiden med tre valg vises ved oppstart');
+    await p.click('#home [data-s=bike]');
+    ok(!(await p.isVisible('#home'))&&await p.isVisible('.dock')&&await txt(p,'okH')==='Sykkel','sykkel åpnes fra forsiden');
     await p.click('#cTr');await p.click('#cHr');await p.click('#cVp');
     await p.click('#wlist .card:nth-child(2) [data-go]');          // 4 × 8 min terskel
     await p.click('#bStart');await p.clock.runFor(125000);
@@ -65,6 +68,8 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     ok(await txt(p,'vTime')==='3:06','tar igjen tid etter bremsede tidtakere',await txt(p,'vTime'));
     await p.clock.fastForward(600000);await p.clock.runFor(1000);
     ok(await txt(p,'vTime')==='3:08','lang dvale regnes som pause',await txt(p,'vTime'));
+    await p.click('#bHome');
+    ok(!(await p.isVisible('#home'))&&await txt(p,'toast')==='Avslutt økta først','forsiden er sperret mens økta pågår');
     for(let i=0;i<2;i++){await p.click('#bSkip');await p.clock.runFor(20000)}   // hopp til første pause
     await settle(p);
     const cur=await dbGet(p,'kv','current');
@@ -108,6 +113,9 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     ok(m.eventMesgs.some(e=>e.eventType==='stopAll')&&m.eventMesgs.filter(e=>e.eventType==='start').length>=2,'pauser er markert');
     const tcx=await saveDownload(p,'#bTcx');
     ok(/Sport="Biking"/.test(fs.readFileSync(tcx.file,'utf8')),'TCX finnes som reserve',tcx.name);
+    await p.click('#bHome');
+    ok(await p.isVisible('#home')&&/^Sist .+ · 4 × 8 min terskel$/.test(await p.textContent('#home [data-last=bike]'))&&!(await p.isVisible('#home [data-last=run]')),'forsiden viser siste økt per sport',await p.textContent('#home [data-last=bike]'));
+    await p.click('#home [data-s=bike]');
     ok(p.errs.length===0,'ingen feil i nettleseren',p.errs.join(' | '));
 
     console.log('2. Ruter: kart uten eksterne skript');
@@ -118,7 +126,7 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
 
     console.log('3. Løp: Stryd, km-runder, FIT som tredemølle');
     p=await open(browser,srv.url);
-    await p.click('#sportSeg [data-s=run]');await p.click('#cSt');await p.click('#cHr');
+    await p.click('#home [data-s=run]');await p.click('#cSt');await p.click('#cHr');
     await p.click('#bStart');await p.clock.runFor(605000);
     ok(await txt(p,'vW')==='5:00','tempo fra Stryd',await txt(p,'vW'));
     await p.click('#bStop');await p.click('#shOk');await settle(p);
@@ -145,10 +153,12 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     p=await open(browser,srv.url,{settings:{key:'testkey'},icu:(i,q)=>q.method()==='GET'?{status:200,body:JSON.stringify(evs)}:q.method()==='PUT'?{status:200,body:'{}'}:{status:201,body:JSON.stringify({id:'i900',activities:[{id:'i900'}]})}});
     const row=(i,j)=>`.qrow[data-i="${i}"][data-j="${j}"]`,tx=async s=>(await p.textContent(s)).trim(),isLive=()=>p.evaluate(()=>document.body.classList.contains('live'));
     const until=async f=>{for(let k=0;k<40&&!f();k++)await p.waitForTimeout(100)};
-    await p.click('#sportSeg [data-s=str]');
+    await p.click('#home [data-s=str]');
     ok((await p.$$('#slist .card')).length===3&&!(await p.isVisible('.dock'))&&!(await p.isVisible('#wlist')),'styrkemodus viser maler og ikke sykkelpanelet');
     await p.click('#cHr');await p.click('#slist [data-st="t1"]');
     ok(await isLive()&&(await p.$$('#qList .qx')).length===5,'malen starter økta med fem øvelser');
+    await p.click('#bHome');
+    ok(await isLive()&&!(await p.isVisible('#home'))&&await txt(p,'toast')==='Avslutt økta først','forsiden er sperret mens styrkeøkta pågår');
     ok(await p.evaluate(()=>window.__wake)>=1&&(await p.evaluate(()=>window.__said)).some(t=>/Først: Knebøy/.test(t)),'skjermen holdes våken, og første øvelse leses opp');
     await p.fill(row(0,0)+' [data-f=kg]','60');await p.click(row(0,0)+' [data-a=ok]');
     ok(await txt(p,'sbBig')==='2:00'&&/neste: Knebøy, sett 2/.test(await txt(p,'sbTxt')),'pausen starter når settet krysses av',await txt(p,'sbBig'));
@@ -213,7 +223,9 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     await p.click('#qEnd');await p.click('[data-x=drop]');await p.click('[data-x=drop]');await settle(p);
     ok(!(await isLive())&&(await p.$$('#hist .hrow')).length===2,'økt med sett forkastes først etter bekreftelse');
     await p.setViewportSize({width:1280,height:900});
-    await p.click('#sportSeg [data-s=bike]');
+    await p.click('#bHome');
+    ok(/^Sist .+ · Styrke A$/.test(await p.textContent('#home [data-last=str]')),'forsiden viser siste styrkeøkt',await p.textContent('#home [data-last=str]'));
+    await p.click('#home [data-s=bike]');
     ok(await p.isVisible('.dock')&&await p.isVisible('#wlist')&&!(await p.isVisible('#slist')),'tilbake til sykkel gir vanlig visning');
     ok(p.ext.every(u=>u.startsWith('https://intervals.icu/')),'bare intervals.icu kontaktes',[...new Set(p.ext.map(u=>new URL(u).host))].join(', '));
     await p.click('.tabs [data-t=innst]');await p.click('#bWipe');await p.click('#shOk');
@@ -222,6 +234,20 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     ok(!left.length&&(await dbGet(p,'rides',null)||[]).length===0&&await dbGet(p,'kv','strCurrent')===null,'sletting fjerner også styrkeøkter, maler og egne øvelser',left.join(', '));
     ok(p.errs.length===0,'ingen feil i nettleseren',p.errs.join(' | '));
     await p.close();
+
+    console.log('6. iPhone uten Bluetooth: forside og styrke');
+    const ctx6=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const q=await ctx6.newPage(),qerr=[];q.on('pageerror',e=>qerr.push(e.message));
+    await q.addInitScript(()=>{delete Navigator.prototype.bluetooth});
+    await q.goto(srv.url);await settle(q);
+    const fits=()=>q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+    ok(await q.isVisible('#hBt')&&await fits(),'forsiden forklarer at sykkel og løp trenger Bluetooth');
+    await q.tap('#home [data-s=str]');
+    ok(!(await q.isVisible('#warn'))&&!(await q.isVisible('#cHr'))&&(await q.$$('#slist [data-st]')).length===3,'styrke virker uten Bluetooth og uten varsel');
+    await q.tap('#slist [data-st="t2"]');await q.tap('.qrow[data-i="0"][data-j="0"] [data-a=ok]');
+    ok(await q.getAttribute('#strBar','class')==='rest'&&await fits(),'på telefonen krysses settet av, og pausen starter');
+    ok(!qerr.length,'ingen feil i nettleseren',qerr.join(' | '));
+    await ctx6.close();
   }catch(e){console.log('  ✗ testen stoppet: '+e.stack);fails++}
   await browser.close();srv.close();
   console.log(fails?'\n'+fails+' feil':'\nAlt i orden');process.exit(fails?1:0);

@@ -1,7 +1,7 @@
 // Felles hjelpere for testene: lokal filtjener og simulerte Bluetooth-enheter.
 const http=require('http'),fs=require('fs'),path=require('path');
 const ROOT=path.join(__dirname,'..');
-const TYPES={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.png':'image/png'};
+const TYPES={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'};
 
 function startServer(){
   return new Promise(res=>{
