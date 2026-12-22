@@ -278,7 +278,7 @@ body.ride .pill small{display:none}
 .sum .row{display:flex;gap:10px;flex-wrap:wrap}
 #doneInfo{color:var(--ink2);margin:0}
 
-#toast{position:fixed;left:50%;top:12px;transform:translate(-50%,-80px) scale(.9);z-index:70;background:#000;color:#fff;padding:12px 22px;border-radius:24px;font-size:15px;font-weight:600;box-shadow:0 8px 30px #0000004d;transition:transform .45s cubic-bezier(.2,1.2,.3,1),opacity .3s;opacity:0;pointer-events:none;max-width:calc(100% - 24px);text-align:center}
+#toast{position:fixed;left:50%;top:12px;transform:translate(-50%,-80px) scale(.9);z-index:70;background:#000;color:#fff;padding:12px 22px;border-radius:24px;font-size:15px;font-weight:600;box-shadow:0 8px 30px #0000004d;transition:transform .45s cubic-bezier(.2,1.2,.3,1),opacity .3s;opacity:0;pointer-events:none;width:max-content;max-width:calc(100% - 24px);text-align:center;text-wrap:balance}
 #toast.show{transform:translate(-50%,0) scale(1);opacity:1}
 /* bryter */
 .sw{appearance:none;-webkit-appearance:none;width:51px!important;min-height:31px!important;height:31px;border-radius:16px;background:var(--card2);position:relative;cursor:pointer;transition:background .2s;flex:none;margin:0}
@@ -659,7 +659,7 @@ body.live #strBar{display:flex}
 <div class="cell"><label for="sBike">Sykkelvekt (kg)</label><input id="sBike" type="number" min="4" max="30" inputmode="numeric"></div>
 <div class="cell"><label for="sFeel">Tyngde (%)</label><input id="sFeel" type="number" min="50" max="150" inputmode="numeric"></div>
 </div>
-<div class="gf">Kjedet står fast på Cog-en, og Click eller Di2 bytter mellom 24 virtuelle gir. Føles alt for tungt eller lett, juster «Tyngde».</div>
+<div class="gf">Kjedet står fast på Cog-en, og Click eller Di2 bytter mellom 24 virtuelle gir. Zwift Cog har 18 tenner i utgaven for Elite-ruller og 14 i den vanlige, så tell tennene på din. Føles alt for tungt eller lett, juster «Tyngde».</div>
 <div class="gh">Shimano Di2</div>
 <div class="group">
 <div class="cell"><label for="sDiUp">Gir opp (tyngre) på</label><select id="sDiUp"><option value="1">D-FLY kanal 1</option><option value="2">D-FLY kanal 2</option></select></div>
@@ -670,7 +670,7 @@ body.live #strBar{display:flex}
 <div class="cell"><label for="sCkW">Steg i ERG (W)</label><input id="sCkW" type="number" min="1" max="50" inputmode="numeric"></div>
 <div class="cell"><label for="sCkP">Steg i økt (%)</label><input id="sCkP" type="number" min="1" max="20" inputmode="numeric"></div>
 </div>
-<div class="gf">+ øker, − senker. Hold inne for å endre fortere. Click v1 er støttet; Click v2 er låst til Zwift av produsenten og virker kanskje ikke.</div>
+<div class="gf">+ øker, − senker. Hold inne for å endre fortere. Har du Click v2 (to løse knapper), koble til den høyre, der + øker og B senker. Den venstre er låst av Zwift, og slutter å sende etter rundt et minutt hvis den ikke har vært koblet til Zwift-appen det siste døgnet.</div>
 </div>
 <div class="gh">Personvern og data</div>
 <div class="group">
@@ -681,7 +681,8 @@ body.live #strBar{display:flex}
 <div class="gh strhide">Tastatur</div>
 <div class="group strhide"><div class="cell" style="font-size:15px;color:var(--ink2);flex-wrap:wrap;padding-block:12px"><span><kbd>↑</kbd> <kbd>↓</kbd> juster (watt, gir eller møllefart)</span><span><kbd>shift</kbd> større steg</span><span><kbd>mellomrom</kbd> start/pause</span><span><kbd>V</kbd> øktvisning av/på</span></div></div>
 <div class="gh">Logg</div>
-<div class="group"><div id="log"></div></div>
+<div class="group"><div id="log"></div><div class="cell"><button id="bLog">Kopier logg</button></div></div>
+<div class="gf">Virker ikke en sensor som den skal? Kopier loggen rett etterpå. Den viser hva sensorene svarte, og inneholder ikke API-nøkkelen.</div>
 </section>
 </main>
 
@@ -708,6 +709,7 @@ body.live #strBar{display:flex}
 <div class="sheet" id="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="shT">
 <h3 id="shT"></h3><p id="shP"></p>
 <button class="btn" id="shOk"></button>
+<button class="btn sec" id="shAlt" hidden></button>
 <button class="btn sec" id="shNo"></button>
 </div></div>
 <div id="toast" role="status"></div>
@@ -718,15 +720,15 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const setDot=(id,st)=>{const c=$(id).parentElement.classList;c.remove('on','wait');if(st)c.add(st)};
 const ICON_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>',ICON_PAUSE='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="4" width="4.5" height="16" rx="1.3"/><rect x="14" y="4" width="4.5" height="16" rx="1.3"/></svg>';
 const setPlay=r=>{const b=$('bStart');b.innerHTML=r?ICON_PAUSE:ICON_PLAY;b.classList.toggle('run',r);b.setAttribute('aria-label',r?'Pause':'Start')};
-const log=t=>{const l=$('log');l.textContent=new Date().toLocaleTimeString()+'  '+t+'\n'+l.textContent.slice(0,5000)};
-let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),2200)};
+const log=t=>{const l=$('log');l.textContent=new Date().toLocaleTimeString('no')+'  '+t+'\n'+l.textContent.slice(0,15000)};
+let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),Math.max(2200,t.length*65))};
 
 /* ---------- innstillinger ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('trakk.'+k);return v===null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('trakk.'+k,JSON.stringify(v))}catch{}}};
-const S=Object.assign({ftp:250,key:'',ath:'0',src:'trainer',step:10,auto:true,ckW:10,ckP:5,vgear:true,ring:50,cog:17,kg:75,bike:8,feel:100,diUp:'1',sport:'bike',tPace:270,rFtp:280,lthr:170,spdSrc:'stryd',sCal:100,tmSpd:10,veE:0,ve1:0,ve2:0,veT:0,veCal:100,speak:true,restS:90,restC:45,kgStep:2.5},store.get('settings',{}));
+const S=Object.assign({ftp:250,key:'',ath:'0',src:'trainer',step:10,auto:true,ckW:10,ckP:5,vgear:true,ring:50,cog:18,kg:75,bike:8,feel:100,diUp:'1',sport:'bike',tPace:270,rFtp:280,lthr:170,spdSrc:'stryd',sCal:100,tmSpd:10,veE:0,ve1:0,ve2:0,veT:0,veCal:100,speak:true,restS:90,restC:45,kgStep:2.5},store.get('settings',{}));
+if(!S.v){if(S.cog===17)S.cog=18;S.v=1}               // 17 tenner var forslaget i første versjon, men Zwift Cog har 14 eller 18
 const RUN=()=>S.sport==='run',STR=()=>S.sport==='str';
 const saveS=()=>store.set('settings',S);
 $('sFtp').value=S.ftp;$('sKey').value=S.key;$('sAth').value=S.ath;$('sSrc').value=S.src;$('sStep').value=S.step;$('sAuto').checked=S.auto;$('sCkW').value=S.ckW;$('sCkP').value=S.ckP;$('sVg').checked=S.vgear;$('sRing').value=S.ring;$('sCog').value=S.cog;$('sKg').value=S.kg;$('sBike').value=S.bike;$('sFeel').value=S.feel;$('sDiUp').value=S.diUp;
@@ -740,7 +742,7 @@ $('sAuto').addEventListener('change',e=>{S.auto=e.target.checked;saveS()});
 $('sCkW').addEventListener('change',e=>{S.ckW=Math.max(1,+e.target.value||10);saveS()});
 $('sCkP').addEventListener('change',e=>{S.ckP=Math.max(1,+e.target.value||5);saveS()});
 $('sVg').addEventListener('change',e=>{S.vgear=e.target.checked;saveS();lastSent=null;applyTrainer(true)});
-for(const [id,k,def] of [['sRing','ring',50],['sCog','cog',17],['sKg','kg',75],['sBike','bike',8],['sFeel','feel',100]])
+for(const [id,k,def] of [['sRing','ring',50],['sCog','cog',18],['sKg','kg',75],['sBike','bike',8],['sFeel','feel',100]])
   $(id).addEventListener('change',e=>{S[k]=+e.target.value||def;saveS();simUpdate(true)});
 $('sDiUp').addEventListener('change',e=>{S.diUp=e.target.value;saveS()});
 const parsePace=t=>{const m=String(t).trim().match(/^(\d{1,2})(?:[:.,](\d{1,2}))?$/);return m?(+m[1])*60+(+(m[2]||0)):null};
@@ -785,124 +787,276 @@ const DB=(()=>{let p=null;
     async wipe(){try{(await open()).close()}catch{}p=null;return new Promise(res=>{const r=indexedDB.deleteDatabase('trakk');r.onsuccess=r.onerror=r.onblocked=()=>res()})}};
 })();
 
-/* ---------- live data ---------- */
-const L={tW:null,tC:null,spd:null,hr:null,hrT:0,pmW:null,pmC:null,tHr:null,br:null,tv:null,ve:null,sSpd:null,sC:null,sW:null,sLast:0,sWLast:0};
-const strydOk=()=>Date.now()-L.sLast<5000;
-const curW=()=>RUN()?(Date.now()-L.sWLast<5000?L.sW:null):S.src==='pm'&&L.pmW!=null?L.pmW:L.tW;
-const curC=()=>RUN()?(strydOk()?L.sC:null):S.src==='pm'&&L.pmC!=null?L.pmC:L.tC;
+/* ---------- live data ----------
+   Hver måling har et tidspunkt, og etter fem sekunder gjelder den ikke lenger. Faller en sensor ut, vises «–» i stedet for siste verdi. */
+const L={tW:null,tC:null,spd:null,tT:0,tHr:null,tHrT:0,pmW:null,pmC:null,pmT:0,hr:null,hrT:0,br:null,tv:null,ve:null,sSpd:null,sAvg:null,sC:null,sW:null,sLast:0,sWLast:0};
+const recent=t=>Date.now()-t<5000,strydOk=()=>recent(L.sLast),trV=k=>recent(L.tT)?L[k]:null,pmV=k=>recent(L.pmT)?L[k]:null;
+/* watt og kadens fra kilden du har valgt, eller fra den andre når bare den har ferske tall */
+const bySrc=(pm,rl)=>S.src==='pm'?pm??rl:rl??pm;
+const curW=()=>RUN()?(recent(L.sWLast)?L.sW:null):bySrc(pmV('pmW'),trV('tW'));
+const curC=()=>RUN()?(strydOk()?L.sC:null):bySrc(pmV('pmC'),trV('tC'));
+const curH=()=>(recent(L.hrT)?L.hr:null)??(recent(L.tHrT)?L.tHr:null);
+const wSrc=()=>pmV('pmW')!=null&&(S.src==='pm'||trV('tW')==null)?'wattmåler':'rulle';
+/* tall som ikke kan stemme, regnes som ingen verdi. Et pulsbelte uten hudkontakt sender for eksempel 0 */
+const sane=(v,lo,hi)=>v>=lo&&v<=hi?v:null;
 
-/* ---------- Bluetooth ---------- */
+/* ---------- Bluetooth: tilkobling ----------
+   Hver sensor har én plass i BT. st er '' (ikke valgt), 'new' (kobler til første gang), 'on' (tilkoblet) eller 'wait' (mistet, prøver igjen).
+   Bare én løkke om gangen kobler til: gen økes når du velger, kobler fra eller mister sensoren, og en løkke med gammel gen stopper.
+   Nettleseren lager nye tjenester og kanaler etter hvert brudd, så hele oppsettet kjøres på nytt hver gang. cx er forbindelsen som gjelder nå,
+   så en sen melding fra en gammel forbindelse ikke gir verdier. */
 if(!('bluetooth' in navigator)){$('warn').style.display='block';document.body.classList.add('nobt')}
+const BT={},nap=ms=>new Promise(r=>setTimeout(r,ms));
+/* venter på p, men høyst ms. Er tida ute, kjøres stop, så nettleseren slipper det den holder på med */
+function within(ms,p,msg,stop){let t;return Promise.race([p,new Promise((_,no)=>{t=setTimeout(()=>{no(new Error(msg));stop&&stop()},ms)})]).finally(()=>clearTimeout(t))}
+/* aldri to tilkoblinger samtidig til samme enhet, heller ikke når to plasser deler den (rulla valgt som wattmåler i tillegg) */
+const linking=new Map();
+function link(dev){let p=linking.get(dev);if(!p){p=dev.gatt.connect().finally(()=>linking.delete(dev));linking.set(dev,p)}return p}
+const hangUp=(dev,but)=>{if(!Object.values(BT).some(x=>x!==but&&x.dev===dev))try{dev.gatt.disconnect()}catch{}};
 
-async function withReconnect(dev,setup,dotId,name){
-  let tries=0;
-  dev.addEventListener('gattserverdisconnected',async()=>{
-    setDot(dotId,'wait');log(name+' koblet fra, prøver igjen …');
-    while(tries<5){tries++;await new Promise(r=>setTimeout(r,2000));
-      try{await setup(await dev.gatt.connect());tries=0;setDot(dotId,'on');log(name+' koblet til igjen');return}catch(e){log(name+': '+e.message)}}
-    setDot(dotId,'');toast(name+' mistet');
-  });
-  await setup(await dev.gatt.connect());
-  setDot(dotId,'on');
+function sensor(id,o){
+  const s=BT[id]={dev:null,st:'',gen:0,cx:null,seen:0,since:0,used:0,flaps:0,worked:false,hush:false,bat:null,kick:null,pill:$('c'+id),lost(){},...o};
+  s.idle=s.pill.getAttribute('aria-label');s.onDrop=()=>dropped(s);s.pill.addEventListener('click',()=>pillTap(s));
+}
+const shown=s=>s.pill.offsetParent!==null;
+let btOpen=null;                                     // arket som hører til en sensor, lukkes når tilstanden endrer seg
+function mark(s,st){
+  s.st=st;const c=s.pill.classList,t=st?s.name+': '+({new:'kobler til',on:'tilkoblet',wait:'mistet, prøver igjen'})[st]:s.idle;
+  c.toggle('on',st==='on');c.toggle('wait',st==='new'||st==='wait');s.pill.title=t;s.pill.setAttribute('aria-label',t);
+  if(btOpen&&btOpen.s===s){btOpen.close();btOpen=null}
+  if(!document.hidden)paintLive();                   // «–» med en gang, også når ingen økt går
+}
+function showBat(s,p){s.bat=p;if(s.batEl)$(s.batEl).textContent=p==null?'':p+' %'}
+async function battery(srv,cx){
+  try{const v=await within(4000,(async()=>(await (await srv.getPrimaryService(0x180f)).getCharacteristic(0x2a19)).readValue())(),'svarte ikke');showBat(cx.s,v.getUint8(0))}
+  catch(e){log(cx.s.name+', batteri: '+e.message)}
+}
+/* lytter på en kanal så lenge forbindelsen gjelder. En melding appen ikke klarer å lese, stopper ikke resten */
+async function listen(cx,ch,fn){
+  ch.addEventListener('characteristicvaluechanged',e=>{const s=cx.s;if(s.cx!==cx)return;s.seen=Date.now();s.hush=false;
+    try{fn(e.target.value)}catch(x){if(!cx.bad){cx.bad=true;log(s.name+' sendte noe Tråkk ikke kan lese: '+x.message)}}});
+  await ch.startNotifications();
 }
 
-let cp=null,cpQ=Promise.resolve(),lastSent=null;
-function cpWrite(bytes,what){
-  cpQ=cpQ.then(()=>cp&&cp.writeValueWithResponse(bytes)).then(()=>what&&log(what)).catch(e=>log('Rulle-kommando feilet: '+e.message));
-  return cpQ;
+/* ett forsøk: koble til og sett opp. Feiler oppsettet, slippes enheten, så den ikke står opptatt for andre apper */
+async function attempt(s,gen,ms){
+  const dev=s.dev,srv=await within(ms,link(dev),'Fikk ikke svar',()=>{if(gen===s.gen)hangUp(dev,s)});
+  if(gen!==s.gen)return hangUp(dev);
+  const cx=s.cx={s};
+  try{
+    await within(30000,s.setup(srv,cx),'Oppsettet tok for lang tid');
+    if(!dev.gatt.connected)throw new Error('Forbindelsen ble brutt under oppsettet');
+  }catch(e){
+    if(s.cx===cx){s.cx=null;s.lost()}
+    if(gen===s.gen)hangUp(dev,s);
+    throw e}
+}
+const rest=(s,ms)=>new Promise(r=>{const t=setTimeout(()=>s.kick(),ms);s.kick=()=>{clearTimeout(t);s.kick=null;r()}});
+const nudge=()=>{for(const s of Object.values(BT))s.kick?.()};     // prøv igjen nå, ikke når pausen er over
+/* kobler til. first gir seg etter tre forsøk eller et halvt minutt og gir feilen tilbake, ellers prøver den til det går.
+   Gir true når sensoren er oppe, og null når noe annet har tatt over plassen imens. */
+async function linkUp(s,first){
+  const gen=++s.gen,t0=Date.now();s.kick?.();mark(s,first?'new':'wait');
+  if(!first){await rest(s,1000*2**s.flaps);if(gen!==s.gen)return null}
+  for(let n=1;;n++){
+    const t1=Date.now();
+    try{await attempt(s,gen,first?Math.max(10000,Math.min(20000,31000-(t1-t0))):60000);if(gen!==s.gen)return null;s.seen=s.since=Date.now();s.worked=true;mark(s,'on');return true}
+    catch(e){
+      if(gen!==s.gen)return null;
+      if(n<4||n%10===0)log(s.name+', forsøk '+n+': '+e.message);
+      if(first&&(n>=3||Date.now()-t0>30000||n>1&&/^No (Services|Characteristics)/.test(e.message)))return e;
+      if(!first&&!s.gone&&/no longer in range/i.test(e.message)){s.gone=true;if(shown(s))toast('Finner ikke '+s.the+'. Trykk på sensoren øverst for å søke på nytt.')}
+    }
+    /* har vi ventet lenge uten svar, begynner vi igjen med en gang. Da står det alltid en tilkobling klar når en sovende sensor våkner */
+    await rest(s,first?n*1000:Date.now()-t1>15000?500:[1000,2000,3000,5000][n-1]||10000);
+    if(gen!==s.gen)return null;
+  }
+}
+const relink=(s,tell)=>linkUp(s,false).then(r=>{if(r!==true)return;s.gone=false;log(s.name+' er tilkoblet igjen');if(tell&&shown(s))toast(s.name+' er tilkoblet igjen')});
+function dropped(s){
+  if(s.st!=='on')return;                             // brudd mens vi kobler til, tar linkUp seg av
+  s.cx=null;s.lost();s.flaps=Date.now()-s.since<10000?Math.min(3,s.flaps+1):0;
+  const dozed=s.btn&&Date.now()-Math.max(s.used,s.since)>40000,tell=!s.hush&&!s.flaps&&!dozed;      // knapper legger seg til å sove når de ikke brukes. Det sier vi ikke fra om
+  log(s.name+(dozed?' sover, kobles til når du trykker på den':' falt ut, prøver igjen'));if(tell&&shown(s))toast('Mistet '+s.the+'. Kobler til igjen …');
+  relink(s,tell);
+}
+function release(s){
+  const dev=s.dev;s.gen++;s.kick?.();s.cx=s.dev=null;s.worked=s.hush=s.gone=false;s.flaps=0;
+  if(dev){dev.removeEventListener('gattserverdisconnected',s.onDrop);hangUp(dev)}
+  s.lost();showBat(s,null);mark(s,'');
+}
+async function leave(s){
+  const dev=s.dev;if(s.st==='on'&&s.bye)try{await within(1500,s.bye(),'')}catch{}
+  if(s.dev===dev){release(s);log(s.name+' koblet fra');toast(s.name+' er koblet fra')}
+}
+/* hva som er galt, og hva du kan gjøre med det */
+function why(e,s){
+  const m=e.message||'';
+  if(/adapter not available/i.test(m))return 'Bluetooth er av på denne enheten. Slå det på, og prøv igjen.';
+  if(/denied|blocked|disabled|not allowed to use/i.test(m))return 'Nettleseren har ikke lov til å bruke Bluetooth. Gi den tilgang i innstillingene på enheten, last Tråkk på nytt og prøv igjen.';
+  if(/^(No (Services|Characteristics)|Fant ingen)/.test(m))return s.miss||'Enheten sender ikke det Tråkk trenger. Sjekk at du valgte riktig enhet.';
+  return s.tip;
+}
+const ask=o=>{if($('sheet').hidden){$('toast').classList.remove('show');return sheet(o)}toast(o.title);return ()=>{}};
+async function pick(s){
+  if(!navigator.bluetooth)return toast('Åpne Tråkk i Chrome eller Edge for å bruke Bluetooth');
+  const t=Date.now(),again={ok:'Søk igjen',no:'Lukk',onOk:()=>pick(s)};let dev;
+  try{dev=await navigator.bluetooth.requestDevice({filters:s.find,optionalServices:s.use})}
+  catch(e){
+    nudge();
+    if(!/cancel/i.test(e.message)){log(s.name+': '+e.message);ask({title:'Fikk ikke søkt etter '+s.the,text:why(e,s),...again})}
+    else if(!s.dev&&Date.now()-t>8000)ask({title:'Fant du ikke '+s.the+'?',text:s.tip,...again});      // lette en stund og lukket listen
+    return}
+  nudge();                                           // søket har frisket opp det nettleseren vet om enheter i nærheten
+  if(s.dev===dev&&s.st==='on')return toast(s.name+' er alt tilkoblet');
+  if(s.dev===dev&&s.st==='new')return;              // holder alt på
+  if(s.dev!==dev){release(s);s.dev=dev;dev.addEventListener('gattserverdisconnected',s.onDrop)}
+  log(s.name+' valgt: '+(dev.name||'uten navn'));toast('Kobler til '+(dev.name||s.the)+' …');
+  const r=await linkUp(s,true);if(!r)return;
+  if(r===true){const m=s.hello?.();if(m!=='')toast((m||s.name+' tilkoblet')+(s.bat!=null&&s.bat<=15?'. Lavt batteri: '+s.bat+' %':''));return}
+  const keep=s.worked;if(keep)relink(s,true);else release(s);           // har den virket før, prøver vi videre i bakgrunnen
+  btOpen={s,close:ask({title:'Fikk ikke koblet til '+s.the,text:why(r,s)+(keep?'\n\nTråkk fortsetter å prøve.':''),...again})};
+}
+function pillTap(s){
+  if(!s.st)return pick(s);
+  const nm=s.dev.name||s.name;
+  btOpen={s,close:sheet(s.st==='on'?{title:s.name,text:nm+' er tilkoblet.'+(s.bat!=null?'\nBatteri: '+s.bat+' %':'')+(s.note?.()||''),ok:'Koble fra',no:'Lukk',onOk:()=>leave(s)}
+    :{title:s.name,text:(s.st==='new'?'Kobler til '+nm+' …':'Har mistet kontakten med '+nm+'. Tråkk prøver å koble til igjen av seg selv.')+'\n\n'+s.tip,ok:'Søk på nytt',alt:'Slutt å prøve',no:'Vent',onOk:()=>pick(s),onAlt:()=>leave(s)})};
+}
+/* vakthund: et belte kan stå som tilkoblet uten å sende noe. Er det stille for lenge, kobles det til på nytt.
+   Bare for sensorer som alltid sender (quiet), for rulla og wattmåleren kan være stille når du ikke tråkker. */
+let dogT=Date.now();
+setInterval(()=>{
+  const now=Date.now(),slept=now-dogT>20000;dogT=now;
+  for(const s of Object.values(BT)){if(s.st!=='on'||!s.quiet)continue;
+    if(slept)s.seen=now;
+    else if(now-s.seen>s.quiet){log(s.name+' har vært stille i '+Math.round((now-s.seen)/1000)+' s, kobler til på nytt');s.seen=now;s.hush=true;s.dev.gatt.disconnect()}}
+},5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)nudge()});
+
+/* ---------- rulla (FTMS) ----------
+   Rulla svarer [0x80, kommando, kode] på hver kommando. 1 = utført, 2 = støttes ikke, 3 = ugyldig verdi, 4 = feilet, 5 = vi har ikke kontroll.
+   Tråkk sender én kommando om gangen og venter på svaret. Kommer det et nytt mål imens, sendes bare det siste. */
+const tr={cp:null,job:null,busy:false,ack:null,mute:0,min:0,max:2000,denied:false,later:null,told:{}},NOCTL='Rulla tar ikke imot motstand. Er den i bruk av en annen app?';
+let lastSent=null;
+/* gir koden rulla svarer med, eller 0 når den ikke svarer. En rulle som aldri svarer, venter vi ikke på */
+async function trCmd(cp,b){
+  let done;const got=new Promise(r=>{done=r}),ack=tr.ack={op:b[0],done};
+  try{
+    await within(5000,cp.writeValueWithResponse(b),'rulla svarte ikke');
+    const code=await Promise.race([got,nap(tr.mute>1?0:2000).then(()=>0)]);
+    tr.mute=code?0:tr.mute+1;return code;
+  }finally{if(tr.ack===ack)tr.ack=null}
+}
+function onTrAnswer(v){
+  if(v.getUint8(0)!==0x80)return;const op=v.getUint8(1),code=v.getUint8(2);tr.mute=0;
+  if(tr.ack&&tr.ack.op===op)tr.ack.done(code);
+  else if(code===5&&tr.cp){lastSent=null;applyTrainer(true)}      // svaret kom for sent, og målet ble ikke satt: send det på nytt
+}
+async function trControl(cp){
+  try{
+    const c=await trCmd(cp,Uint8Array.of(0x00));if(c>1){log('Rulla ga ikke kontroll (kode '+c+')');return false}
+    const g=await trCmd(cp,Uint8Array.of(0x07));log('Fikk kontroll over rulla'+(g>1?' (start: kode '+g+')':''));return true;
+  }catch(e){log('Kontroll over rulla: '+e.message);return false}
+}
+function trSend(b,what){if(tr.cp){tr.job={b,what,n:0};trPump()}}
+async function trPump(){
+  if(tr.busy)return;tr.busy=true;clearTimeout(tr.later);
+  const again=ms=>{clearTimeout(tr.later);tr.later=setTimeout(()=>{lastSent=null;applyTrainer(true)},ms)};
+  try{while(tr.cp&&tr.job){
+    const j=tr.job,cp=tr.cp;tr.job=null;let code=-1,err='';
+    try{code=await trCmd(cp,j.b)}catch(e){err=e.message}
+    if(tr.cp!==cp)continue;                          // falt ut imens. Målet sendes på nytt når rulla er tilbake
+    if(code===1||code===0){if(tr.denied){tr.denied=false;toast('Rulla tar imot motstand igjen')}if(j.what)log(j.what);continue}
+    if(code===5){                                    // en annen app tok over, eller rulla har glemt oss: be om kontroll og send på nytt
+      if(!j.asked&&await trControl(cp)){j.asked=true;tr.job=tr.job||j;continue}
+      if(!tr.denied){tr.denied=true;toast(NOCTL)}
+      again(10000)}
+    else if(code===2||code===3){if(!tr.told[j.b[0]]){tr.told[j.b[0]]=true;log('Rulla avviste kommando '+j.b[0]+' (kode '+code+')');toast(j.b[0]===5?'Rulla støtter ikke fast watt':'Rulla støtter ikke stigning')}}
+    else if(++j.n<4){await nap(400);tr.job=tr.job||j}
+    else{log('Rulle-kommando feilet: '+(err||'kode '+code));again(5000)}
+  }}finally{tr.busy=false}
 }
 function sendPower(w){
-  if(!cp)return;const b=new DataView(new ArrayBuffer(3));b.setUint8(0,0x05);b.setInt16(1,Math.round(w),true);
-  cpWrite(b.buffer,'ERG '+Math.round(w)+' W');
+  w=Math.round(Math.max(tr.min,Math.min(tr.max,w)));const b=new DataView(new ArrayBuffer(3));b.setUint8(0,0x05);b.setInt16(1,w,true);
+  trSend(new Uint8Array(b.buffer),'ERG '+w+' W');
 }
 function sendGrade(g,crr=40,cw=51,quiet){
-  if(!cp)return;const b=new DataView(new ArrayBuffer(7));b.setUint8(0,0x11);b.setInt16(1,0,true);b.setInt16(3,Math.round(g*100),true);b.setUint8(5,crr);b.setUint8(6,cw);
-  cpWrite(b.buffer,quiet?null:'Stigning '+g.toFixed(1)+' %');
+  const b=new DataView(new ArrayBuffer(7));b.setUint8(0,0x11);b.setInt16(1,0,true);b.setInt16(3,Math.round(g*100),true);b.setUint8(5,crr);b.setUint8(6,cw);
+  trSend(new Uint8Array(b.buffer),quiet?null:'Stigning '+g.toFixed(1)+' %');
 }
-
 function parseBike(v){
   const f=v.getUint16(0,true);let o=2;
   if(!(f&1)){L.spd=v.getUint16(o,true)/100;o+=2}
   if(f&2)o+=2;
-  if(f&4){L.tC=Math.round(v.getUint16(o,true)/2);o+=2}
+  if(f&4){L.tC=sane(Math.round(v.getUint16(o,true)/2),0,250);o+=2}
   if(f&8)o+=2;if(f&16)o+=3;if(f&32)o+=2;
-  if(f&64){L.tW=v.getInt16(o,true);o+=2}
+  if(f&64){L.tW=sane(Math.max(0,v.getInt16(o,true)),0,4000);o+=2}
+  L.tT=Date.now();
   if(f&128)o+=2;if(f&256)o+=5;
-  if(f&512){L.tHr=v.getUint8(o);o+=1}
+  if(f&512&&o<v.byteLength){L.tHr=sane(v.getUint8(o),25,250);L.tHrT=Date.now()}
   dataIn();
 }
+sensor('Tr',{name:'Rulle',the:'rulla',find:[{services:[0x1826]},...['SUITO','Suito','ELITE','Elite'].map(namePrefix=>({namePrefix}))],use:[0x1826],
+  tip:'Sjekk at rulla har strøm, og tråkk noen omdreininger. Er den koblet til en annen app, som Zwift eller Elite-appen, må den appen lukkes først.',
+  miss:'Enheten mangler FTMS, som Tråkk styrer rulla med. Sjekk at du valgte rulla, og at den er oppdatert i Elite-appen.',
+  async setup(srv,cx){
+    const ftms=await srv.getPrimaryService(0x1826);
+    await listen(cx,await ftms.getCharacteristic(0x2ad2),parseBike);
+    const cp=await ftms.getCharacteristic(0x2ad9);await listen(cx,cp,onTrAnswer);
+    tr.min=0;tr.max=2000;tr.mute=0;tr.told={};
+    try{const v=await (await ftms.getCharacteristic(0x2ad8)).readValue(),lo=v.getInt16(0,true),hi=v.getInt16(2,true);if(hi>lo&&hi>=200){tr.min=Math.max(0,lo);tr.max=hi;log('Rulla tar '+tr.min+' til '+hi+' W')}}catch{}
+    const ok=await trControl(cp);if(cx.s.cx!==cx)return;
+    tr.denied=!ok;if(!ok&&cx.s.worked)toast(NOCTL);
+    tr.cp=cp;lastSent=null;applyTrainer(true);
+  },
+  hello(){if(tr.denied){ask({title:'Rulla lar seg ikke styre',text:'Tråkk får watt og kadens, men rulla tar ikke imot motstand. Den er trolig i bruk av en annen app. Lukk den appen, så prøver Tråkk igjen av seg selv.',ok:'Greit'});return ''}},
+  async bye(){const cp=tr.cp;tr.cp=tr.job=null;if(cp)await trCmd(cp,Uint8Array.of(0x01))},          // slipper motstanden før vi kobler fra
+  lost(){tr.cp=tr.job=null;clearTimeout(tr.later);tr.ack?.done(0);L.tT=L.tHrT=0;lastSent=null}});
 
-$('cTr').addEventListener('click',async()=>{
-  try{
-    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1826]}]});
-    setDot('dTr','wait');log('Rulle valgt: '+(dev.name||'ukjent'));
-    await withReconnect(dev,async srv=>{
-      const ftms=await srv.getPrimaryService(0x1826);
-      const data=await ftms.getCharacteristic(0x2ad2);
-      data.addEventListener('characteristicvaluechanged',e=>parseBike(e.target.value));
-      await data.startNotifications();
-      cp=await ftms.getCharacteristic(0x2ad9);
-      cp.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;if(v.getUint8(2)!==1)log('Rulla avviste kommando '+v.getUint8(1)+' (kode '+v.getUint8(2)+')')});
-      await cp.startNotifications();
-      cpQ=Promise.resolve();
-      await cpWrite(new Uint8Array([0x00]),'Fikk kontroll over rulla');
-      await cpWrite(new Uint8Array([0x07]),'Rulla startet');
-      lastSent=null;applyTrainer(true);
-    },'dTr','Rulle');
-    toast('Rulle tilkoblet');
-  }catch(e){setDot('dTr','');log('Rulle: '+e.message)}
-});
-
-$('cHr').addEventListener('click',async()=>{
-  try{
-    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x180d]}]});
-    setDot('dHr','wait');
-    await withReconnect(dev,async srv=>{
-      const ch=await (await srv.getPrimaryService(0x180d)).getCharacteristic(0x2a37);
-      ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;L.hr=v.getUint8(0)&1?v.getUint16(1,true):v.getUint8(1);L.hrT=Date.now();dataIn()});
-      await ch.startNotifications();
-    },'dHr','Pulsbelte');
-    toast('Pulsbelte tilkoblet');
-  }catch(e){setDot('dHr','');log('Puls: '+e.message)}
-});
+/* ---------- pulsbelte og wattmåler ---------- */
+sensor('Hr',{name:'Pulsbelte',the:'pulsbeltet',find:[{services:[0x180d]},{namePrefix:'TymeHR'}],use:[0x180d,0x180f],quiet:30000,
+  tip:'Ta på beltet og fukt elektrodene. Bruker du klokka, må «Kringkast puls» være på. Mange belter tåler bare én eller to Bluetooth-forbindelser, så lukk andre apper som bruker det.',
+  async setup(srv,cx){
+    await listen(cx,await (await srv.getPrimaryService(0x180d)).getCharacteristic(0x2a37),v=>{L.hr=sane(v.getUint8(0)&1?v.getUint16(1,true):v.getUint8(1),25,250);L.hrT=Date.now();dataIn()});
+    await battery(srv,cx);
+  },
+  lost(){L.hrT=0}});
 
 let crank=null;
-$('cPm').addEventListener('click',async()=>{
-  try{
-    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1818]}]});
-    setDot('dPm','wait');
-    await withReconnect(dev,async srv=>{
-      const ch=await (await srv.getPrimaryService(0x1818)).getCharacteristic(0x2a63);
-      ch.addEventListener('characteristicvaluechanged',e=>{
-        const v=e.target.value,f=v.getUint16(0,true);let o=4;L.pmW=v.getInt16(2,true);
-        if(f&1)o+=1;if(f&4)o+=2;if(f&16)o+=6;
-        if(f&32){const rev=v.getUint16(o,true),t=v.getUint16(o+2,true);
-          if(crank){const dr=(rev-crank.rev+65536)%65536,dt=((t-crank.t+65536)%65536)/1024;
-            if(dt>0&&dr>0){L.pmC=Math.round(dr/dt*60);crank={rev,t,seen:Date.now()}}
-            else if(Date.now()-crank.seen>3000)L.pmC=0}
-          else crank={rev,t,seen:Date.now()}}
-        dataIn();
-      });
-      await ch.startNotifications();
-    },'dPm','Wattmåler');
-    toast('Wattmåler tilkoblet');
-  }catch(e){setDot('dPm','');log('Wattmåler: '+e.message)}
-});
+function onPower(v){
+  const f=v.getUint16(0,true);let o=4;L.pmW=sane(Math.max(0,v.getInt16(2,true)),0,4000);L.pmT=Date.now();
+  if(f&1)o+=1;if(f&4)o+=2;if(f&16)o+=6;
+  if(f&32){const rev=v.getUint16(o,true),t=v.getUint16(o+2,true),now=Date.now();
+    if(crank){const dr=(rev-crank.rev+65536)%65536,dt=((t-crank.t+65536)%65536)/1024;
+      if(dt>0&&dr>0){if(now-crank.seen<30000)L.pmC=sane(Math.round(dr/dt*60),0,250);crank={rev,t,seen:now}}      // tidspunktet går rundt hvert 64. sekund
+      else if(now-crank.seen>3000)L.pmC=0}
+    else crank={rev,t,seen:now}}
+  dataIn();
+}
+sensor('Pm',{name:'Wattmåler',the:'wattmåleren',find:[{services:[0x1818]}],use:[0x1818,0x180f],
+  tip:'Drei krankarmen rundt noen ganger så wattmåleren våkner, og lukk andre apper som er koblet til den.',
+  async setup(srv,cx){crank=null;await listen(cx,await (await srv.getPrimaryService(0x1818)).getCharacteristic(0x2a63),onPower);await battery(srv,cx)},
+  hello:()=>S.src!=='pm'&&BT.Tr.st==='on'?'Wattmåler tilkoblet. Watt vises fra rulla, bytt kilde under Innstillinger':null,
+  lost(){L.pmT=0;L.pmC=null;crank=null}});
 
 /* ---------- Zwift Click ----------
-   Protokoll fra det åpne prosjektet SwiftControl/BikeControl:
-   tjeneste 00000001-19ca-… (eller 0xfc82), skriv «RideOn» til sync RX,
-   knappetrykk kommer som type 0x37 (Click) eller 0x23 (Ride/Click v2). Verdi 0 = trykket. */
+   Protokoll fra det åpne prosjektet SwiftControl/BikeControl. Click v1 er én knapp med + og − på tjenesten 00000001-19ca-….
+   Click v2 er to løse knapper på tjenesten 0xfc82. Den høyre (+ og B) kan brukes fritt. Den venstre er låst av Zwift, og slutter å sende
+   etter rundt et minutt når den ikke har vært koblet til Zwift-appen det siste døgnet.
+   Tråkk skriver «RideOn» til sync RX, og Click svarer med det samme. Trykk kommer som type 0x37 (v1) eller 0x23 (v2). Verdi 0 = trykket. */
 const ZW=n=>'0000000'+n+'-19ca-4651-86e5-fa29dcdd09d1';
 const RIDE_ON=new Uint8Array([0x52,0x69,0x64,0x65,0x4f,0x6e]);
 function pbFields(b,o){const f={};while(o<b.length){let k=0,sh=0,x;do{x=b[o++];k|=(x&127)<<sh;sh+=7}while(x&128&&o<b.length);
   const fn=k>>3,wt=k&7;if(wt===0){let v=0;sh=0;do{x=b[o++];v+=(x&127)*2**sh;sh+=7}while(x&128&&o<b.length);f[fn]=v}
   else if(wt===2){let l=0;sh=0;do{x=b[o++];l|=(x&127)<<sh;sh+=7}while(x&128);o+=l}else if(wt===5)o+=4;else if(wt===1)o+=8;else break}return f}
-const ck={plus:false,minus:false,rep:null,logged:0};
+const ck={plus:false,minus:false,rep:null,logged:0,v2:false,locked:false,hi:null};
+/* hold inne = gjenta. Stopper når knappen slippes, når kontakten brytes, og uansett etter 40 steg */
+const stopHold=o=>{clearTimeout(o.rep);o.rep=null};
+function holdStep(o,dir,first,every){stopHold(o);let n=0;const f=()=>{ckStep(dir);o.rep=++n<40?setTimeout(f,every):null};o.rep=setTimeout(f,first)}
 function ckPress(dir,down){
-  const k=dir>0?'plus':'minus';if(ck[k]===down)return;ck[k]=down;
-  clearTimeout(ck.rep);clearInterval(ck.rep);
-  if(down){ckStep(dir);ck.rep=setTimeout(()=>{ck.rep=setInterval(()=>ckStep(dir),220)},550)}
+  const k=dir>0?'plus':'minus';if(ck[k]===down)return;ck[k]=down;BT.Ck.used=Date.now();
+  stopHold(ck);if(down){ckStep(dir);holdStep(ck,dir,550,220)}
 }
 function ckStep(dir){
   if(STR()||isHome())return;
@@ -915,28 +1069,34 @@ function ckStep(dir){
 }
 function onZwift(v){
   const b=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);if(!b.length)return;
-  if(b.length>=6&&RIDE_ON.every((x,i)=>b[i]===x)){log('Click svarte på RideOn');return}
+  if(b.length>=6&&RIDE_ON.every((x,i)=>b[i]===x)){ck.hi?.(true);return}
   const t=b[0];
   if(t===0x37){const f=pbFields(b,1);ckPress(1,(f[1]??0)===0);ckPress(-1,(f[2]??0)===0)}
   else if(t===0x23){const f=pbFields(b,1);if(f[1]==null)return;const m=f[1],on=mask=>(m&mask)===0;
     ckPress(1,on(0x1000)||on(0x2)||on(0x40));ckPress(-1,on(0x100)||on(0x8)||on(0x20))}
-  else if(t===0x19){if(b.length>2)$('ckBat').textContent=b[2]+' %'}
+  else if(t===0x19){if(b.length>2)showBat(BT.Ck,b[2])}
+  else if(t===0xff&&b[1]===5&&b[2]===0&&(b[3]===0xea||b[3]===0xfa)&&b[4]===5){       // venstre knapp på v2: «sender ikke mer»
+    if(!ck.locked){ck.locked=true;log('Click v2 har sluttet å sende (låst av Zwift)');toast('Click har sluttet å sende trykk. Zwift låser den venstre knappen, så bruk den høyre.')}}
   else if(t!==0x15&&ck.logged<15){ck.logged++;log('Click-melding: '+[...b].map(x=>x.toString(16).padStart(2,'0')).join(' '))}
 }
-$('cCk').addEventListener('click',async()=>{
-  try{
-    const dev=await navigator.bluetooth.requestDevice({filters:[{manufacturerData:[{companyIdentifier:0x094a}]},{namePrefix:'Zwift'}],optionalServices:[ZW(1),0xfc82]});
-    setDot('dCk','wait');log('Click valgt: '+(dev.name||'ukjent'));
-    await withReconnect(dev,async srv=>{
-      let svc;try{svc=await srv.getPrimaryService(0xfc82)}catch{svc=await srv.getPrimaryService(ZW(1))}
-      const as=await svc.getCharacteristic(ZW(2)),rx=await svc.getCharacteristic(ZW(3)),tx=await svc.getCharacteristic(ZW(4));
-      for(const c of [as,tx]){c.addEventListener('characteristicvaluechanged',e=>onZwift(e.target.value));await c.startNotifications()}
-      if(rx.writeValueWithoutResponse)await rx.writeValueWithoutResponse(RIDE_ON);else await rx.writeValue(RIDE_ON);
-      ck.plus=ck.minus=false;
-    },'dCk','Click');
-    toast('Zwift Click tilkoblet');
-  }catch(e){setDot('dCk','');log('Click: '+e.message);if(/not found|No Services/i.test(e.message))toast('Fant ikke Click-tjenesten. Oppdater Click i Zwift Companion.')}
-});
+sensor('Ck',{name:'Zwift Click',the:'Click',batEl:'ckBat',find:[{manufacturerData:[{companyIdentifier:0x094a}]},{namePrefix:'Zwift'}],use:[ZW(1),0xfc82],
+  btn:true,
+  tip:'Trykk på en knapp på Click så den våkner. Har du v2 (to løse knapper), vekk bare den høyre. Er Click koblet til Zwift eller Companion, må den appen lukkes først.',
+  miss:'Fant ikke Click-tjenesten. Sjekk at du valgte Click, og oppdater den i Zwift Companion.',
+  async setup(srv,cx){
+    let svc,v2=true;try{svc=await srv.getPrimaryService(0xfc82)}catch{v2=false;svc=await srv.getPrimaryService(ZW(1))}
+    const as=await svc.getCharacteristic(ZW(2)),rx=await svc.getCharacteristic(ZW(3)),tx=await svc.getCharacteristic(ZW(4));
+    for(const c of [as,tx])await listen(cx,c,onZwift);
+    ck.v2=v2;const hi=new Promise(r=>{ck.hi=r});
+    for(const end of v2?[[2,3],[]]:[[]]){            // v2 vil ha to byte etter RideOn. Svarer den ikke, prøver vi uten
+      const b=Uint8Array.from([...RIDE_ON,...end]);if(rx.writeValueWithoutResponse)await rx.writeValueWithoutResponse(b);else await rx.writeValue(b);
+      if(await Promise.race([hi,nap(1500)])){log('Click '+(v2?'v2':'v1')+' svarte på RideOn');return}
+    }
+    log('Click '+(v2?'v2':'v1')+' svarte ikke på RideOn');
+  },
+  hello:()=>ck.v2?'Click v2 er tilkoblet. Bruk den høyre knappen: + øker, og B senker':null,
+  note:()=>ck.locked?'\n\nDen har sluttet å sende trykk. Zwift låser den venstre knappen på Click v2 til sin egen app. Koble til den høyre i stedet, der + øker og B senker.':'',
+  lost(){stopHold(ck);ck.plus=ck.minus=ck.locked=false;ck.hi=null}});
 
 /* ---------- virtuelle gir, simulering og ruter ---------- */
 const LM=window.L;
@@ -951,12 +1111,12 @@ function baseGrade(){return R.route?routeGradeAt(R.pos):R.grade}
 function simGrade(){
   const base=baseGrade();
   if(!S.vgear)return {g:base,crr:40,cw:51};
-  const k=GEARS[R.gear-1]/(S.ring/S.cog),vv=(L.spd||0)/3.6*k,m=S.kg+S.bike,th=Math.atan(base/100);
+  const k=GEARS[R.gear-1]/(S.ring/S.cog),vv=(trV('spd')||0)/3.6*k,m=S.kg+S.bike,th=Math.atan(base/100);
   const F=m*G*(Math.sin(th)+CRR*Math.cos(th))+0.5*RHO*CDA*vv*vv;
   return {g:Math.max(-10,Math.min(20,k*F*(S.feel/100)/(m*G)*100)),crr:0,cw:0};
 }
 function simUpdate(force){
-  if(!simActive()||!cp)return;
+  if(!simActive()||!tr.cp)return;
   let {g,crr,cw}=simGrade();g=Math.round(g*10)/10;const now=Date.now();
   if(force||simLast.g===null||(Math.abs(g-simLast.g)>=0.1&&now-simLast.t>300)||now-simLast.t>3000){simLast={g,t:now};sendGrade(g,crr,cw,true)}
 }
@@ -1111,7 +1271,8 @@ function drawRide(){
 
 /* ---------- Shimano Di2 (D-FLY-kanaler, toppknappene) ----------
    Tjeneste 18EF, karakteristikk 2AC2 (indikasjoner). Krever ingen paring.
-   Toppknappene må tildeles D-FLY kanal 1 og 2 i E-TUBE Project. */
+   Toppknappene må tildeles D-FLY kanal 1 og 2 i E-TUBE Project.
+   0x1N = trykk, 0x4N = trykk rett etter forrige (også ett trykk), 0x2N = holdt inne, 0xF0 = ikke trykket. */
 const DI_SVC='000018ef-5348-494d-414e-4f5f424c4500',DI_CH='00002ac2-5348-494d-414e-4f5f424c4500';
 const di={init:false,last:[],type:[],rep:null};
 function diDir(i){const up=(+S.diUp||1)-1,dn=up===0?1:0;return i===up?1:i===dn?-1:0}
@@ -1119,26 +1280,23 @@ function onDi(v){
   const b=[...new Uint8Array(v.buffer,v.byteOffset,v.byteLength)];if(b.length<2)return;const ch=b.slice(1);
   if(!di.init){const first=b[0]===0x20;di.last=first?ch.map(()=>0xf0):ch.slice();di.type=ch.map(()=>'rel');di.init=true;if(!first)return}
   ch.forEach((val,i)=>{
-    if(di.last[i]===val)return;di.last[i]=val;const dir=diDir(i);
-    if(val>>4===0xf){di.type[i]='rel';clearInterval(di.rep);return}
+    if(di.last[i]===val)return;di.last[i]=val;BT.Di.used=Date.now();const dir=diDir(i);
+    if(val>>4===0xf){di.type[i]='rel';stopHold(di);return}
     if(val&0x10){if(di.type[i]==='long')return;di.type[i]='short';if(dir)ckStep(dir)}
-    else if(val&0x20){di.type[i]='long';if(dir){ckStep(dir);clearInterval(di.rep);di.rep=setInterval(()=>ckStep(dir),300)}}
-    else if(val&0x40){di.type[i]='dbl';if(dir){ckStep(dir);ckStep(dir)}}
-    else{di.type[i]='rel';clearInterval(di.rep)}
+    else if(val&0x20){di.type[i]='long';if(dir){ckStep(dir);holdStep(di,dir,300,300)}}
+    else if(val&0x40){di.type[i]='short';if(dir)ckStep(dir)}
+    else{di.type[i]='rel';stopHold(di)}
   });
 }
-$('cDi').addEventListener('click',async()=>{
-  try{
-    const dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'RDR'},{namePrefix:'EWWU'},{services:[DI_SVC]}],optionalServices:[DI_SVC]});
-    setDot('dDi','wait');log('Di2 valgt: '+(dev.name||'ukjent'));
-    await withReconnect(dev,async srv=>{
-      const c=await (await srv.getPrimaryService(DI_SVC)).getCharacteristic(DI_CH);
-      di.init=false;c.addEventListener('characteristicvaluechanged',e=>onDi(e.target.value));await c.startNotifications();
-      if(c.properties.read){try{const v=await c.readValue();const b=new Uint8Array(v.buffer);if(b.length>1){di.last=[...b.slice(1)];di.type=di.last.map(()=>'rel');di.init=true}}catch{}}
-    },'dDi','Di2');
-    toast('Di2 tilkoblet');
-  }catch(e){setDot('dDi','');log('Di2: '+e.message);if(/service/i.test(e.message))toast('Fant ikke D-FLY. Sjekk E-TUBE-oppsettet.')}
-});
+sensor('Di',{name:'Di2',the:'Di2',find:[{namePrefix:'RDR'},{namePrefix:'EWWU'},{services:[DI_SVC]}],use:[DI_SVC],btn:true,
+  tip:'Trykk på en girknapp så Di2 våkner, og lukk E-TUBE-appen. Toppknappene må være satt til D-FLY kanal 1 og 2 i E-TUBE Project.',
+  miss:'Fant ikke D-FLY på girsystemet. Sjekk at du valgte Di2, og se over oppsettet i E-TUBE Project.',
+  async setup(srv,cx){
+    const c=await (await srv.getPrimaryService(DI_SVC)).getCharacteristic(DI_CH);
+    di.init=false;await listen(cx,c,onDi);
+    if(c.properties.read){try{const v=await c.readValue(),b=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);if(b.length>1){di.last=[...b.slice(1)];di.type=di.last.map(()=>'rel');di.init=true}}catch{}}
+  },
+  lost(){stopHold(di);di.init=false}});
 
 /* ---------- Tymewear VitalPro (pust) ----------
    Protokoll fra det åpne prosjektet Tyme4All (MIT), kontrollert mot Tymewear-filer:
@@ -1148,25 +1306,23 @@ const VP=n=>'40b5000'+n+'-30b5-11e5-a151-feff819cdc90';
 const vp={prevTs:-1,br:[],tv:[],last:0};
 function onVp(v){
   const b=new DataView(v.buffer,v.byteOffset,v.byteLength);if(b.byteLength<17||b.getUint8(0)!==0x01)return;
-  const ts=b.getUint32(1,true),a=b.getUint16(5,true),bb=b.getUint16(7,true),c=b.getUint16(9,true);if(!a&&!bb)return;
+  const ts=b.getUint32(1,true),a=b.getUint16(5,true),bb=b.getUint16(7,true),c=b.getUint16(9,true);if(!a&&!bb||ts===vp.prevTs)return;      // samme pust sendt to ganger telles én gang
   let br=0;if(vp.prevTs>=0&&ts>vp.prevTs){br=60/((ts-vp.prevTs)*0.04);if(br<4)br=a+bb?6000/(a+bb):0}else br=a+bb?6000/(a+bb):0;
   vp.prevTs=ts;const tv=c*0.01;if(!br||br>120||br*tv>250)return;
   vp.br.push(br);vp.tv.push(tv);if(vp.br.length>8){vp.br.shift();vp.tv.shift()}
   const avg=x=>x.reduce((p,q)=>p+q,0)/x.length;L.br=avg(vp.br);L.tv=avg(vp.tv)*(S.veCal||100)/100;L.ve=L.br*L.tv;vp.last=Date.now();dataIn();
 }
-$('cVp').addEventListener('click',async()=>{
-  try{
-    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[VP(0)]},{namePrefix:'VitalPro'},{namePrefix:'TYME'},{namePrefix:'Tyme'},{namePrefix:'tyme'}],optionalServices:[VP(0),0x180f]});
-    setDot('dVp','wait');log('Pustesensor valgt: '+(dev.name||'ukjent'));
-    await withReconnect(dev,async srv=>{
-      const svc=await srv.getPrimaryService(VP(0));vp.prevTs=-1;vp.br=[];vp.tv=[];let n=0;
-      for(const id of [1,4,7]){try{const c=await svc.getCharacteristic(VP(id));if(c.properties.notify||c.properties.indicate){c.addEventListener('characteristicvaluechanged',e=>onVp(e.target.value));await c.startNotifications();n++}}catch(e){log('Pust '+id+': '+e.message)}}
-      if(!n)throw new Error('Fant ingen pustedata-kanal');
-      try{const bat=await (await (await srv.getPrimaryService(0x180f)).getCharacteristic(0x2a19)).readValue();$('vpBat').textContent=bat.getUint8(0)+' %'}catch{}
-    },'dVp','Pustesensor');
-    $('tVp').hidden=false;document.querySelector('.tiles').classList.add('vp');toast('Pustesensor tilkoblet');
-  }catch(e){setDot('dVp','');log('Pust: '+e.message)}
-});
+sensor('Vp',{name:'Pustesensor',the:'pustesensoren',batEl:'vpBat',find:[{services:[VP(0)]},...['VitalPro','vitalpro','TYME','Tyme','tyme'].map(namePrefix=>({namePrefix}))],use:[VP(0),0x180f],quiet:45000,
+  tip:'Ta på deg sensoren så den våkner, og lukk Tyme-appen hvis den er koblet til sensoren.',
+  miss:'Enheten du valgte, sender ikke pust. Heter den TymeHR, er det pulssensoren, og den kobler du til under Puls.',
+  async setup(srv,cx){
+    const svc=await srv.getPrimaryService(VP(0));let n=0;
+    for(const id of [1,4,7]){try{const c=await svc.getCharacteristic(VP(id));if(c.properties.notify||c.properties.indicate){await listen(cx,c,onVp);n++}}catch(e){log('Pust '+id+': '+e.message)}}
+    if(!n)throw new Error('Fant ingen pustedata-kanal');
+    await battery(srv,cx);
+    $('tVp').hidden=false;document.querySelector('.tiles').classList.add('vp');
+  },
+  lost(){Object.assign(vp,{prevTs:-1,br:[],tv:[],last:0})}});
 
 /* ---------- Stryd (løpefart, kadens, watt) ----------
    Running Speed and Cadence 0x1814 / 0x2A53: flagg, fart (1/256 m/s), kadens, [steglengde cm], [distanse dm].
@@ -1174,22 +1330,22 @@ $('cVp').addEventListener('click',async()=>{
 function onRsc(v){
   if(v.byteLength<4)return;const fl=v.getUint8(0);let spd=v.getUint16(1,true)/256,c=v.getUint8(3);
   if(spd>2.2&&c&&c<110)c*=2;   // noen sender skritt (halve steg)
-  L.sSpd=spd;L.sC=c;L.sLast=Date.now();if(fl&1&&v.byteLength>=6)L.sStride=v.getUint16(4,true)/100;dataIn();
+  L.sSpd=spd;L.sAvg=L.sAvg==null?spd:L.sAvg*.9+spd*.1;L.sC=c;L.sLast=Date.now();if(fl&1&&v.byteLength>=6)L.sStride=v.getUint16(4,true)/100;dataIn();
 }
-$('cSt').addEventListener('click',async()=>{
-  try{
-    const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1814]},{namePrefix:'Stryd'}],optionalServices:[0x1814,0x1818,0x180f]});
-    setDot('dSt','wait');log('Stryd valgt: '+(dev.name||'ukjent'));
-    await withReconnect(dev,async srv=>{
-      const rsc=await (await srv.getPrimaryService(0x1814)).getCharacteristic(0x2a53);
-      rsc.addEventListener('characteristicvaluechanged',e=>onRsc(e.target.value));await rsc.startNotifications();
-      try{const cp=await (await srv.getPrimaryService(0x1818)).getCharacteristic(0x2a63);
-        cp.addEventListener('characteristicvaluechanged',e=>{const b=e.target.value;if(b.byteLength>=4){L.sW=Math.max(0,b.getInt16(2,true));L.sWLast=Date.now()}});await cp.startNotifications()}catch(e){log('Stryd-watt: '+e.message)}
-      try{const bat=await (await (await srv.getPrimaryService(0x180f)).getCharacteristic(0x2a19)).readValue();$('stBat').textContent=bat.getUint8(0)+' %'}catch{}
-    },'dSt','Stryd');
-    toast('Stryd tilkoblet');
-  }catch(e){setDot('dSt','');log('Stryd: '+e.message)}
-});
+/* faller Stryd ut, fortsetter Tråkk med farten du hadde, som er det mølla fortsatt går på. Den kan justeres med + / − */
+function strydGone(){
+  if(!L.sLast||strydOk())return;
+  const k=(L.sAvg||0)*3.6*(S.sCal||100)/100;L.sLast=0;L.sAvg=null;
+  if(k>3){S.tmSpd=Math.min(25,Math.round(k*10)/10);log('Stryd er borte, bruker '+S.tmSpd.toFixed(1)+' km/t')}
+}
+sensor('St',{name:'Stryd',the:'Stryd',batEl:'stBat',find:[{services:[0x1814]},{namePrefix:'Stryd'}],use:[0x1814,0x1818,0x180f],
+  tip:'Rist litt på Stryd så den våkner, og lukk Stryd-appen hvis den er koblet til.',
+  async setup(srv,cx){
+    await listen(cx,await (await srv.getPrimaryService(0x1814)).getCharacteristic(0x2a53),onRsc);
+    try{await listen(cx,await (await srv.getPrimaryService(0x1818)).getCharacteristic(0x2a63),b=>{L.sW=sane(Math.max(0,b.getInt16(2,true)),0,2000);L.sWLast=Date.now()})}catch(e){log('Stryd-watt: '+e.message)}
+    await battery(srv,cx);
+  },
+  lost(){if(L.sLast)L.sLast=Math.min(L.sLast,Date.now()-5000);L.sWLast=0}});
 
 /* ---------- økter ---------- */
 const ZONE_MID=[0,.5,.66,.83,.98,1.13,1.35,1.6];
@@ -1469,10 +1625,12 @@ function segSay(s){
   if(s.kind==='pace'){const k=f*thrKmh();return 'tempo '+sayPace(k)+', '+k.toFixed(1).replace('.',',')+' kilometer i timen'}
   if(s.kind==='power')return Math.round(f*S.rFtp)+' watt';return 'puls '+Math.round(f*S.lthr);
 }
+/* i pause og når økta er over, holder ikke rulla draget oppe: høyst halvparten av FTP */
+const easyW=()=>Math.round(S.ftp*.1)*5,paused=()=>R.started&&!R.running;
 function applyTrainer(force){
   if(STR())return;
   if(RUN()){paintTarget();return}
-  const t=targetW();
+  let t=targetW();if(t!=null&&paused())t=Math.min(t,easyW());
   if(t==null){if(simActive()){simUpdate(force||lastSent!=='sim');lastSent='sim'}else{const key='g0';if(force||lastSent!==key){lastSent=key;sendGrade(0)}}}
   else{const key='w'+t;if(force||lastSent!==key){lastSent=key;sendPower(t)}}
   paintTarget();
@@ -1510,7 +1668,7 @@ function loadWorkout(w,keep){
   toast('Økt lastet: '+w.name+'. Trykk Start.');applyTrainer();draw();scrollTo({top:0,behavior:'smooth'});
 }
 function endWorkout(msg){
-  if(R.wo&&!RUN()){const l=R.wo.segs[R.wo.segs.length-1];R.ergW=targetW()??(l&&!l.free?Math.round(l.hi*S.ftp*R.scale/100):R.ergW)}
+  if(R.wo&&!RUN()){const l=R.wo.segs[R.wo.segs.length-1];R.ergW=Math.min(easyW(),targetW()??(l&&!l.free?Math.round(l.hi*S.ftp*R.scale/100):R.ergW))}
   R.wo=null;R.segI=null;$('woDesc').hidden=true;$('bSkip').hidden=$('bEnd').hidden=true;$('modeSeg').hidden=false;applyTrainer();draw();if(msg)toast(msg);
 }
 $('bEnd').addEventListener('click',()=>{if(R.route)return endRoute('Rute avsluttet');if(woTime()<300)R.woInfo=null;endWorkout(RUN()?'Økt avbrutt, fri løping':'Økt avbrutt, fri ERG')});
@@ -1519,7 +1677,7 @@ $('bSkip').addEventListener('click',()=>{const g=segAt(woTime());if(g){R.woStart
 function toggleRun(){
   if(!R.started){R.started=true;R.startTime=new Date();$('bStop').disabled=false;R.nextKm=1000;R.kmT=0;R.splits=[]}
   if(S.speak&&!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch{}}
-  R.running=!R.running;setPlay(R.running);wake(R.running);if(!R.running)saveCurrent();
+  R.running=!R.running;setPlay(R.running);stayAwake();applyTrainer();if(!R.running)saveCurrent();
   if(R.running&&!viewOff&&!inView())setView(true);else repaint();
 }
 $('bStart').addEventListener('click',toggleRun);
@@ -1556,6 +1714,7 @@ $('bHome').addEventListener('click',()=>{if(!isHome())showHome(true)});
    selv om nettleseren bremser tidtakere når fanen ligger i bakgrunnen. */
 function step(now,live){
   const bp=(f,d)=>{if(live)beep(f,d)},sy=t=>{if(live)say(t)};
+  if(RUN())strydGone();
   const w=curW();R.last3.push(w??0);if(R.last3.length>3)R.last3.shift();
   if(RUN()){R.spd5.push(runSpd());if(R.spd5.length>5)R.spd5.shift()}
   if(!R.running)return;
@@ -1572,11 +1731,11 @@ function step(now,live){
   const willUp=S.auto&&S.key;
   if(R.wo&&!segAt(woTime())){const nm=R.wo.name;endWorkout();bp(1320,.5);sy('Økta er ferdig. Bra jobba!');sheet({title:'Bra jobba!',text:nm+' er fullført. '+(willUp?'Den lagres og lastes opp til intervals.icu.':'Den lagres nå.'),ok:'Lagre nå',no:RUN()?'Løp videre':'Sykle videre',auto:30,onOk:finishRide})}
   if(R.route&&R.pos>=R.route.total){const nm=R.route.name;R.pos=R.route.total;endRoute();sheet({title:'Bra jobba!',text:nm+' er fullført. '+(willUp?'Turen lagres og lastes opp til intervals.icu.':'Turen lagres nå.'),ok:'Lagre nå',no:'Sykle videre',auto:30,onOk:finishRide})}
-  const sp=RUN()?runSpd():R.route?R.v*3.6:(L.spd||0);R.dist+=sp/3.6;R.kj+=(w||0)/1000;
+  const sp=RUN()?runSpd():R.route?R.v*3.6:(trV('spd')||0);R.dist+=sp/3.6;R.kj+=(w||0)/1000;
   if(RUN()&&R.dist>=R.nextKm){const st=R.el-R.kmT;R.splits.push(st);R.kmT=R.el;const k=R.nextKm/1000;R.nextKm+=1000;
     toast(k+' km · '+fmt(st)+' /km');if(!R.wo)sy(k+' kilometer. Tempo '+sayPace(3600/st))}
   const rt=RUN()?runTarget():null;
-  const smp={t:now,e:R.el,w:w??0,c:curC()??0,h:L.hr??L.tHr??0,s:sp,d:R.dist,tg:RUN()?(rt&&rt.kind==='pace'?+rt.v.toFixed(2):null):targetW()};
+  const smp={t:now,e:R.el,w:w??0,c:curC()??0,h:curH()??0,s:sp,d:R.dist,tg:RUN()?(rt&&rt.kind==='pace'?+rt.v.toFixed(2):null):targetW()};
   if(gi!=null)smp.g=gi;
   if(Date.now()-vp.last<15000&&L.br){smp.br=+L.br.toFixed(1);smp.ve=+L.ve.toFixed(1)}
   if(R.route){const i=routeIdx(R.pos);smp.la=R.route.lat[i];smp.lo=R.route.lon[i];smp.al=R.route.ele[i]}
@@ -1595,13 +1754,14 @@ function repaint(){paintLive();paintTarget();draw();drawRide()}
 function dataIn(){phys();if(pump()){if(!document.hidden)repaint()}else if(!document.hidden)paintLive()}
 setInterval(()=>{if(pump()&&!document.hidden)repaint()},250);
 
-/* hold skjermen våken mens økta går */
-let wl=null;
+/* hold skjermen våken mens økta går, og et kvarter inn i en pause. Slukner den, kan nettbrettet miste sensorene */
+let wl=null,wlT=null;
+function stayAwake(){clearTimeout(wlT);wake(true);if(!R.running)wlT=setTimeout(()=>{if(paused())wake(false)},9e5)}
 async function wake(on){
   try{if(on){if(!wl&&'wakeLock' in navigator&&!document.hidden){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}
     else if(wl){const x=wl;wl=null;await x.release()}}catch(e){log('Skjermlås: '+e.message)}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){saveCurrent();if(Q)qSave()}else{if(R.running||Q)wake(true);pump();repaint();if(Q)paintQ();if(plansStale())fetchPlans(true)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){saveCurrent();if(Q)qSave()}else{if(R.started)stayAwake();else if(Q)wake(true);pump();repaint();if(Q)paintQ();if(plansStale())fetchPlans(true)}});
 addEventListener('pagehide',()=>{saveCurrent();if(Q)qSave()});
 
 /* pågående økt lagres hvert 5. sekund, så den kan hentes fram etter krasj eller omlasting */
@@ -1643,7 +1803,7 @@ function onTarget(){
       return Math.abs(k-rt.v)<=rt.v*.02||!d?{st:'on',txt:'på mål'}:d>0?{st:'low',txt:d+' s/km for sakte'}:{st:'high',txt:-d+' s/km for fort'};
     }
     if(rt.kind==='power')return curW()==null?null:offBy(w3,rt.v,Math.max(8,rt.v*.05),'W');
-    const h=L.hr??L.tHr;return h?offBy(h,rt.v,3,'slag'):null;
+    const h=curH();return h?offBy(h,rt.v,3,'slag'):null;
   }
   const t=targetW();return !t||curW()==null?null:offBy(w3,t,Math.max(8,t*.05),'W');
 }
@@ -1653,11 +1813,11 @@ function paintLive(){
     $('lblW').textContent='Tempo';$('vW').textContent=fmtPace(k);$('unitW').textContent=sw!=null?k.toFixed(1)+' km/t · '+Math.round(sw)+' W':'min/km · '+k.toFixed(1)+' km/t';
     $('vWsrc').textContent='fart fra '+src;$('cU').textContent='spm'}
   else{$('lblW').textContent='Watt';$('unitW').textContent='W · 3 s';$('vW').textContent=curW()==null?'–':a;
-    $('vWsrc').textContent=S.src==='pm'&&L.pmW!=null?'wattmåler':'rulle';$('cU').textContent='rpm'}
+    $('vWsrc').textContent=wSrc();$('cU').textContent='rpm'}
   $('vW').classList.toggle('long',$('vW').textContent.length>4);
   const st=onTarget();$('ring').className='ring'+(st?' '+st.st:'');$('vDelta').hidden=!st;$('vWsrc').hidden=!!st;if(st)$('vDelta').textContent=st.txt;
   $('vC').textContent=curC()??'–';$('cS').textContent='snitt '+(ag.cn?Math.round(ag.c/ag.cn):'–');
-  $('vH').textContent=L.hr??L.tHr??'–';$('hS').textContent='snitt '+(ag.hn?Math.round(ag.h/ag.hn):'–')+' · maks '+(ag.hm||'–');
+  $('vH').textContent=curH()??'–';$('hS').textContent='snitt '+(ag.hn?Math.round(ag.h/ag.hn):'–')+' · maks '+(ag.hm||'–');
   $('vTime').textContent=fmt(R.el);
   const fresh=Date.now()-vp.last<15000,ok=fresh&&L.ve,zs=ok&&veSet();
   $('vVe').textContent=ok?L.ve.toFixed(0):'–';$('vBr').textContent=ok?'RF '+Math.round(L.br)+' /min · '+L.tv.toFixed(2)+' L/pust':'RF – /min';
@@ -1701,7 +1861,7 @@ function paintTarget(){
   else{$('vT').innerHTML=t+'<small>W</small>';$('vTsub').textContent='ERG · fri sykling';$('adjVal').textContent=R.ergW+' W'}
   const g=segAt(woTime());
   if(R.wo&&g)paintStep(g);
-  else{clearStep();$('vLeft').innerHTML=(R.dist/1000).toFixed(1)+'<small> km</small>';$('vNext').innerHTML=R.started?'Fart <b>'+(L.spd||0).toFixed(1)+' km/t</b>':'Ingen økt lastet';$('seginfo').textContent=(R.mode==='slope'?'stigning':'ERG')+' · siste 10 min';setRing(0)}
+  else{clearStep();$('vLeft').innerHTML=(R.dist/1000).toFixed(1)+'<small> km</small>';$('vNext').innerHTML=R.started?'Fart <b>'+(trV('spd')||0).toFixed(1)+' km/t</b>':'Ingen økt lastet';$('seginfo').textContent=(R.mode==='slope'?'stigning':'ERG')+' · siste 10 min';setRing(0)}
 }
 
 /* ---------- graf ----------
@@ -1739,7 +1899,7 @@ function draw(){
   /* oppsett: hovedfelt øverst, så striper, nederst tidsaksen */
   const x0=38,x1=W-8,pw=x1-x0,axH=18,gap=10,mainT=6;
   const strips=[];
-  if(hs.length>1||hrPlan||L.hr!=null||L.tHr!=null)strips.push('h');
+  if(hs.length>1||hrPlan||curH()!=null)strips.push('h');
   if(vs.length>1||Date.now()-vp.last<15000)strips.push('v');
   const sh=Math.max(30,Math.min(96,Math.round(H*.17)));
   while(strips.length&&H-axH-mainT-strips.length*(sh+gap)<64)strips.pop();
@@ -1845,13 +2005,14 @@ cv.addEventListener('pointerleave',()=>setHover(null));
 cv.addEventListener('pointercancel',()=>setHover(null));
 
 /* ---------- ark (dialog) ---------- */
-let shTimer=null;
-function sheet({title,text,ok,no,onOk,onNo,auto}){
-  $('shT').textContent=title;$('shP').textContent=text;$('shNo').textContent=no||'';$('shNo').hidden=!no;$('sheet').hidden=false;
+let shTimer=null,shId=0;
+function sheet({title,text,ok,alt,no,onOk,onAlt,onNo,auto}){
+  const id=++shId;$('shT').textContent=title;$('shP').textContent=text;for(const [b,t] of [['shAlt',alt],['shNo',no]]){$(b).textContent=t||'';$(b).hidden=!t}$('sheet').hidden=false;
   let n=auto||0;const lbl=()=>$('shOk').textContent=ok+(n?' ('+n+')':'');lbl();
   clearInterval(shTimer);if(n)shTimer=setInterval(()=>{n--;lbl();if(n<=0)close(onOk)},1000);
-  const close=f=>{clearInterval(shTimer);$('sheet').hidden=true;$('shOk').onclick=$('shNo').onclick=null;f&&f()};
-  $('shOk').onclick=()=>close(onOk);$('shNo').onclick=()=>close(onNo);$('shOk').focus();
+  const close=f=>{if(id!==shId)return;shId++;clearInterval(shTimer);$('sheet').hidden=true;$('shOk').onclick=$('shAlt').onclick=$('shNo').onclick=null;f&&f()};
+  $('shOk').onclick=()=>close(onOk);$('shAlt').onclick=()=>close(onAlt);$('shNo').onclick=()=>close(onNo);$('shOk').focus();
+  return ()=>close();
 }
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('sheet').hidden){e.stopPropagation();$('shNo').click()}else if(!$('xs').hidden){e.stopPropagation();xsBack()}},true);
 
@@ -1888,12 +2049,13 @@ async function saveRide(r){
 }
 async function finishRide(){
   if(!R.samples.length)return;
-  R.running=false;wake(false);
+  R.running=false;clearTimeout(wlT);wake(false);
   const ride={id:R.startTime.getTime(),sport:S.sport,start:R.startTime.getTime(),samples:R.samples.slice(),dist:R.dist,kj:R.kj,splits:R.splits.slice(),segs:R.segMap,eventId:R.woInfo?R.woInfo.eventId:null,up:{state:'no'},
     name:R.woInfo?R.woInfo.name:RUN()?'Løping (mølle)':R.route?R.route.name:(R.routeName&&R.samples.some(x=>x.la!=null)?R.routeName:'Fri sykling')};
   Object.assign(ride,stats(ride));
   if(R.wo)endWorkout();if(R.route)endRoute();
   Object.assign(R,{started:false,el:0,samples:[],dist:0,kj:0,woStart:0,pos:0,v:0,nextKm:1000,kmT:0,splits:[],spd5:[],woInfo:null,segMap:{},gBase:0,routeName:null,agg:aggNew()});
+  if(!RUN()){R.ergW=Math.min(R.ergW,easyW());applyTrainer()}
   setPlay(false);$('bStop').disabled=true;viewOff=false;setView(false);
   done=ride;showRide();showTab('ferdig');
   try{await saveRide(ride);await DB.del('kv','current');toast('Økt lagret')}
@@ -2608,6 +2770,11 @@ addEventListener('keydown',e=>{
   if(e.key==='Escape'&&inView())toggleView();else if(e.key==='v'||e.key==='V')toggleView();
 });
 for(const p of document.querySelectorAll('.pill'))if(!p.title)p.title=p.getAttribute('aria-label')||'';
+$('bLog').addEventListener('click',async()=>{
+  const st=Object.values(BT).filter(s=>s.st).map(s=>s.name+' ('+(s.dev.name||'uten navn')+'): '+s.st+(s.bat!=null?', '+s.bat+' %':''));
+  try{await navigator.clipboard.writeText(['Tråkk, versjon '+document.lastModified,navigator.userAgent,...st,'',$('log').textContent].join('\n'));toast('Loggen er kopiert')}
+  catch{getSelection().selectAllChildren($('log'));toast('Loggen er merket. Kopier den med Ctrl/Cmd + C')}
+});
 
 addEventListener('beforeunload',e=>{if(R.samples.length){e.preventDefault();e.returnValue=''}});
 setPlay(false);renderRoutes();setSport(S.sport,true);

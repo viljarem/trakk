@@ -1,6 +1,7 @@
 // Kjører appen i en ekte nettleser med simulerte enheter og kontrollerer hovedflytene.
-// Bruk: npm install && npm test   (krever Playwright med Chromium)
-const {chromium}=require('playwright');const fs=require('fs');
+// Bruk: npm install && npm test            alle delene, flere samtidig (krever Playwright med Chromium)
+//       npm test -- sykkel rulle           bare disse delene
+const {chromium}=require('playwright');const fs=require('fs'),{spawn}=require('child_process');
 const {startServer,mockDevices,dbGet}=require('./helpers');
 
 let fails=0;
@@ -32,9 +33,9 @@ async function decodeFit(file){
 }
 const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('download'),p.click(sel)]);return {file:await dl.path(),name:dl.suggestedFilename()}};
 
-(async()=>{
-  const srv=await startServer(),browser=await chromium.launch();
-  try{
+/* hver del er uavhengig av de andre og har sin egen nettleser */
+const PARTS={
+  async sykkel({browser,srv}){
     console.log('1. Sykkeløkt: klokke, autolagring, gjenoppta, historikk, FIT, opplasting');
     let n=0;
     // Planhenting (GET) gir tom kalender. Opplasting: 1. forsøk: FIT avvises (422) → appen prøver TCX. 2.: tjenerfeil. 3. (nytt forsøk): vellykket.
@@ -133,10 +134,11 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     await p.click('.tabs [data-t=ruter]');await settle(p);
     ok(await p.isVisible('#map.leaflet-container'),'kartet starter fra lokal kopi av Leaflet');
     ok(p.ext.every(u=>/^https:\/\/(tile\.openstreetmap\.org|intervals\.icu)\//.test(u)),'bare kartfliser og intervals.icu kontaktes',[...new Set(p.ext.map(u=>new URL(u).host))].join(', '));
-    await p.close();
+  },
 
+  async lop({browser,srv}){
     console.log('3. Løp: Stryd, km-runder, FIT som tredemølle');
-    p=await open(browser,srv.url);
+    const p=await open(browser,srv.url);
     ok(p.ext.length===0,'uten API-nøkkel kontaktes ingen nettsteder ved oppstart',p.ext.join(' '));
     await p.click('#home [data-s=run]');await p.click('#cSt');await p.click('#cHr');
     await p.click('#bStart');await p.clock.runFor(605000);
@@ -157,14 +159,15 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     ok((await p.$$('#hist .hrow')).length===0&&(await dbGet(p,'rides',null)||[]).length===0,'historikken er tom');
     ok(await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('trakk.')).length)===0,'innstillingene er fjernet');
     ok(p.errs.length===0,'ingen feil i nettleseren',p.errs.join(' | '));
-    await p.close();
+  },
 
+  async styrke({browser,srv}){
     console.log('5. Styrke og kjerne: sett, pause, tidssett, gjenoppta, opplasting, FIT og forslag');
     const day=(n,h)=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}T${h}:00:00`};
     const evs=[{id:55,type:'WeightTraining',name:'Styrke A',description:'Knebøy 3x5 @ 70 kg\nPlanke 2x40s',start_date_local:day(0,17)},
       {id:56,type:'Ride',name:'Terskel',start_date_local:day(1,18),workout_doc:{steps:[{duration:600,power:{value:80,units:'%ftp'}}]}}];
     let icuDown=false;
-    p=await open(browser,srv.url,{settings:{key:'testkey'},icu:(i,q)=>q.method()==='GET'?(icuDown?{status:503,body:''}:{status:200,body:JSON.stringify(evs)}):q.method()==='PUT'?{status:200,body:'{}'}:{status:201,body:JSON.stringify({id:'i900',activities:[{id:'i900'}]})}});
+    const p=await open(browser,srv.url,{settings:{key:'testkey'},icu:(i,q)=>q.method()==='GET'?(icuDown?{status:503,body:''}:{status:200,body:JSON.stringify(evs)}):q.method()==='PUT'?{status:200,body:'{}'}:{status:201,body:JSON.stringify({id:'i900',activities:[{id:'i900'}]})}});
     const row=(i,j)=>`.qrow[data-i="${i}"][data-j="${j}"]`,tx=async s=>(await p.textContent(s)).trim(),isLive=()=>p.evaluate(()=>document.body.classList.contains('live'));
     const until=async f=>{for(let k=0;k<40&&!f();k++)await p.waitForTimeout(100)};
     await waitFor(()=>p.icu.some(x=>x.method==='GET'));await settle(p);
@@ -266,8 +269,9 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     const left=await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('trakk.')&&k!=='trakk.settings'));   // innstillingene legges inn på nytt av testoppsettet ved omlasting
     ok(!left.length&&(await dbGet(p,'rides',null)||[]).length===0&&await dbGet(p,'kv','strCurrent')===null,'sletting fjerner også styrkeøkter, maler og egne øvelser',left.join(', '));
     ok(p.errs.length===0,'ingen feil i nettleseren',p.errs.join(' | '));
-    await p.close();
+  },
 
+  async iphone({browser,srv}){
     console.log('6. iPhone uten Bluetooth: forside og styrke');
     const ctx6=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const q=await ctx6.newPage(),qerr=[];q.on('pageerror',e=>qerr.push(e.message));
@@ -280,8 +284,9 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     await q.tap('#slist [data-st="t2"]');await q.tap('.qrow[data-i="0"][data-j="0"] [data-a=ok]');
     ok(await q.getAttribute('#strBar','class')==='rest'&&await fits(),'på telefonen krysses settet av, og pausen starter');
     ok(!qerr.length,'ingen feil i nettleseren',qerr.join(' | '));
-    await ctx6.close();
+  },
 
+  async nettbrett({browser,srv}){
     console.log('7. Nettbrett: mølleøkt med steg, drag og tekst fra økta');
     const tab=async vp=>{const c=await browser.newContext({viewport:vp,isMobile:true,hasTouch:true});const t=await c.newPage();t.errs=[];t.on('pageerror',e=>t.errs.push(e.message));
       await t.clock.install();await t.addInitScript(mockDevices);await t.goto(srv.url);await settle(t);
@@ -327,8 +332,29 @@ const saveDownload=async(p,sel)=>{const [dl]=await Promise.all([p.waitForEvent('
     ok(await t.isVisible('#sheet')&&await txt(t,'shT')==='Mølle med tekst'&&await t.textContent('#shP')==='Rolig start. Hold kontrollert terskelfart i dragene.\nAvslutt med 5 min rolig.','hele beskrivelsen kan leses',await t.textContent('#shP'));
     await t.click('#shOk');ok(!(await t.isVisible('#sheet')),'og lukkes igjen');
     ok(!t.errs.length,'ingen feil i nettleseren',t.errs.join(' | '));
-    await c7.close();
-  }catch(e){console.log('  ✗ testen stoppet: '+e.stack);fails++}
-  await browser.close();srv.close();
-  console.log(fails?'\n'+fails+' feil':'\nAlt i orden');process.exit(fails?1:0);
+  },
+
+  ...require('./bluetooth')({open,ok,txt,settle}),
+};
+
+async function runHere(names){
+  const srv=await startServer(),browser=await chromium.launch();
+  for(const n of names)try{await PARTS[n]({browser,srv})}catch(e){console.log('  ✗ '+n+' stoppet: '+e.stack);fails++}
+  await browser.close();srv.close();return fails;
+}
+/* én prosess per del, høyst tre samtidig så maskinen ikke blir så treg at tidene i testene ryker. Skrives ut i rekkefølge. */
+async function runAll(names){
+  const out={},queue=[...names];let bad=0,next=0;
+  const flush=()=>{while(next<names.length&&out[names[next]]!=null)process.stdout.write(out[names[next++]])};
+  const worker=async()=>{for(let n;n=queue.shift();)await new Promise(res=>{
+    let t='';const c=spawn(process.execPath,[__filename,n],{stdio:['ignore','pipe','pipe']});
+    c.stdout.on('data',d=>t+=d);c.stderr.on('data',d=>t+=d);c.on('close',code=>{if(code)bad++;out[n]=t;flush();res()})})};
+  await Promise.all([1,2,3].map(worker));return bad;
+}
+(async()=>{
+  const names=process.argv.slice(2),wrong=names.find(n=>!PARTS[n]);
+  if(wrong){console.log('Ukjent del: '+wrong+'. Velg blant '+Object.keys(PARTS).join(', '));process.exit(2)}
+  const bad=names.length===1?await runHere(names):await runAll(names.length?names:Object.keys(PARTS));
+  if(names.length!==1)console.log(bad?'\n'+bad+(bad===1?' del':' deler')+' med feil':'\nAlt i orden');
+  process.exit(bad?1:0);
 })();

@@ -2,9 +2,9 @@
 
 Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i nettleseren (Chrome eller Edge på Mac/PC, eller Chrome på et Android-nettbrett). Styrke virker også på mobil, iPhone inkludert.
 
-- Styrer smartrulle via Bluetooth FTMS (testet for Elite Suito-T): ERG (fast watt) og stigning
-- Pulsbelte og wattmåler via standard Bluetooth
-- Zwift Click: + / − justerer watt (fri sykling) eller intensitet (økt)
+- Styrer smartrulle via Bluetooth FTMS: ERG (fast watt) og stigning. Laget for Elite Suito-T, men skal virke med andre ruller som støtter FTMS
+- Pulsbelte og wattmåler via standard Bluetooth. Sensorer som faller ut, kobles til igjen av seg selv
+- Zwift Click (v1 og v2): + / − justerer watt (fri sykling) eller intensitet (økt)
 - Planlagte økter fra intervals.icu hentes av seg selv (i dag og sju dager fram), eller import av .zwo-filer
 - Ruter tegnet i kart, med motstand etter terreng og virtuelle gir (Click eller Di2)
 - Tymewear VitalPro: VE og pustefrekvens live, med Tyme-soner og tid i sone
@@ -23,6 +23,23 @@ Velg sykkel, løp eller styrke på forsiden. «‹ Tråkk» øverst tar deg tilb
 Legg inn FTP og intervals.icu API-nøkkel under Innstillinger. Nøkkelen lagres bare lokalt i nettleseren.
 
 Tastatur: ↑/↓ juster, shift for større steg, mellomrom start/pause, V øktvisning av/på.
+
+## Sensorer
+
+Trykk på en sensor øverst, og velg den i listen nettleseren viser. Nettleseren husker ikke valget, så sensorene velges på nytt når siden er lastet på nytt.
+
+- **Grønn prikk:** tilkoblet. Trykk på sensoren for å se navn og batteri, eller for å koble den fra.
+- **Oransje prikk:** Tråkk kobler til, eller har mistet kontakten. Tråkk prøver igjen til sensoren er tilbake, også når den har vært borte lenge. Så lenge viser flisen «–», og økta lagres uten tall fra den sensoren.
+- **Grå prikk:** ikke valgt. Får Tråkk ikke kontakt med en sensor du velger, står det hva du kan prøve.
+- Faller wattmåleren ut, brukes watt fra rulla, og omvendt. Faller Stryd ut, fortsetter løpeøkta med farten du hadde.
+- Bare én app om gangen kan styre rulla. Nekter den Tråkk å styre, vises watt og kadens likevel, og Tråkk tar over når den andre appen har sluppet den.
+- I pause og når økta er over, går rulla ned til høyst halvparten av FTP. Når du fortsetter, får den målet tilbake.
+- Skjermen holdes våken mens økta går, og et kvarter inn i en pause.
+- Click v1 er én knapp. Click v2 er to løse knapper: koble til den høyre, der + øker og B senker. Den venstre er låst av Zwift, og slutter å sende etter rundt et minutt hvis den ikke har vært koblet til Zwift-appen det siste døgnet.
+- Click og Di2 legger seg til å sove når de ikke brukes. Trykk én gang for å vekke dem, så er de tilbake etter et øyeblikk.
+- På Android glemmer Chrome en sensor som har vært borte i noen minutter. Trykk på den og søk på nytt.
+
+Virker en sensor ikke som den skal, trykk «Kopier logg» nederst under Innstillinger rett etterpå. Loggen viser hva sensorene svarte. Den blir på enheten til du limer den inn et sted, og inneholder ikke API-nøkkelen.
 
 ## Planlagte økter
 
@@ -94,10 +111,15 @@ Denne koden er åpen, men ingen av dataene dine ligger i den.
 
 ```
 npm install
-npm test
+npm test                       # alt, tre deler om gangen
+npm test -- tilkobling rulle   # bare noen deler
 ```
 
-Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. De kontrollerer klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, og at FIT-filene kan leses av Garmins offisielle leser. De kontrollerer også øktvisningen på nettbrett, stående og liggende: at alt får plass uten rulling, stegpanelet og teksten fra økta.
+Delene er `sykkel`, `lop`, `styrke`, `iphone`, `nettbrett`, `tilkobling`, `rulle` og `knapper`.
+
+Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. Enhetene oppfører seg som i Chrome: de kan falle ut, henge, svare feil eller tregt, og rulla svarer på hver kommando. Testene kontrollerer at Tråkk kobler til igjen, at ingen gamle verdier blir stående, og at rulla får riktig mål. De kontrollerer også klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, og at FIT-filene kan leses av Garmins offisielle leser. I tillegg kontrollerer de øktvisningen på nettbrett, stående og liggende: at alt får plass uten rulling, stegpanelet og teksten fra økta.
+
+Testene bruker ikke ekte utstyr. Endringer i Bluetooth-delen må også prøves med sensorene.
 
 ## Takk
 
