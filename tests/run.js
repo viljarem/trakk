@@ -335,6 +335,7 @@ const PARTS={
   },
 
   ...require('./bluetooth')({open,ok,txt,settle}),
+  ...require('./importer')({open,ok,txt,settle,waitFor,decodeFit,saveDownload}),
 };
 
 async function runHere(names){

@@ -10,6 +10,7 @@ Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i net
 - Tymewear VitalPro: VE og pustefrekvens live, med Tyme-soner og tid i sone
 - Forside med tre valg: sykkel, løp og styrke, med neste planlagte økt for hver
 - Styrke og kjerne: logg settene mens økta går, med pausetid, tidtaker for planke og lignende, hva du løftet sist og forslag til neste vekt
+- Statistikk per øvelse, og import av tidligere styrkeøkter fra tekst
 - Løpemodus for mølle uten Bluetooth: Stryd gir fart, kadens og watt (ellers stiller du farten selv), med tempo, km-tider, løpeøkter fra intervals.icu og tale ved intervallbytte
 - Øktvisning: alt du trenger underveis på én skjerm, også på nettbrett, stående eller liggende. Nedtelling for steget, drag igjen, neste steg og tekst fra økta, avvik fra målet i ringen og graf med egne felt for effekt, puls og pust
 - Økta lagres underveis og kan hentes fram igjen etter krasj eller omlasting
@@ -73,9 +74,10 @@ Et Android-nettbrett i Chrome ved mølla fungerer fint, stående eller liggende.
 
 Velg «Styrke» øverst. Start fra en mal, fra en styrkeøkt du har planlagt på intervals.icu, eller med en tom økt der du velger øvelsene underveis.
 
-- Hver øvelse viser hva du gjorde sist, og et forslag til i dag. Klarte du alle arbeidssettene sist, går vekta opp ett steg (2,5 kg, kan endres under Innstillinger). Uten vekt foreslås én rep mer, og i tidsøvelser fem sekunder mer.
+- Hver øvelse viser hva du gjorde sist, og et forslag til i dag. Klarte du alle arbeidssettene sist, går vekta opp ett steg (2,5 kg, kan endres under Innstillinger). Uten vekt foreslås én rep mer, og i tidsøvelser fem sekunder mer. Er det over åtte uker siden sist, foreslås det samme som sist.
 - Kryss av settet når det er gjort. Pausen starter av seg selv, og når den er over, piper Tråkk og sier hva som er neste. Planke og andre tidsøvelser har egen tidtaker med fem sekunders nedtelling.
-- Trykk på navnet til en øvelse for å se historikken: beste sett, utviklingen over tid og alle gangene.
+- Statistikk viser beste resultat for hver øvelse: anslått 1RM for øvelser med vekt, flest reps med kroppsvekt, og lengste tid. Trykk på en øvelse for å se utviklingen over tid og alle gangene. Under en økt kommer du dit ved å trykke på navnet til øvelsen.
+- I «Pull-ups med avlastning» skriver du hvor mange kilo apparatet hjelper med. Det vises som −20 kg, teller ikke som volum, og mindre avlastning enn før er rekord.
 - Mangler en øvelse, lager du den selv. Maler lages og endres under Økter, og en ferdig økt kan lagres som mal.
 - I en økt planlagt på intervals.icu legges øvelsene inn av seg selv når de står på hver sin linje, som «Knebøy 3x5 @ 70 kg» eller «Planke 3x45s».
 - Økta lagres underveis og hentes fram igjen hvis siden lukkes.
@@ -83,6 +85,30 @@ Velg «Styrke» øverst. Start fra en mal, fra en styrkeøkt du har planlagt på
 - Volumet (vekt × reps) regnes som på intervals.icu: et sett per side telles én gang.
 
 Pulsbelte kan kobles til i Chrome på Mac, PC eller Android, og da kommer pulsen med i økta.
+
+### Importere tidligere økter
+
+Velg «Importer økter» under Historikk, og lim inn teksten eller velg en tekstfil. Tråkk viser hva den har forstått, og hvilke linjer som ikke er med, før noe lagres. Teksten tolkes på enheten og sendes ingen steder.
+
+```
+Mal: Styrke A
+Knebøy: 3 × 5, pause 120 s
+Planke: 2 × 0:45
+
+3.2.2025 Styrke A
+Knebøy: oppv. 40 kg × 8; 60 kg × 5, 5, 4
+Pull-ups: +5 kg × 6, 5
+Pull-ups med avlastning: −20 kg × 8
+Sideplanke: 45 s, 40 s per side
+Tåhev: 80 kg × 15 (i smithmaskin)
+```
+
+- En økt starter med dato og navn, og har én linje per øvelse. Repsene i hvert sett skilles med komma, og semikolon skiller sett med ulik vekt.
+- «Mal:» lager en mal, med sett × reps eller sett × tid.
+- Det er den samme skrivemåten som Tråkk bruker i beskrivelsen på intervals.icu. En økt kan derfor flyttes til en annen enhet ved å lime inn beskrivelsen med datoen over.
+- Øvelser Tråkk ikke kjenner, blir egne øvelser.
+- Importerer du en økt med samme dato og navn på nytt, erstattes den forrige. Slik retter du en feil.
+- Importerte økter mangler klokkeslett og varighet, og lastes derfor ikke opp til intervals.icu. De kan fjernes samlet fra det samme arket.
 
 ## På iPhone
 
@@ -115,9 +141,9 @@ npm test                       # alt, tre deler om gangen
 npm test -- tilkobling rulle   # bare noen deler
 ```
 
-Delene er `sykkel`, `lop`, `styrke`, `iphone`, `nettbrett`, `tilkobling`, `rulle` og `knapper`.
+Delene er `sykkel`, `lop`, `styrke`, `iphone`, `nettbrett`, `tilkobling`, `rulle`, `knapper` og `import`.
 
-Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. Enhetene oppfører seg som i Chrome: de kan falle ut, henge, svare feil eller tregt, og rulla svarer på hver kommando. Testene kontrollerer at Tråkk kobler til igjen, at ingen gamle verdier blir stående, og at rulla får riktig mål. De kontrollerer også klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, og at FIT-filene kan leses av Garmins offisielle leser. I tillegg kontrollerer de øktvisningen på nettbrett, stående og liggende: at alt får plass uten rulling, stegpanelet og teksten fra økta.
+Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. Enhetene oppfører seg som i Chrome: de kan falle ut, henge, svare feil eller tregt, og rulla svarer på hver kommando. Testene kontrollerer at Tråkk kobler til igjen, at ingen gamle verdier blir stående, og at rulla får riktig mål. De kontrollerer også klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, import og statistikk, og at FIT-filene kan leses av Garmins offisielle leser. I tillegg kontrollerer de øktvisningen på nettbrett, stående og liggende: at alt får plass uten rulling, stegpanelet og teksten fra økta.
 
 Testene bruker ikke ekte utstyr. Endringer i Bluetooth-delen må også prøves med sensorene.
 
