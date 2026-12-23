@@ -135,39 +135,57 @@ const PARTS={
     console.log('2. Ruter: kart, tegning, høyder, lagring og sykling');
     const p=await open(browser,srv.url,{settings:{key:'testkey'},icu:()=>({status:200,body:'[]'})}),own=new URL(srv.url).origin+'/';
     const seen=[];p.on('request',r=>{const h=new URL(r.url()).host;if(!r.url().startsWith(srv.url)&&/^http/.test(r.url()))seen.push({h,ref:r.headers().referer||''})});
-    // liksom-BRouter: rett strek med en bakke på midten. Hvert svar kan holdes igjen, så rekkefølgen styres her
-    const asked=[];let hold=false,down=false,high=true;
+    // liksom-BRouter: rett strek med en bakke på midten. Svarene kan holdes igjen, og tjenesten kan være full, nede eller mangle vei
+    const asked=[],sick=[],cors={'access-control-allow-origin':'*'};let hold=false,off=false,elev=0,high=true,busy=0,most=0;
     await p.context().route('https://brouter.de/**',async r=>{
-      const q=new URL(r.request().url()).searchParams,pts=q.get('lonlats').split('|').map(x=>x.split(',').map(Number)),a={n:pts.length,q};asked.push(a);
-      if(hold)await new Promise(go=>a.go=go);
-      if(down)return r.fulfill({status:400,headers:{'access-control-allow-origin':'*'},body:'to-position not mapped in existing datafile'});
-      const co=[];for(let i=1;i<pts.length;i++)for(let k=0;k<=20;k++){const f=k/20;co.push([pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f,100+Math.sin(f*Math.PI)*60])}
-      r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:co}}]})}).catch(()=>{})});
-    let elev=0;await p.context().route('https://api.open-meteo.com/**',r=>{elev++;if(!high)return r.abort();const n=new URL(r.request().url()).searchParams.get('latitude').split(',').length;r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({elevation:Array(n).fill(50)})})});
+      const q=new URL(r.request().url()).searchParams,pts=q.get('lonlats').split('|').map(x=>x.split(',').map(Number)),a={n:pts.length,q};asked.push(a);most=Math.max(most,++busy);
+      if(hold)await new Promise(go=>a.go=go);busy--;if(off)return r.abort('internetdisconnected').catch(()=>{});const x=sick.shift();
+      if(x)return r.fulfill({status:x[0],headers:x[0]===403?{}:cors,body:x[1]}).catch(()=>{});   // 403 kommer uten CORS, som hos BRouter
+     
+      const dx=pts[1][0]-pts[0][0],dy=pts[1][1]-pts[0][1],hill=Math.hypot(dx/2,dy)*2000;                   // 18 m opp per km
+      const co=Array.from({length:21},(_,k)=>{const f=k/20;return [pts[0][0]+dx*f,pts[0][1]+dy*f,100+Math.sin(f*Math.PI)*hill]});
+      r.fulfill({contentType:'application/json',headers:cors,body:JSON.stringify({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:co}}]})}).catch(()=>{})});
+    await p.context().route('https://api.open-meteo.com/**',r=>{const n=new URL(r.request().url()).searchParams.get('latitude').split(',').length;elev+=n;
+      if(!high)return r.fulfill({status:429,headers:cors,body:'{"error":true}'});r.fulfill({contentType:'application/json',headers:cors,body:JSON.stringify({elevation:Array(n).fill(100)})})});
     await p.click('#home [data-s=bike]');await p.evaluate(()=>localStorage.setItem('trakk.mapView','[59.9,10.7,12]'));
     await p.click('.tabs [data-t=ruter]');await settle(p);await p.clock.runFor(300);await settle(p);
     ok(await p.isVisible('#map.leaflet-container'),'kartet starter fra lokal kopi av Leaflet');
     const tiles=()=>seen.filter(x=>x.h==='tile.openstreetmap.org');
     ok(tiles().length>3&&tiles().every(x=>x.ref===own),'kartbildene sier hvilket nettsted de hentes fra, som OpenStreetMap krever, og ikke mer enn det',tiles().length+' bilder · '+[...new Set(tiles().map(x=>x.ref||'uten avsender'))].join(' '));
     ok(await p.evaluate(()=>{const a=document.querySelector('#map .leaflet-control-attribution'),l=[...a.querySelectorAll('a')];return a.textContent.trim()==='© OpenStreetMap'&&l.length===1&&l[0].href==='https://www.openstreetmap.org/copyright'&&l[0].target==='_blank'}),'kartet krediterer OpenStreetMap med lenke, som åpnes ved siden av Tråkk');
-    const at=async(x,y)=>{const b=await p.locator('#map').boundingBox();await p.mouse.click(b.x+b.width*x,b.y+b.height*y)},calc=async()=>{await p.clock.runFor(400);await settle(p)};
-    const km=async()=>parseFloat((await p.textContent('#rStats')).match(/Distanse([\d.]+) km/)?.[1]||0),lines=()=>p.evaluate(()=>document.querySelectorAll('#map path[stroke="#0a84ff"][fill="none"]').length);
+
+    const at=async(x,y=.5,o)=>{const b=await p.locator('#map').boundingBox();await p.mouse.click(b.x+b.width*x,b.y+b.height*y,o)},calc=async(ms=200)=>{await p.clock.runFor(ms);await settle(p)};
+    const stat=async re=>parseFloat((await p.textContent('#rStats')).match(re)?.[1]||0),km=()=>stat(/Distanse([\d.]+) km/),hint=()=>txt(p,'rHint'),says=async()=>(await p.textContent('#toast')).trim(),shut=()=>p.evaluate(()=>['rRide','rSave'].every(i=>document.getElementById(i).disabled));
+    const lines=()=>p.evaluate(()=>['#map path[stroke="#0a84ff"][fill="none"]:not([stroke-dasharray])','#map path[stroke-dasharray]'].map(q=>document.querySelectorAll(q).length).join('+')),dots=()=>p.evaluate(()=>document.querySelectorAll('#map path[fill-opacity="1"]').length);   // streker: ferdig + på vei
     await p.locator('#map').scrollIntoViewIfNeeded();
-    await at(.3,.5);await calc();
-    ok(asked.length===0&&await txt(p,'rHint')==='Klikk der ruten skal gå videre.'&&await p.isDisabled('#rRide'),'ett punkt er ingen rute, og du får vite hva som er neste');
-    await at(.45,.5);await calc();
-    const k2=await km();ok(asked.length===1&&asked[0].n===2&&asked[0].q.get('profile')==='fastbike'&&k2>1&&await lines()===1&&!(await p.isDisabled('#rRide')),'to klikk gir en rute langs vei, med distanse, høydemeter og stigning',(await p.textContent('#rStats')).replace(/([a-z])(?=\d)/g,'$1 ').replace(/(?<=[m%])(?=[A-Z])/g,' · '));
-    ok(elev===0,'høydene fra rutetjenesten brukes når de er med');
-    hold=true;await at(.6,.5);await calc();await at(.75,.5);await calc();
-    const a3=asked.find(x=>x.n===3),a4=asked.find(x=>x.n===4);a4.go();await settle(p);const k4=await km();a3.go();await settle(p);
-    ok(k4>k2*2.5&&await km()===k4&&await txt(p,'rHint')==='Klikk for å forlenge ruten.','klikker du fort, gjelder det siste punktet, også når svaret på et tidligere kommer sist',k2+' → '+k4+' km');
-    await at(.85,.5);await calc();await p.click('#rClear');asked.at(-1).go();await settle(p);
-    ok(await km()===0&&await lines()===0&&await txt(p,'rHint')==='Klikk i kartet for å legge til punkter.','«Tøm» er tomt, også om et svar var på vei');
-    hold=false;down=true;await at(.3,.5);await at(.5,.5);await calc();
-    ok(await km()>1&&elev>0&&/rett linje/.test(await p.textContent('#toast')),'finnes ingen vei, tegnes en rett linje med høyder fra Open-Meteo',(await p.textContent('#toast')).trim());
-    high=false;await at(.6,.5);await calc();
-    ok(/Er du på nett\?/.test(await p.textContent('#toast'))&&/Trykk Angre/.test(await txt(p,'rHint')),'uten nett får du vite hva du kan gjøre',await txt(p,'rHint'));
-    high=true;down=false;await p.click('#rUndo');await calc();const k1=await km();
+    await at(.3);await calc();
+    ok(asked.length===0&&await hint()==='Klikk der ruten skal gå videre.'&&await shut(),'ett punkt er ingen rute, og du får vite hva som er neste');
+    hold=true;await at(.45);await calc();const w0=[await hint(),await lines(),await shut()].join();hold=false;asked[0].go();await settle(p);const k2=await km();
+    ok(w0==='Beregner rute … Du kan tegne videre.,0+1,true'&&asked[0].q.get('profile')==='fastbike'&&k2>1&&await lines()==='1+0'&&!(await shut())&&elev===0,'to klikk gir en rute langs vei, med distanse, høydemeter og stigning. Den er prikket til den er klar',(await p.textContent('#rStats')).replace(/([a-z])(?=\d)/g,'$1 ').replace(/(?<=[m%])(?=[A-Z])/g,' · '));
+    hold=true;await at(.55);await calc();await at(.65);await calc();await at(.75);await calc();
+    const n1=asked.length;asked[1].go();await settle(p);const part=await lines();asked[2].go();await settle(p);asked[3].go();await settle(p);hold=false;const k5=await km();
+    ok(n1===2&&part==='1+1'&&asked.length===4&&asked.every(x=>x.n===2)&&most===1&&k5>k2*2.7&&await lines()==='1+0'&&await hint()==='Klikk for å forlenge ruten.','klikker du fort, hentes bare de nye strekningene, én om gangen, og ruten vokser etter hvert',k2+' → '+k5+' km, '+asked.length+' kall');
+    await p.click('#rUndo');await p.click('#rUndo');await calc();const k3=await km();await at(.65);await calc();
+    ok(k3<k5&&await km()>k3&&await dots()===4&&asked.length===4,'«Angre», og det samme punktet på nytt, trenger ingen nye kall',k3+' km');
+    await at(.8,.5,{clickCount:2});await calc();ok(await dots()===5&&asked.length===5,'et dobbeltklikk er ett punkt');
+    sick.push([400,'operation killed by thread-priority-watchdog after 0 seconds'],[403,'Forbidden']);const k7=await km();await at(.85);await calc();const w1=await hint(),s1=await shut();await calc(1600);await calc(8100);
+    ok(/opptatt/.test(w1)&&s1&&asked.length===8&&await km()>k7&&await lines()==='1+0'&&elev===0&&!(await shut()),'er rutetjenesten full, prøver Tråkk igjen i stedet for å tegne en rett linje',w1);
+    hold=true;await at(.9);await calc();await at(.95);await calc();await p.click('#rClear');await calc();const c0=[await km(),await lines(),await hint()].join();hold=false;
+    await at(.3,.4);await at(.5,.4);await calc();const c1=[await km()>1,await lines(),asked.length].join();asked[8].go();await calc();
+    ok(c0==='0,0+0,Klikk i kartet for å legge til punkter.'&&c1==='true,1+0,10'&&await dots()===2&&asked.length===10,'«Tøm» er tomt, også om svar var på vei, og neste rute trenger ikke vente på dem',c1);
+    for(let i=0;i<3;i++)sick.push([503,'Service Unavailable']);await at(.55,.4);await calc();await at(.6,.4);await calc(4100);await calc(8100);const w2=[await hint(),await lines(),await shut()].join(),n2=asked.length;await p.click('#rAgain');await calc();
+    ok(w2==='Rutetjenesten svarer ikke. Prøv igjen,1+1,true'&&n2===13&&asked.length===15&&await lines()==='1+0'&&!(await shut()),'svarer den ikke, får du vite det og kan prøve igjen, og køen maser ikke',w2);
+    hold=true;await at(.62,.4);await calc();await calc(7000);const w4=await hint(),n3=asked.length;await calc(24000);const w5=await hint();asked.at(-1).go();hold=false;await p.click('#rAgain');await calc();
+    ok(/^Rutetjenesten er treg/.test(w4)&&w5==='Rutetjenesten svarer ikke. Prøv igjen'&&asked.length===n3+1&&await lines()==='1+0','er den treg, står det der, og etter et halvt minutt gir Tråkk seg',w4);
+    sick.push([403,'Forbidden']);await at(.64,.4);await calc();const n4=asked.length;await p.click('#rUndo');await at(.63,.4);await calc();
+    ok(asked.length===n4+1&&await lines()==='1+0','«Angre» mens den venter, slipper neste punkt til med en gang');
+    await p.context().setOffline(off=true);await at(.65,.4);await calc();const w3=await hint();await p.context().setOffline(off=false);await p.click('#rAgain');await calc();
+    ok(w3==='Rutetjenesten svarer ikke. Er du på nett? Prøv igjen'&&await lines()==='1+0','uten nett får du vite det med en gang',w3);
+    const k6=await km();sick.push([400,'to-position not mapped in existing datafile']);await at(.7,.4);await calc();const e1=elev;
+    ok(await km()>k6&&e1>5&&/Fant ingen vei dit/.test(await says())&&await lines()==='1+0','går det ingen vei dit, blir det en rett linje med høyder fra Open-Meteo',await says());
+    await at(.75,.4);await calc();const e2=elev;high=false;sick.push([400,'no track found at pass=0']);await at(.8,.4);await calc();
+    ok(e2===e1&&/anslått/.test(await says())&&!(await shut())&&await stat(/Bratteste([\d.]+)/)<10,'høydene hentes bare én gang, og svarer ikke tjenesten, anslås de',await says());
+    high=true;await p.click('#rUndo');await calc();const k1=await km();
     await p.fill('#rName','Kveldsrunden');await p.click('#rSave');
     ok(k1>1&&(await p.$$('#rlist .card')).length===1&&/Kveldsrunden/.test(await p.textContent('#rlist')),'ruten lagres med navn');
     await p.click('#rClear');await p.click('#rlist [data-rv]');await calc();await p.click('#rUndo');await calc();

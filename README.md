@@ -177,5 +177,5 @@ Testene bruker ikke ekte utstyr, og ikke den ekte tjenesten. Endringer i Bluetoo
 
 Zwift Click-protokollen er basert på det åpne prosjektet SwiftControl/BikeControl av Jonas Bark.
 Tymewear-protokollen er basert på det åpne prosjektet Tyme4All.
-Kartet bruker Leaflet (BSD-lisens), som ligger i `vendor/leaflet`.
+Kartet bruker Leaflet (BSD-lisens), som ligger i `vendor/leaflet`, med kart fra OpenStreetMap. Rutene beregnes av BRouter, og høyder som mangler, kommer fra Open-Meteo (Copernicus DEM, CC BY 4.0).
 Muskelfiguren bygger på react-native-body-highlighter av ELABBASSI Hicham (MIT-lisens). Lisensteksten står i `plan/figur.js`.

@@ -310,6 +310,7 @@ body.ride .pill small{display:none}
 #map,#rideMap{isolation:isolate;position:relative;z-index:0}
 #map{height:min(55vh,460px);border-radius:22px;overflow:hidden;background:var(--card2)}
 .routeEd{display:grid;gap:12px}
+.cred{margin:0;font-size:12px;color:var(--ink2)}.cred a{color:inherit}
 .edbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .edbar input[type=text],.edbar #rName{font:17px var(--font);height:40px;padding:0 14px;border-radius:12px;border:0;background:var(--card);color:var(--ink);flex:1;min-width:180px}
 #rHint{font-size:14px;color:var(--ink2);margin-right:auto}
@@ -617,6 +618,7 @@ body.live #strBar{display:flex}
 <button class="btn sec" id="rUndo">Angre</button><button class="btn sec" id="rClear">Tøm</button></div>
 <div class="profcard"><div class="stats" id="rStats"></div><canvas id="rProf"></canvas></div>
 <div class="edbar"><input id="rName" type="text" placeholder="Navn på ruten" autocomplete="off"><button class="btn sec" id="rSave" disabled>Lagre</button><button class="btn" id="rRide" disabled>Sykle ruten</button></div>
+<p class="cred">Veiene beregnes av <a href="https://brouter.de/brouter/" target="_blank" rel="noopener noreferrer">BRouter</a>. Høyder på rette strekk er fra <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>.</p>
 </div>
 <div class="sect" style="margin-top:22px"><h2 style="font-size:22px">Lagrede ruter</h2></div>
 <div class="list" id="rlist"></div>
@@ -1239,51 +1241,100 @@ function addTiles(map){
   LM.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,referrerPolicy:'strict-origin-when-cross-origin',
     attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'}).addTo(map);
 }
-let edMap=null,edLine=null,edMarkers=[],wp=[],draft=null,rideMap=null,rideLine=null,rideDot=null,routes=store.get('routes',[]);
+let edMap=null,edLine=null,edWait=null,edMarkers=[],wp=[],draft=null,rideMap=null,rideLine=null,rideDot=null,routes=store.get('routes',[]);
 function initEdMap(){
   if(edMap||!LM)return;
-  edMap=LM.map('map',{zoomControl:true}).setView(store.get('mapView',[62,10,5]).slice(0,2),store.get('mapView',[62,10,5])[2]);
+  edMap=LM.map('map',{zoomControl:true,doubleClickZoom:false}).setView(store.get('mapView',[62,10,5]).slice(0,2),store.get('mapView',[62,10,5])[2]);
   addTiles(edMap);
-  edMap.on('click',e=>{wp.push([e.latlng.lat,e.latlng.lng]);redrawWp();schedule()});
+  edMap.on('click',e=>{const q=[e.latlng.lat,e.latlng.lng],z=wp.at(-1);if(z&&edMap.latLngToContainerPoint(z).distanceTo(e.containerPoint)<4)return;wp.push(q);redrawWp();schedule()});   // et dobbeltklikk er ett punkt
   edMap.on('moveend',()=>{const c=edMap.getCenter();store.set('mapView',[c.lat,c.lng,edMap.getZoom()])});
 }
 function redrawWp(){
+  if(legNow&&!needed(legNow.k))legNow.stop();                                                  // ikke vent på en strekning som er tatt bort
   edMarkers.forEach(m=>m.remove());
   edMarkers=wp.map((p,i)=>LM.circleMarker(p,{radius:i===0||i===wp.length-1?8:5,color:'#fff',weight:2,fillColor:i===0?'#30d158':i===wp.length-1?'#ff453a':'#0a84ff',fillOpacity:1}).addTo(edMap));
 }
-let schT=null,recN=0;const schedule=()=>{clearTimeout(schT);schT=setTimeout(recompute,350)};
+let schT=null,recN=0;const schedule=()=>{clearTimeout(schT);schT=setTimeout(recompute,150)};
 /* begynner på nytt: svar på det som ble tegnet før, skal ikke dukke opp igjen */
 const noWp=()=>{clearTimeout(schT);recN++;wp=[];redrawWp()};
-async function brouter(points){
-  const ll=points.map(p=>p[1].toFixed(6)+','+p[0].toFixed(6)).join('|');
-  const r=await fetch('https://brouter.de/brouter?lonlats='+ll+'&profile=fastbike&alternativeidx=0&format=geojson');
-  if(!r.ok)throw new Error('Rutetjenesten svarte '+r.status);
-  const j=await r.json();return j.features[0].geometry.coordinates.map(c=>[c[1],c[0],c[2]]);
+
+/* Hver strekning mellom to punkter hentes for seg og huskes. Et nytt punkt trenger da bare ett lite kall, «Angre» trenger ingen,
+   og klikker du fort, stiller strekningene seg i kø. */
+const legs=new Map(),GONE=new Error('Strekningen trengs ikke lenger');let legQ=Promise.resolve(),legN=0,legNow=null;
+const legKey=(a,b)=>[...a,...b].map(x=>x.toFixed(6)).join(),needed=k=>wp.some((q,i)=>i&&legKey(wp[i-1],q)===k);
+function leg(a,b){
+  const k=legKey(a,b),n=legN;let p=legs.get(k);if(p)return p;
+  p=legQ.then(()=>{if(n!==legN||!needed(k))throw GONE;return brouter(a,b,k)});
+  legs.set(k,p);legQ=p.catch(e=>{legs.delete(k);if(e!==GONE)legN++});return p;                 // svarer ikke tjenesten, tømmes køen
 }
+/* punktene langs veien, eller null når det ikke går noen vei dit.
+   BRouter er gratis, drives av frivillige og er ment for folk som tegner ruter selv. Derfor ett kall om gangen, og aldri det samme to ganger.
+   Er den full, avbryter den det eldste kallet («killed») eller svarer 403. Da venter Tråkk litt og prøver igjen, to ganger. */
+const calcHint='Beregner rute … Du kan tegne videre.',calcNote=t=>{const h=$('rHint');if(h.textContent===calcHint)h.textContent=t};
+async function brouter(a,b,k){
+  const url='https://brouter.de/brouter?lonlats='+[a,b].map(p=>p[1].toFixed(6)+','+p[0].toFixed(6)).join('|')+'&profile=fastbike&alternativeidx=0&format=geojson';
+  for(let i=1,t0=Date.now();;i++){
+    const ac=new AbortController(),stop=()=>ac.abort(),t=[setTimeout(stop,30000),setTimeout(()=>calcNote('Rutetjenesten er treg akkurat nå. Du kan tegne videre.'),7000)];let why;legNow={k,stop};
+    try{
+      const r=await fetch(url,{signal:ac.signal});
+      if(r.ok)return (await r.json()).features[0].geometry.coordinates.map(c=>[c[1],c[0],c[2]]);
+      why=r.status+' '+(await r.text()).trim().slice(0,120);
+    }catch(e){why=e.message}finally{t.forEach(clearTimeout);legNow=null}
+    if(!needed(k))throw GONE;
+    log('Ruting, forsøk '+i+': '+why);
+    if(/^400 .*(not mapped|not found|no track|island)/i.test(why))return null;
+    if(i>2||Date.now()-t0>29000||!navigator.onLine)throw new Error('Rutetjenesten svarer ikke');
+    calcNote('Rutetjenesten er opptatt. Prøver igjen …');
+    await new Promise(r=>{legNow={k,stop:r};setTimeout(r,i*(/killed/.test(why)?1500:4000))});legNow=null;if(!needed(k))throw GONE;
+  }
+}
+/* fyller inn høyder som mangler: rette strekk, og GPX uten høyder. Svarer ikke høydetjenesten, anslås de fra punktene ved siden av. Gir true når alt er hentet */
+const hts=new Map(),hKey=p=>p[0].toFixed(5)+','+p[1].toFixed(5);
 async function addElevation(pts){
-  const need=pts.filter(p=>p[2]==null||!isFinite(p[2]));if(!need.length)return pts;
-  for(let i=0;i<need.length;i+=100){const ch=need.slice(i,i+100);
-    const r=await fetch('https://api.open-meteo.com/v1/elevation?latitude='+ch.map(p=>p[0].toFixed(5)).join(',')+'&longitude='+ch.map(p=>p[1].toFixed(5)).join(','));
-    if(!r.ok)throw new Error('Høydetjenesten svarte '+r.status);const j=await r.json();ch.forEach((p,k)=>p[2]=j.elevation[k])}
-  return pts;
+  const has=p=>p[2]!=null&&isFinite(p[2]);pts.forEach(p=>{if(!has(p))p[2]=hts.get(hKey(p))});   // det som er hentet før, huskes
+  const need=pts.filter(p=>!has(p));if(!need.length)return true;
+  try{
+    for(let i=0;i<need.length;i+=100){const ch=need.slice(i,i+100);
+      const r=await fetch('https://api.open-meteo.com/v1/elevation?latitude='+ch.map(p=>p[0].toFixed(5)).join(',')+'&longitude='+ch.map(p=>p[1].toFixed(5)).join(','),{signal:AbortSignal.timeout(20000)});
+      if(!r.ok)throw new Error('Høydetjenesten svarte '+r.status);const j=await r.json();ch.forEach((p,k)=>{p[2]=j.elevation[k];if(has(p))hts.set(hKey(p),p[2])})}
+    if(pts.every(has))return true;
+  }catch(e){log('Høyder: '+e.message)}
+  for(let i=0,last=-1;i<=pts.length;i++){
+    if(i<pts.length&&!has(pts[i]))continue;
+    const a=last>=0?pts[last][2]:i<pts.length?pts[i][2]:0,b=i<pts.length?pts[i][2]:a;
+    for(let k=last+1;k<i;k++)pts[k][2]=a+(b-a)*(k-last)/(i-last);last=i}
+  return false;
 }
-function densify(pts,step=50){const out=[pts[0]];for(let i=1;i<pts.length;i++){const d=hav(pts[i-1],pts[i]),n=Math.ceil(d/step);
-  for(let k=1;k<=n;k++)out.push([pts[i-1][0]+(pts[i][0]-pts[i-1][0])*k/n,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*k/n,null])}return out}
+/* høydemodellen har punkter hver 90. meter, så tettere enn det gir ikke noe mer */
+function densify(a,b,step=90){const n=Math.max(1,Math.ceil(hav(a,b)/step));return Array.from({length:n+1},(_,k)=>[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n,null])}
+/* streken på kartet: det som er klart, og det som beregnes (prikket) */
+function drawLine(pts,wait){
+  edLine?.remove();edWait?.remove();edLine=edWait=null;if(!edMap)return;
+  if(wait&&wait.length>1)edWait=LM.polyline(wait.map(p=>[p[0],p[1]]),{color:'#0a84ff',weight:4,opacity:.7,dashArray:'1 9'}).addTo(edMap);
+  if(pts&&pts.length>1)edLine=LM.polyline(pts.map(p=>[p[0],p[1]]),{color:'#0a84ff',weight:5,opacity:.9}).addTo(edMap);
+}
 async function recompute(){
-  const n=++recN,old=()=>n!==recN;                 // det siste trykket gjelder, også når svaret på et tidligere kommer sist
-  if(wp.length<2){draft=null;edLine?.remove();edLine=null;showDraft();return}
-  $('rHint').textContent='Beregner rute …';
-  let raw;
-  try{raw=$('rFollow').checked?await brouter(wp):null}catch(e){if(old())return;log('Ruting: '+e.message);toast('Fant ikke vei, tegner rett linje')}
-  if(old())return;
-  try{if(!raw)raw=densify(wp.map(p=>[p[0],p[1],null]));await addElevation(raw);if(old())return;
-    draft=buildRoute(raw,$('rName').value.trim()||'Ny rute');}
-  catch(e){if(old())return;const net=e instanceof TypeError;toast(net?'Fikk ikke hentet høydene. Er du på nett?':e.message);log('Rute: '+e.message);$('rHint').textContent=net?'Fikk ikke hentet høydene. Trykk Angre og prøv punktet på nytt.':e.message+'.';return}
+  const n=++recN,old=()=>n!==recN,road=$('rFollow').checked,P=[...wp],raw=[];                 // det siste trykket gjelder
+  if(P.length<2){draft=null;showDraft();return}
+  $('rHint').textContent=calcHint;$('rRide').disabled=$('rSave').disabled=true;drawLine(raw,P);
+  const L=P.slice(1).map((b,i)=>road?leg(P[i],b):Promise.resolve(null));L.forEach(p=>p.catch(()=>{}));let gap=false;
+  try{
+    for(let i=0;i<L.length;i++){
+      const pts=await L[i];if(old())return;
+      gap=road&&!pts;raw.push(...(pts||densify(P[i],P[i+1])).slice(i?1:0).map(p=>[...p]));drawLine(raw,P.slice(i+1));
+    }
+  }catch(e){
+    if(old()||e===GONE)return;const m=e.message+(navigator.onLine?'.':'. Er du på nett?');toast(m);
+    $('rHint').innerHTML=esc(m)+' <button class="lnk" id="rAgain">Prøv igjen</button>';return}
+  const known=raw.some(p=>p[2]!=null),high=await addElevation(raw);if(old())return;
+  try{draft=buildRoute(raw,$('rName').value.trim()||'Ny rute')}catch(e){draft=null;showDraft();$('rHint').textContent=e.message+'.';return toast(e.message)}
   showDraft();
+  if(!high)toast(known?'Fikk ikke hentet høydene på det rette strekket, så de er anslått':'Fikk ikke hentet høydene, så ruten er flat');
+  else if(gap)toast('Fant ingen vei dit, så det siste strekket er en rett linje');
 }
+$('rHint').addEventListener('click',e=>{if(e.target.id==='rAgain')recompute()});
 function showDraft(fit){
-  edLine?.remove();edLine=null;
-  if(draft&&edMap){edLine=LM.polyline(draft.lat.map((a,i)=>[a,draft.lon[i]]),{color:'#0a84ff',weight:5,opacity:.9}).addTo(edMap);if(fit)edMap.fitBounds(edLine.getBounds(),{padding:[30,30]})}
+  drawLine(draft&&draft.lat.map((a,i)=>[a,draft.lon[i]]));if(fit&&edLine)edMap.fitBounds(edLine.getBounds(),{padding:[30,30]});
   $('rHint').textContent=draft?(wp.length?'Klikk for å forlenge ruten.':'Klikk i kartet for å tegne en ny rute.'):wp.length?'Klikk der ruten skal gå videre.':'Klikk i kartet for å legge til punkter.';
   $('rStats').innerHTML=draft?[['Distanse',(draft.total/1000).toFixed(1)+' km'],['Høydemeter',Math.round(draft.ascent)+' m'],['Bratteste',draft.maxGr.toFixed(1)+' %']].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join(''):'';
   $('rRide').disabled=$('rSave').disabled=!draft;drawProfile($('rProf'),draft);
@@ -1309,8 +1360,8 @@ $('fGpx').addEventListener('change',async e=>{
   try{const d=new DOMParser().parseFromString(await f.text(),'application/xml');
     let nodes=[...d.querySelectorAll('trkpt')];if(!nodes.length)nodes=[...d.querySelectorAll('rtept')];
     const raw=nodes.map(n=>{const el=n.querySelector('ele');return [+n.getAttribute('lat'),+n.getAttribute('lon'),el?+el.textContent:null]});
-    await addElevation(raw);const nm=d.querySelector('trk > name, rte > name, metadata > name')?.textContent?.trim()||f.name.replace(/\.gpx$/i,'');
-    const rt=buildRoute(raw,nm);noWp();draft=rt;$('rName').value=nm;showDraft(true);toast('Importerte '+nm);
+    const high=await addElevation(raw);const nm=d.querySelector('trk > name, rte > name, metadata > name')?.textContent?.trim()||f.name.replace(/\.gpx$/i,'');
+    const rt=buildRoute(raw,nm);noWp();draft=rt;$('rName').value=nm;showDraft(true);toast('Importerte '+nm+(high?'':'. Fikk ikke hentet alle høydene, så noen er anslått'));
   }catch(err){toast('GPX: '+err.message)}
 });
 $('bLoc').addEventListener('click',()=>{if(!navigator.geolocation||!edMap)return toast('Posisjon er ikke tilgjengelig');
