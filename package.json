@@ -3,7 +3,8 @@
   "private": true,
   "description": "Treningsapp for sykkelrulle og tredemølle i nettleseren",
   "scripts": {
-    "test": "node tests/run.js"
+    "test": "node tests/run.js",
+    "sum": "node tests/versjon.js"
   },
   "devDependencies": {
     "@garmin/fitsdk": "^21.0.0"

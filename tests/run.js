@@ -44,7 +44,7 @@ const PARTS={
     let p=await open(browser,srv.url,{settings:{key:'testkey',veE:20,ve1:28,ve2:40,veT:55},icu});
     await waitFor(()=>p.icu.length>0);
     ok(p.ext.length===1&&p.icu[0].method==='GET'&&/^https:\/\/intervals\.icu\/api\/v1\/athlete\/0\/events\?oldest=\d{4}-\d\d-\d\d&newest=\d{4}-\d\d-\d\d&category=WORKOUT$/.test(p.ext[0]),'ved oppstart hentes bare planlagte økter fra intervals.icu',p.ext.join(' '));
-    ok(await p.isVisible('#home')&&(await p.$$('#home .hc')).length===3&&!(await p.isVisible('.dock'))&&!(await p.isVisible('#cHr')),'forsiden med tre valg vises ved oppstart');
+    ok(await p.isVisible('#home')&&(await p.$$('#home .hc')).length===4&&!(await p.isVisible('.dock'))&&!(await p.isVisible('#cHr')),'forsiden med fire valg vises ved oppstart');
     await p.click('#home [data-s=bike]');
     ok(!(await p.isVisible('#home'))&&await p.isVisible('.dock')&&await txt(p,'okH')==='Sykkel','sykkel åpnes fra forsiden');
     await p.click('#cTr');await p.click('#cHr');await p.click('#cVp');
@@ -336,6 +336,8 @@ const PARTS={
 
   ...require('./bluetooth')({open,ok,txt,settle}),
   ...require('./importer')({open,ok,txt,settle,waitFor,decodeFit,saveDownload}),
+  ...require('./kjerne')({ok}),
+  ...require('./planlegg')({ok}),
 };
 
 async function runHere(names){

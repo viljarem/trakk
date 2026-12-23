@@ -1,0 +1,176 @@
+/* Tråkk · Planlegg: biblioteket, planer (veiviser, kopi av egne og delte planer, redigering) og sonene */
+(function(root){
+'use strict';
+const P=root.TraakkPlanDel,{st,K,U,O,FG,hc,plural,BASE,CS}=P,{esc,cap,I,SI,tagI,seg,uid}=U,{ark,shut,mi,xseg,fld,dIn}=P;
+const parseW=x=>K.sportOf(x.type)==='str'?[]:P.parsed(x).items;
+
+/* ---------- bibliotek ---------- */
+function libTab(){
+  P.loadFolders();const L=P.flt(P.library()),g=[],add=(t,l,open)=>{if(l.length)g.push([t,l,open])};
+  add('Favoritter',L.filter(x=>x.fav),1);add('Mine økter',L.filter(x=>x.src==='mine'&&!x.fav),1);add('Styrkemaler',L.filter(x=>x.src==='mal'&&!x.fav),1);add('Standardøkter',L.filter(x=>x.src==='std'&&!x.fav),1);
+  const by={};for(const x of L)if(x.src==='icu'&&!x.fav)(by[x.folder]=by[x.folder]||[]).push(x);for(const k of Object.keys(by).sort((a,b)=>a.localeCompare(b,'no')))add(k,by[k],0);
+  const srch=!!st.q.trim();
+  return `<div class="lbh"><input class="srch" type="search" data-f="q" value="${esc(st.q)}" placeholder="Søk i øktene" aria-label="Søk i øktene" autocomplete="off"><button class="btn" data-a="newlib">Ny økt</button></div>${P.spChips('a')}
+  ${st.fBusy&&!st.fold?'<p class="hint">Henter øktene dine fra intervals.icu …</p>':st.fErr?`<p class="hint warn">${I.warn}${esc(st.fErr)}</p>`:''}
+  ${g.map(([t,l,open])=>{const o=srch||(st.open['b:'+t]??!!open);return `<section class="lbg"><button class="lbt" data-a="open:b:${esc(t)}" aria-expanded="${o}">${I.right}<b>${esc(t)}</b><span>${l.length}</span></button>${o?`<div class="lrs">${l.slice(0,200).map(x=>P.libRow(x,'lib')).join('')}</div>`:''}</section>`}).join('')||'<p class="hint">Fant ingen økter.</p>'}`;
+}
+function libItem(id){
+  const x=P.library().find(q=>q.id===id);if(!x)return;
+  ark({id:'libi',title:x.name,html:()=>`<p class="xsum">${K.SPORT[x.sport].n}${x.folder?' · '+esc(x.folder):x.src==='std'?' · standardøkt':x.src==='mal'?' · mal fra Styrke':''}${x.fresh&&P.S.key?' · ikke sendt':''}</p>${P.details(x)}<div class="mis">${mi('fav',P.isFav(id)?'Ta bort som favoritt':'Gjør til favoritt')}${mi('copy','Lag en ny økt av denne')}${x.src==='mine'?mi('edit','Endre økta')+mi('del','Fjern fra biblioteket','red'):''}</div>`,
+    foot:()=>'<button class="btn" data-x="put">Legg i kalenderen</button>',
+    on:{put:()=>P.pickDay('Legg i kalenderen',esc('«'+x.name+'»'),P.today(),d=>{st.ed=null;st.tab='kal';P.show(d);P.edit(D=>P.put1(D,{...P.pickLib(x),date:d}),'Lagt til '+P.nm(d))},()=>libItem(id)),
+      fav:()=>{P.setFav(id,!P.isFav(id));shut();P.paint()},copy:()=>P.newW(x.sport,null,P.pickLib(x),{lib:true}),
+      edit:()=>{shut();P.openB({ev:{...P.pickLib(x),date:null},sport:x.sport,fresh:false,noDate:true,lib:null,save:p=>{P.edit(D=>{D.lib[id]={...(x.wid?{wid:x.wid}:{}),type:p.type,name:p.name,desc:p.desc,sec:p.sec,dist:p.dist,load:p.load,tags:p.tags,indoor:p.indoor,target:p.target,carbs:p.carbs}},'',st)}})},
+      del:()=>{shut();P.edit(D=>{if(x.wid)D.lib[id]={del:true,wid:x.wid,name:x.name,type:x.type};else delete D.lib[id]},'Fjernet fra biblioteket',st)}}});
+}
+const newLib=()=>ark({id:'nl',title:'Ny økt i biblioteket',html:()=>`<div class="adg">${K.SPORTS.map(s=>`<button class="ad s-${s}" data-x="s:${s}"><span>${SI(s)}</span>${K.SPORT[s].n}</button>`).join('')}</div>`,on:{s:s=>P.newW(s,null,null,{lib:true})}});
+
+/* ---------- planer ---------- */
+const place0=p=>K.placePlan(p,BASE,uid);
+function sums(p){const E=place0(p),o=Array.from({length:p.weeks},(_,i)=>K.weekSum(E,[],K.addDays(BASE,7*i)));return {E,W:o,sec:o.reduce((a,w)=>a+w.sec,0),n:o.reduce((a,w)=>a+w.n,0),plan:K.SPORTS.concat('other').reduce((r,k)=>(r[k]=o.reduce((a,w)=>a+w.plan[k],0),r),{})}}
+const memo=new WeakMap(),psum=f=>{let r=memo.get(f);if(!r){r=sums(K.planFromIcu(f));memo.set(f,r)}return r};
+function planRow(f,k){const s=psum(f),w=K.planFromIcu(f).weeks;return `<button class="pr" data-a="popen:${k}"><span class="et"><b>${esc(f.name)}</b><small>${[plural(w,'uke','uker'),s.sec?K.nf(s.sec/w/3600,1)+' t i uka':plural(s.n,'økt','økter'),f.by?'av '+esc(f.by):''].filter(Boolean).join(' · ')}</small>${P.stack(s.plan)}</span>${I.right}</button>`}
+function planTab(){
+  P.loadFolders();const F=(st.fold||[]).filter(f=>f.type==='PLAN'&&f.children.length),q=st.q.trim().toLowerCase(),hit=f=>!q||f.name.toLowerCase().includes(q),own=F.filter(f=>f.own&&hit(f)),sh=F.filter(f=>!f.own&&hit(f)),D=st.D.plans||{};
+  return `<div class="card2 pnew"><div><h3>Lag en plan</h3><p>Fra målet og bakover, med svøm, sykkel, løp og styrke. Du ser hver uke før noe legges i kalenderen.</p></div><button class="btn" data-a="wiz">Start</button></div>
+  ${Object.keys(D).length?`<h3 class="lbh3">${P.S.key?'Ikke sendt ennå':'Lagret på denne enheten'}</h3>${Object.entries(D).map(([k,p])=>`<button class="pr" data-a="pdraft:${k}"><span class="et"><b>${esc(p.name)}</b><small>${plural(p.weeks,'uke','uker')} · ${plural(p.items.filter(K.isW).length,'økt','økter')}</small></span>${I.right}</button>`).join('')}`:''}
+  ${F.length>8?`<input class="srch" type="search" data-f="q" value="${esc(st.q)}" placeholder="Søk i planene" aria-label="Søk i planene" autocomplete="off">`:''}
+  ${st.fBusy&&!st.fold?'<p class="hint">Henter planene dine fra intervals.icu …</p>':st.fErr?`<p class="hint warn">${I.warn}${esc(st.fErr)}</p>`:!P.S.key?'<p class="hint">Legg inn API-nøkkelen, så hentes planene du har på intervals.icu.</p>':!F.length&&st.fold?'<p class="hint">Du har ingen planer på intervals.icu.</p>':''}
+  ${own.length?`<h3 class="lbh3">Mine planer på intervals.icu</h3>${own.map(f=>planRow(f,f.id)).join('')}`:''}
+  ${sh.length?`<h3 class="lbh3">Delt med meg</h3>${sh.map(f=>planRow(f,f.id)).join('')}`:''}`;
+}
+/* åpner en plan som en egen kopi. Den ligger på enheten til du legger den i kalenderen, lagrer den eller forkaster den */
+function openPlan(p,o={}){
+  const D=K.EMPTY();for(const e of place0(p)){delete e.grp;const t=o.src&&P.tagFor(e);if(t)e.tags=K.withTag(e.tags,t);D.add[e.key]=e}D.weeks=p.weeks;
+  st.ed={p:{id:p.id,name:p.name,note:p.note||'',weeks:p.weeks,race:p.race||null},D,base:[],undo:[],mon:BASE,start:o.start||null,src:o.src||'',draft:o.draft||null};st.wz=null;keepEd();P.paint();scrollTo(0,0);
+}
+const keepEd=()=>{const e=st.ed;P.C.DB.put('kv',e?{p:e.p,D:e.D,mon:e.mon,start:e.start,src:e.src,draft:e.draft}:null,'planE').catch(()=>{})};
+const outPlan=()=>{const e=st.ed;return K.toPlan(K.view([],e.D),BASE,{name:e.p.name.trim()||'Plan',note:e.p.note,weeks:e.p.weeks,race:e.p.race})};
+const closeEd=()=>{st.ed=null;keepEd()};
+function planEd(){
+  const e=st.ed,E=P.evs(),s=E.reduce((a,x)=>a+(K.isW(x)?x.sec||0:0),0),n=E.filter(K.isW).length;
+  return `<div class="obhd ped"><button class="lnk" data-a="pclose">Planer</button><span class="sp1"></span><button class="btn sec" data-a="psave">Lagre</button><button class="btn" data-a="pplace">Legg i kalenderen</button></div>
+  <div class="obn"><input data-f="pname" value="${esc(e.p.name)}" aria-label="Navn på planen" autocomplete="off"></div>
+  <p class="hint">${plural(e.p.weeks,'uke','uker')} · ${plural(n,'økt','økter')} · ${K.nf(s/e.p.weeks/3600,1)} t i uka${e.src?`. Dette er en kopi. «${esc(e.src)}» på intervals.icu endres ikke.`:''}</p>
+  ${P.calendar()}<button class="lnk" data-a="addwk">Legg til en uke på slutten</button>`;
+}
+function closeSheet(){
+  const e=st.ed;if(!e.undo.length&&!e.draft){closeEd();return P.paint()}
+  P.C.sheet({title:'Lagre planen?',text:'Den er ikke lagt i kalenderen.',ok:'Lagre planen',alt:'Forkast endringene',no:'Fortsett å endre',onOk:savePlan,onAlt:()=>{closeEd();P.paint()}});
+}
+function savePlan(){
+  const p=outPlan(),k=st.ed.draft||'p'+uid();closeEd();st.tab='plan';P.edit(D=>{D.plans[k]=p},P.S.key?'Planen er lagret. Den sendes til intervals.icu når du trykker «Se over og send».':'Planen er lagret på denne enheten',st);
+}
+/* ukene i kalenderen: når planen starter, og hva som skjer med det som ligger der */
+function placeSheet(){
+  const e=st.ed,race=e.p.race,now=K.monday(P.today()),q={start:e.start||(P.today()===now?now:K.addDays(now,7)),race:!!race,name:'',old:'keep',end:''},N=e.p.weeks;
+  const cal=()=>K.pair(K.view(st.base,st.D),st.acts),busy=()=>{const z=K.addDays(q.start,7*N-1);return cal().filter(x=>!x.lock&&!x.done&&x.date>=q.start&&(K.isW(x)?x.date<=z:x.cat==='NOTE'&&x.end<=z&&K.diffDays(x.end,x.date)>=6))},rd=()=>race?K.addDays(q.start,race.day):'';
+  const mons=()=>{const a=Array.from({length:52},(_,i)=>K.addDays(now,7*i));if(!a.includes(q.start))a.unshift(q.start);return a};
+  const re=ark({id:'place',title:'Legg i kalenderen',html:()=>{const b=busy(),nw=b.filter(K.isW).length,np=b.length-nw,end=K.addDays(q.start,7*N-1);return `${fld('Planen starter',`<select data-f="start">${mons().map(m=>`<option value="${m}"${m===q.start?' selected':''}>Mandag ${+m.slice(8)}. ${K.MND[+m.slice(5,7)-1]} (uke ${K.isoWeek(m)})</option>`).join('')}</select>`)}
+    ${fld(race?'eller velg datoen for konkurransen':'eller velg datoen den skal være ferdig',`<input type="date" data-f="end" value="${race?rd():end}">`)}<p class="xsum">${plural(N,'uke','uker')}, til ${K.dLong(end)}.</p>
+    ${b.length?`<div class="fl"><span>I disse ukene ligger ${[nw?plural(nw,'planlagt økt','planlagte økter'):'',np?plural(np,'periode','perioder'):''].filter(Boolean).join(' og ')} fra før</span>${xseg('old',[['keep','Behold'],['drop','Ta ut']],q.old,'Øktene som ligger der fra før')}</div>`:''}
+    ${race?`<label class="mrow"><span>Legg inn konkurransen, ${K.dLong(rd())}</span><input type="checkbox" class="sw" data-f="race"${q.race?' checked':''}></label>${q.race?fld('Navn på konkurransen',`<input data-f="name" value="${esc(q.name)}" placeholder="${esc(K.GOAL[race.goal]?K.GOAL[race.goal].n:'Konkurranse')}" autocomplete="off">`):''}`:''}`},
+    foot:()=>'<button class="btn" data-x="ok">Legg inn</button>',
+    input:el=>{const f=el.dataset.f;if(f==='end'){if(K.isDate(el.value)){const d=race?K.addDays(el.value,-race.day):K.addDays(el.value,-(7*N-1));q.start=K.monday(d)}}else if(f==='race')q.race=el.checked;else q[f]=el.value;re()},
+    on:{old:v=>{q.old=v;re()},ok:()=>{
+      const p=outPlan(),drop=q.old==='drop'?busy():[],add=K.placePlan(p,q.start,uid),has=race&&add.some(x=>x.cat==='NOTE'),G=race&&K.GOAL[race.goal],d=e.draft;shut();
+      closeEd();st.tab='kal';st.mon=q.start;
+      P.edit((D,b)=>{for(const x of drop)K.remove(D,x.key,b);for(const x of add)D.add[x.key]={load:null,indoor:false,target:'AUTO',carbs:null,dist:0,...x};if(d)delete D.plans[d];
+        if(race&&q.race&&G){const L=G.legs,r={legs:L.map(([sport,m],i)=>({sport,m,goal:P.goalOf(sport,m,L.length>1)})),t:L.length>1?[180,120]:[]},R=K.race(r),h=R.rows.filter(x=>x.k==='leg'&&x.sport!=='swim').reduce((a,x)=>a+x.sec,0)/3600;
+          P.put1(D,{cat:'RACE_A',type:L.length>1?'Other':K.SPORT[L[0][0]].type,name:q.name.trim()||G.n,desc:K.raceText(r,h>=1.25?{carbs:K.carbAim(h),fluid:.6,gel:25,bottle:500,drink:30}:null,''),sec:R.sec,dist:L.reduce((a,l)=>a+l[1],0),date:rd(),grp:p.name})}},
+        plural(add.filter(K.isW).length,'økt','økter')+' er lagt inn'+(P.S.key?'. Se over og send når du er klar':''),st)}}});
+}
+
+/* ---------- veiviser: én side med planen under ---------- */
+const ROLE={lett:'rolig',hard:'hard',lang:'lang'},OPTS=[['','–'],...['swim','ride','run'].flatMap(s=>Object.keys(ROLE).map(r=>[s+':'+r,K.SPORT[s].n+', '+ROLE[r]])),['str:lett','Styrke']];
+function wzNew(){
+  const now=P.today(),m=K.monday(now),w=[1,2,3,4].map(i=>K.weekSum([],st.acts,K.addDays(m,-7*i)).doneSec/3600).filter(h=>h>0),avg=w.length?w.reduce((a,b)=>a+b,0)/w.length:5,h0=K.clamp(K.round(avg,.5),2,20),goal=P.C.store.get('mal','oly');
+  const race=st.base.filter(e=>K.isRace(e)&&e.date>now).sort((a,b)=>a.date<b.date?-1:1)[0];
+  return {goal:K.GOAL[goal]?goal:'oly',race:race?race.date:'',weeks:12,start:m===now?m:K.addDays(m,7),h0,h1:K.round(h0*1.5,.5),brick:true,tpl:null,week:null,avg:w.length?avg:0,view:0};
+}
+const wzWeek=w=>w.week||K.WEEK[K.GOAL[w.goal].sp];
+const wzTpl=w=>P.C.tpls().filter(t=>!w.tpl||w.tpl.includes(t.id)).map(t=>{const e=P.tplEv(t);return {name:e.name,desc:e.desc,sec:e.sec}});
+function wzPlan(w){
+  const tri=K.GOAL[w.goal].sp==='tri',race=w.goal!=='none'&&K.isDate(w.race)?w.race:null;if(race&&race<w.start)return null;if(w.goal!=='none'&&!race)return null;
+  if(race&&K.diffDays(race,w.start)>7*60)return null;
+  return K.buildPlan({goal:w.goal,start:w.start,...(race?{race}:{weeks:w.weeks}),h0:w.h0,h1:w.h1,week:wzWeek(w),str:wzTpl(w),th:P.th(),cfg:P.cfg(),pool:P.Z.pool,brick:tri&&w.brick,id:uid(),name:K.GOAL[w.goal].n});
+}
+const num=(f,v,label)=>`<div class="stp3"><button data-a="wn:${f}:-1" data-rep aria-label="${label}: mindre">${I.minus}</button><output>${v}</output><button data-a="wn:${f}:1" data-rep aria-label="${label}: mer">${I.plus}</button></div>`;
+function wizard(){
+  const w=st.wz,G=K.GOAL[w.goal],wk=wzWeek(w),p=wzPlan(w),T=P.C.tpls(),str=wk.some(d=>d.some(x=>x[0]==='str')),tri=G.sp==='tri',mons=Array.from({length:30},(_,i)=>K.addDays(K.monday(P.today()),7*i));
+  let prev='';
+  if(p){
+    const E=K.placePlan(p,w.start,uid),W=Array.from({length:p.weeks},(_,i)=>K.weekSum(E,[],K.addDays(w.start,7*i))),v=Math.min(w.view,p.weeks-1),m=K.addDays(w.start,7*v),h=p.hours[v],L=E.filter(e=>K.isW(e)&&e.date>=m&&e.date<=K.addDays(m,6)),n=E.filter(K.isW).length,hs=W.filter((_,i)=>!p.hours[i].easy&&p.hours[i].ph!=='taper').map(x=>x.sec/3600),top=Math.max(...hs),few=w.h1-top>=.75;
+    prev=`<p class="xsum"><b>${plural(p.weeks,'uke','uker')}, ${plural(n,'økt','økter')}</b>, fra ${K.nf(Math.min(...hs),1)} til ${K.nf(top,1)} timer i uka. ${p.blocks.map(b=>b.name+' '+plural(b.to-b.from+1,'uke','uker')).join(', ')}.</p>${few?`<p class="hint">Øktene blir ikke lengre enn det som er nyttig for målet. Vil du opp i ${K.nf(w.h1,1)} timer, legger du til en økt under «En vanlig uke».</p>`:''}
+      ${P.strip(E,W.map(x=>x.mon),{plan:true,cur:m,n:1,act:'wv'})}<div class="wn sm"><button class="rb" data-a="wv:${K.addDays(m,-7)}"${v?'':' disabled'} aria-label="Uka før">${I.left}</button><div class="wt"><b>Uke ${v+1}</b><small>${p.blocks.find(b=>v+1>=b.from&&v+1<=b.to).name}${h.easy?', lett uke':''} · ${hc(W[v].sec)}</small></div><button class="rb" data-a="wv:${K.addDays(m,7)}"${v<p.weeks-1?'':' disabled'} aria-label="Uka etter">${I.right}</button></div>
+      <ul class="wzl">${K.DAG2.map((d,i)=>{const x=L.filter(e=>K.wday(e.date)===i);return `<li><b>${d}</b><span>${x.map(e=>`<span class="s-${K.sportOf(e.type)}"><i class="ei">${SI(K.sportOf(e.type))}</i>${esc(e.name)}</span>`).join('')||'<em>fri</em>'}</span></li>`}).join('')}</ul>`;
+  }else prev=`<p class="hint">${w.goal==='none'?'':!w.race?'Velg datoen for konkurransen, så ser du planen her.':w.race<w.start?'Datoen er før planen starter.':'Datoen er mer enn 60 uker fram. Velg en senere start.'}</p>`;
+  return `<div class="obhd ped"><button class="lnk" data-a="wzx">Avbryt</button><span class="obt">Ny plan</span><button class="btn" data-a="wzok"${p?'':' disabled'}>Åpne planen</button></div><div class="obgrid wz"><div class="obs"><div class="card2">
+    <label class="fr"><span>Mål</span><select data-f="w:goal">${Object.entries(K.GOAL).map(([k,x])=>`<option value="${k}"${k===w.goal?' selected':''}>${x.n}</option>`).join('')}</select></label>
+    ${w.goal==='none'?`<div class="fr"><span>Varer</span>${num('weeks',plural(w.weeks,'uke','uker'),'Antall uker')}</div>`:`<label class="fr"><span>Konkurransen er</span><input type="date" data-f="w:race" value="${w.race}" min="${w.start}"></label>`}
+    <label class="fr"><span>Starter</span><select data-f="w:start">${mons.map(m=>`<option value="${m}"${m===w.start?' selected':''}>${m===K.monday(P.today())?'Denne uka':'Mandag '+(+m.slice(8))+'. '+K.MND[+m.slice(5,7)-1]}</option>`).join('')}</select></label>
+    <div class="fr"><span>Timer i uka nå</span>${num('h0',K.nf(w.h0,1)+' t','Timer nå')}</div><div class="fr"><span>På det meste</span>${num('h1',K.nf(w.h1,1)+' t','Timer på det meste')}</div>
+    ${w.avg?`<p class="hint">De siste ukene har du trent ${K.nf(w.avg,1)} timer i snitt.</p>`:''}${tri?`<label class="fr chk"><span>Brick: kort løp rett etter langturen på sykkel</span><input type="checkbox" class="sw" data-f="w:brick"${w.brick?' checked':''}></label>`:''}</div>
+    <div class="card2"><h3>En vanlig uke</h3>${K.DAGER.map((d,i)=>{const L=wk[i],s=j=>{const v=L[j]?L[j].join(':'):'';return `<select data-f="wd:${i}:${j}" aria-label="${cap(d)}, økt ${j+1}">${OPTS.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('')}</select>`};return `<div class="wd"><b data-s="${K.DAG2[i]}">${cap(d)}</b><span>${s(0)}${L.length?s(1):''}</span></div>`}).join('')}${w.week?'<button class="lnk" data-a="wzstd">Bruk forslaget igjen</button>':''}</div>
+    ${str&&T.length?`<div class="card2"><h3>Styrkeøkter</h3>${T.map(t=>`<label class="fr chk"><span>${esc(t.name)}</span><input type="checkbox" class="sw" data-f="wt:${esc(t.id)}"${!w.tpl||w.tpl.includes(t.id)?' checked':''}></label>`).join('')}<p class="hint">Malene du har laget under Styrke, brukes på omgang.</p></div>`:str?'<p class="hint">Lag gjerne en mal under Styrke først, så fylles styrkeøktene med øvelser.</p>':''}
+  </div><div class="obm"><div class="card2 wzp">${prev}</div></div></div>`;
+}
+
+/* ---------- soner ---------- */
+const pz=t=>P.secIn(t);
+function zoneTab(){
+  const T=P.th(),Z=P.Z,c=P.cfg(),A=Z.icu||{};
+  const live=(sp,m,i)=>{const b=K.bounds(sp,m,c),lo=i?b[i-1]:null,hi=i<4?b[i]:null,X=T[sp],f=v=>m==='p'?Math.round(X.p*v/100):m==='h'?Math.round(X.h*v/100):K.mmss((sp==='swim'?100:1000)/(X.s*v/100));
+    if(m==='p'&&!X.p||m==='h'&&!X.h||m==='s'&&!X.s)return '–';return lo==null?(m==='s'?'&gt;':'&lt;')+f(hi):hi==null?(m==='s'?'&lt;':'&gt;')+f(lo):f(lo)+'–'+f(hi)};
+  const pct=(sp,m,i)=>{const b=K.bounds(sp,m,c);return i===0?'&lt;'+b[0]:i===4?'&gt;'+b[3]:b[i-1]+'–'+b[i]};
+  const use=(k,now,v,t)=>v&&Math.abs(v-(now||0))>(k.endsWith('.s')?.004:0)?`<button class="lnk us" data-a="zuse:${k}">intervals.icu: ${t(v)} · bruk</button>`:'';
+  const inp=(f,v,u,l,k,icu,t)=>`<div class="fr zi"><label for="z-${f}">${l}</label><span><input id="z-${f}" data-f="z:${f}" value="${v||''}" placeholder="–" autocomplete="off"${/:/.test(v)||f==='css'||f==='tp'?'':' inputmode="numeric"'}><small>${u}</small></span>${use(k,...icu,t)}</div>`;
+  const tab=(sp,cols)=>{const on=st.open['z:'+sp];return `<table class="zt"><thead><tr><th>Sone</th><th>${{ride:'% FTP',run:'% terskel',swim:'% CSS'}[sp]}</th>${cols.map(x=>`<th>${x[1]}</th>`).join('')}</tr></thead><tbody>${[0,1,2,3,4].map(i=>`<tr><td><i class="z${i+1}"></i>I${i+1}<small>${K.INAME[i]}</small></td><td>${on&&i<4?`<label>til <input data-f="b:${sp}:${K.MAIN[sp]}:${i}" value="${K.bounds(sp,K.MAIN[sp],c)[i]}" inputmode="numeric" aria-label="I${i+1}, øvre grense i prosent"></label>`:pct(sp,K.MAIN[sp],i)}</td>${cols.map(x=>`<td>${live(sp,x[0],i)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <p class="zf"><button class="lnk" data-a="open:z:${sp}">${on?'Ferdig':'Endre grensene'}</button>${c[sp]?`<button class="lnk" data-a="zstd:${sp}">Bruk standard</button>`:''}</p>`};
+  const pace=v=>K.mmss(v)+' /km',n=v=>v+'';
+  return `<div class="znt"><p>I1–I5 er skalaen til Olympiatoppen, lik i alle idretter, med terskelen øverst i I3. Økter merkes ut fra tiden i sonene: <b>lett</b> (I1–I2), <b>moderat</b> (I3) eller <b>hard</b> (I4–I5).</p></div><div class="zg">
+  <section class="card2 s-ride"><h3><span class="ei">${I.ride}</span>Sykkel</h3>${inp('ftp',P.S.ftp,'W','FTP','ride.p',[P.S.ftp,A.ride&&A.ride.p],v=>v+' W')}${inp('rh',Z.ride.h,'slag/min','Terskelpuls','ride.h',[Z.ride.h,A.ride&&A.ride.h],n)}${tab('ride',[['p','Watt'],['h','Puls']])}</section>
+  <section class="card2 s-run"><h3><span class="ei">${I.run}</span>Løp</h3>${inp('tp',K.mmss(P.S.tPace),'per km','Terskelfart','run.s',[1000/P.S.tPace,A.run&&A.run.s],v=>pace(1000/v))}${inp('lh',P.S.lthr,'slag/min','Terskelpuls','run.h',[P.S.lthr,A.run&&A.run.h],n)}${inp('rp',P.S.rFtp,'W','Terskelwatt (Stryd)','run.p',[P.S.rFtp,A.run&&A.run.p],v=>v+' W')}${tab('run',[['s','Fart'],['h','Puls'],['p','Watt']])}</section>
+  <section class="card2 s-swim"><h3><span class="ei">${I.swim}</span>Svøm</h3>${inp('css',Z.swim.css?K.mmss(Z.swim.css):'','per 100 m','CSS (terskelfart)','swim.s',[T.swim.s,A.swim&&A.swim.s],v=>K.mmss(100/v)+' /100 m')}
+    <div class="css"><p class="hint">Har du ikke CSS? Svøm 400 m og 200 m så fort du klarer, med god pause mellom, og skriv inn tidene:</p><div class="two"><label class="fl"><span>400 m</span><input data-f="z:t400" value="${st.t400||''}" placeholder="7:20" autocomplete="off"></label><label class="fl"><span>200 m</span><input data-f="z:t200" value="${st.t200||''}" placeholder="3:30" autocomplete="off"></label></div>${cssTxt()}</div>
+    ${tab('swim',[['s','Fart']])}${P.S.key&&Z.swim.css&&A.at&&(!A.swim||!A.swim.s||Math.abs(100/A.swim.s-Z.swim.css)>=.5)?`<div class="tip in"><p>${A.swim&&A.swim.s?'intervals.icu har en annen CSS.':'intervals.icu har ingen CSS. Uten den kan ikke klokka få målfart i svømmeøktene.'}</p><button class="btn sec" data-a="csssend">Lagre CSS på intervals.icu</button></div>`:''}</section></div>
+  <p class="hint">Endrer du en terskel, gjelder den nye økter. Øktene som ligger i kalenderen, har mål i prosent og følger terskelen på intervals.icu.</p>`;
+}
+const cssNow=()=>{const a=pz(st.t400||''),b=pz(st.t200||'');return a&&b?K.cssOf(a,b):null};
+const cssTxt=()=>{const c=cssNow();return st.t400&&st.t200?c&&c>=50&&c<300?`<p class="xsum">CSS: <b>${K.mmss(c)} per 100 m</b> <button class="lnk" data-a="cssuse">Bruk</button></p>`:'<p class="hint warn">Sjekk tidene. 400 m skal ta mer enn dobbelt så lang tid som 200 m.</p>':''};
+/* tersklene på intervals.icu. Det som mangler her, fylles ut. Det du har lagt inn selv, endres bare når du trykker «bruk» */
+async function icuZones(){
+  const L=await P.req('/sport-settings')||[],Z=P.Z,A={at:Date.now()},get=s=>L.find(x=>(x.types||[]).some(t=>K.sportOf(t)===s&&/^(Ride|Run|Swim)$/.test(t)))||L.find(x=>(x.types||[]).some(t=>K.sportOf(t)===s));
+  const r=get('ride'),l=get('run'),s=get('swim');
+  if(r){A.ride={p:r.ftp||null,h:r.lthr||null};Object.assign(Z.ride,{max:r.max_hr||null,pz:r.power_zones||null,hz:r.hr_zones||null});if(!Z.ride.h&&r.lthr)Z.ride.h=r.lthr}
+  if(l){A.run={s:l.threshold_pace||null,h:l.lthr||null,p:l.ftp||null};Object.assign(Z.run,{max:l.max_hr||null,pz:l.power_zones||null,hz:l.hr_zones||null,sz:l.pace_zones||null})}
+  if(s){A.swim={id:s.id,s:s.threshold_pace||null};if(!Z.swim.css&&s.threshold_pace)Z.swim.css=Math.round(1000/s.threshold_pace)/10}
+  Z.icu=A;P.saveZ();return A;
+}
+function zUse(k){const A=P.Z.icu||{},[s,m]=k.split('.'),v=A[s]&&A[s][m];if(!v)return;
+  if(k==='ride.p')P.S.ftp=v;else if(k==='ride.h')P.Z.ride.h=v;else if(k==='run.s')P.S.tPace=Math.round(1000/v);else if(k==='run.h')P.S.lthr=v;else if(k==='run.p')P.S.rFtp=v;else if(k==='swim.s')P.Z.swim.css=Math.round(1000/v)/10;zSaved()}
+const zSaved=()=>{P.C.saveS();P.saveZ();P.C.synced();P.paint()};
+/* felt i sonefanen. Gir en melding når verdien ikke går */
+function zSet(f,v){
+  const S=P.S,Z=P.Z,n=P.numIn(v),in2=(a,b)=>n&&n>=a&&n<=b;
+  if(f==='t400'||f==='t200'){st[f]=v.trim();P.paint();return}
+  if(f==='ftp'){if(!in2(50,700))return 'Skriv FTP i watt';S.ftp=Math.round(n)}
+  else if(f==='rp'){if(!in2(50,700))return 'Skriv terskelwatt';S.rFtp=Math.round(n)}
+  else if(f==='lh'){if(!in2(90,220))return 'Skriv terskelpulsen';S.lthr=Math.round(n)}
+  else if(f==='rh'){if(!v.trim())Z.ride.h=null;else if(!in2(90,220))return 'Skriv terskelpulsen';else Z.ride.h=Math.round(n)}
+  else if(f==='tp'){const s=pz(v);if(!s||s<140||s>720)return 'Skriv farten som 4:30';S.tPace=s}
+  else if(f==='css'){if(!v.trim())Z.swim.css=null;else{const s=pz(v);if(!s||s<50||s>300)return 'Skriv farten per 100 m som 1:50';Z.swim.css=s}}
+  zSaved();
+}
+function zBound(sp,m,i,v){const n=P.numIn(v),b=[...K.bounds(sp,m,P.cfg())];b[+i]=Math.round(n||0);if(!K.okBnd(b))return 'Grensene må øke nedover, og ligge mellom 30 og 200 %';P.Z.cfg[sp]={...(P.Z.cfg[sp]||{}),[m]:b};
+  if(sp==='run')P.Z.cfg.run.p=b;zSaved()}
+/* CSS sendes bare når du ber om det. Hele oppsettet for svømming hentes, ett felt byttes, og resten sendes tilbake som det var */
+function cssSend(){
+  const A=P.Z.icu||{},id=A.swim&&A.swim.id;if(!id)return P.C.toast('Svømming er ikke satt opp på intervals.icu. Legg det til under Settings der først.');
+  P.C.sheet({title:'Lagre CSS på intervals.icu?',text:'Terskelfarten for svømming settes til '+K.mmss(P.Z.swim.css)+' per 100 m. Resten av oppsettet ditt røres ikke.',ok:'Lagre',no:'Avbryt',onOk:async()=>{
+    try{const o=await P.req('/sport-settings/'+id),v=100/P.Z.swim.css;await P.req('/sport-settings/'+id+'?recalcHrZones=false',{method:'PUT',body:{...o,threshold_pace:v}});await icuZones();P.C.toast('CSS er lagret på intervals.icu')}catch(e){P.C.toast(e.message)}P.paint()}});
+}
+
+P.tabs({libTab,planTab,wizard,planEd,zoneTab});
+Object.assign(P,{libItem,newLib,openPlan,keepEd,closeSheet,savePlan,placeSheet,wzNew,wzPlan,wzWeek,icuZones,zUse,zSet,zBound,cssSend,cssNow});
+})(self);

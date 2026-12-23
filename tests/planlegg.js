@@ -1,0 +1,311 @@
+// Planlegg: kalenderen, øktbyggeren, arkene, planer, bibliotek, soner og sending. Alt går mot et liksom-intervals.icu (icu.js) med oppdiktede økter.
+const icu=require('./icu');const {mockDevices,dbGet}=require('./helpers');
+const TODAY='2027-01-13';                                 // en onsdag
+
+module.exports=({ok})=>{
+  /* åpner appen med fast dato. Alt som sendes til intervals.icu, havner i s.log */
+  async function start(browser,url,o={}){
+    const c=await browser.newContext({viewport:o.vp||{width:1280,height:900},locale:'nb-NO',timezoneId:'Europe/Oslo',...(o.touch?{hasTouch:true,isMobile:true}:{})}),p=await c.newPage(),s=o.s||icu.make(TODAY);
+    p.errs=[];p.files=[];p.setDefaultTimeout(8000);p.on('pageerror',e=>p.errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|ERR_/.test(m.text()))p.errs.push(m.text())});
+    p.on('request',r=>{const m=r.url().match(/\/(plan\/[^?]+)\?v=(\w+)/);if(m)p.files.push(m[1])});
+    await p.clock.install({time:new Date(TODAY+'T09:00:00+01:00')});await icu.mount(p,s);await p.addInitScript(mockDevices);
+    await p.addInitScript(k=>{if(sessionStorage.getItem('t'))return;sessionStorage.setItem('t','1');localStorage.setItem('trakk.settings',JSON.stringify({v:1,key:k,ath:'0',ftp:250,tPace:270,rFtp:280,lthr:170}))},o.key===false?'':'testnokkel');
+    await p.goto(url);const w=ms=>p.waitForTimeout(ms),h={c,p,s,w};
+    h.open=async()=>{await p.click('#bPlan');await p.waitForSelector('#plB .bars');if(o.key!==false)await p.waitForSelector('#plB .ev');await w(150)};
+    h.plus=async d=>{await p.locator('[data-a="plus:'+d+'"]').first().click();await p.waitForSelector('#xs .adg')};
+    h.x=async a=>{await p.locator('#xs [data-x="'+a+'"]').first().click();await w(60)};
+    h.a=async a=>{await p.locator('#plan [data-a="'+a+'"]').first().click();await w(60)};
+    h.ny=async(d,sp,q)=>{await h.plus(d);await h.x('w:'+sp);await p.waitForSelector('.obhd');if(q){await p.fill('#obQ',q);await h.a('quick')}};
+    h.save=()=>h.a('save');
+    h.ev=(d,n)=>p.locator('[data-d="'+d+'"] .ev').filter({hasText:n}).first();
+    h.names=d=>p.$$eval('[data-d="'+d+'"] .ev .et b',l=>l.map(x=>x.textContent));
+    h.se=async(d,n)=>{await h.ev(d,n).click();await p.waitForSelector('#xs:not([hidden])');await w(60)};
+    h.draft=()=>dbGet(p,'kv','planD');
+    h.count=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('trakk.planN')||'0'));
+    h.toast=async()=>(await p.textContent('#toast')).trim();
+    h.fits=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+    /* trykker midt på en muskel, der den faktisk er tegnet */
+    h.muscle=async(root,mu)=>{const q=await p.waitForFunction(([r,m])=>{for(const e of document.querySelectorAll(r+' [data-mu="'+m+'"]')){const b=e.getBoundingClientRect();for(let y=b.top+2;y<b.bottom;y+=4)for(let x=b.left+2;x<b.right;x+=4)if(document.elementFromPoint(x,y)===e)return {x,y}}return null},[root,mu]);const {x,y}=await q.jsonValue();await p.mouse.click(x,y)};
+    h.sent=()=>p.waitForSelector('#xs .sent h4:not(:text("Sender"))');
+    h.srv=(d,n)=>s.ev.find(e=>e.start_date_local.slice(0,10)===d&&e.name===n);
+    if(o.open!==false)await h.open();
+    return h;
+  }
+  const J=JSON.stringify;
+
+  return {
+  async planlegg({browser,srv}){
+    console.log('15. Planlegg: kalender og enkeltøkter');
+    const h=await start(browser,srv.url,{open:false}),{p,s,w}=h;await w(250);
+    ok((await p.$$('#home .hc')).length===4&&!p.files.length,'planleggeren hentes ikke før den åpnes',p.files.join(' '));
+    await h.open();
+    ok(p.files.length===10&&await p.isVisible('#plan')&&!(await p.isVisible('#home')),'alle filene lastes når «Planlegg» åpnes',p.files.length+' filer');
+    ok((await p.$$('.cgw')).length===4&&J(await h.names('2027-01-13'))==='["Rolig 45 min","Styrke bein"]'&&(await p.$$('.cd.today')).length===1,'fire uker vises, med øktene fra intervals.icu',J(await h.names('2027-01-13')));
+    const sum=(await p.innerText('.cgw:nth-child(2) .cs')).replace(/\s+/g,' ');
+    ok(/7 t 38/.test(sum)&&/1 t 43 gjort/.test(sum)&&/Svøm 35 min \/ 1 t 13/.test(sum),'uka viser planlagt og gjort per idrett',sum);
+    ok((await p.$$('[data-d="2027-01-11"] .dk')).length===1&&(await p.$$('[data-d="2027-01-13"] .dk')).length===0,'økter som er gjennomført, er haket av');
+
+    // en ny økt fra én linje tekst
+    await h.ny('2027-01-15','ride','15 min I1, 4 x 8 min I3 p 2 min, 10 min I1');
+    ok(await p.inputValue('.obn input')==='4 × 8 min I3'&&/1 t 5 min/.test(await p.innerText('.sums'))&&/moderat/.test(await p.innerText('.sums')),'«Skriv økta kjapt» gir steg, navn, tid og merke',(await p.innerText('.sums')).replace(/\s+/g,' '));
+    ok((await p.$$('.stl .st')).length===3&&(await p.$$('.gr polygon')).length===10,'stegene vises som liste og graf');
+    await h.a('sel:1');await h.a('inc:n:1');await h.a('z:1.0:4');
+    ok(await p.inputValue('.obn input')==='5 × 8 min I4'&&/hard/.test(await p.innerText('.sums')),'antall og sone endres med ett trykk, og navn og merke følger med',await p.inputValue('.obn input'));
+    await p.fill('[data-f="len:1.0"]','6:30');await p.keyboard.press('Tab');await w(80);
+    ok(await p.inputValue('.obn input')==='5 × 6 min 30 s I4'&&/1 t 5 min|1 t 7 min|1 t 8 min/.test(await p.innerText('.sums')),'lengden kan skrives rett inn',await p.inputValue('.obn input'));
+    for(let i=0;i<3;i++)await h.a('undo');
+    ok(await p.inputValue('.obn input')==='4 × 8 min I3','angre går ett steg tilbake om gangen',await p.inputValue('.obn input'));
+    // dra i grafen
+    await p.locator('.gr polygon').nth(1).click();await w(80);
+    const drag=async(sel,dx,dy)=>{const b=await p.locator(sel).first().boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+dx/2,y+dy/2,{steps:3});await p.mouse.move(x+dx,y+dy,{steps:3});await p.mouse.up();await w(80)};
+    if(await p.isHidden('.gx')){await p.locator('.gr polygon').nth(1).click();await w(80)}
+    await drag('.gx',40,0);const len=await p.inputValue('[data-f="len:1.0"]');await drag('.gy',0,-25);const aim=await p.inputValue('[data-f="a:1.0"]');
+    ok(+len.split(':')[0]>8&&+aim>88,'dra i blokka endrer lengde og innsats',len+' · '+aim+' %');
+    await h.a('undo');await h.a('undo');
+    ok(await p.inputValue('[data-f="len:1.0"]')==='8:00'&&await p.inputValue('[data-f="a:1.0"]')==='88','og kan angres');
+    await p.fill('[data-f="note"]','Jevn tråkkfrekvens');await p.check('[data-f="indoor"]');await h.save();
+    ok(J(await h.names('2027-01-15'))==='["4 × 8 min I3"]'&&await h.count()===1,'økta ligger i kalenderen, og er merket som ikke sendt',J(await h.names('2027-01-15')));
+    let e=Object.values((await h.draft()).add)[0];
+    ok(e.desc==='Jevn tråkkfrekvens\n\nWarmup\n- 15m 55-61%\n\n4x\n- 8m 88-96%\n- 2m 45-60% intensity=rest\n\nCooldown\n- 10m 55-61%'&&e.indoor&&e.tags.join()==='moderat'&&e.sec===3900,'teksten til intervals.icu er riktig skrevet',J(e.desc));
+    // samme økt på nytt: ingenting endres uten at du endrer noe
+    await h.se('2027-01-14','10 × 100 m I3');await h.x('edit');await h.save();
+    ok(await h.count()===1,'åpne og lukke en økt endrer ikke noe');
+    // tekst som Tråkk ikke forstår, blir stående
+    s.ev.find(q=>q.name==='Husk ny kjede');
+    await h.se('2027-01-13','Rolig 45 min');await h.x('edit');await h.a('astext');await p.fill('[data-f="text"]','Ta med lykt\n\n- 45m 65-73% Pace\n\nNoe helt annet: 3 runder rundt vannet');await w(80);await h.save();
+    e=Object.values((await h.draft()).mod)[0];
+    ok(e&&/^Ta med lykt/.test(e.desc)&&/Noe helt annet: 3 runder rundt vannet$/.test(e.desc)&&!('name' in e),'redigering som tekst beholder alt som står der',J(e));
+
+    // svøm: farten kommer med når CSS er lagt inn
+    await h.ny('2027-01-15','swim','400 m rolig, 10 x 100 m I3 p 20 s, 200 m rolig');
+    ok(/Legg inn CSS/.test(await p.innerText('.obm'))&&/1600 m/.test(await p.innerText('.sums')),'svømmeøkt uten CSS sier fra');
+    await h.a('pool:50');await h.save();
+    await h.a('tab:soner');await p.fill('[data-f="z:css"]','1:50');await p.keyboard.press('Tab');await w(80);await h.a('tab:kal');
+    await h.ny('2027-01-22','swim','300 m rolig, 6 x 50 m I5 p 30 s');await h.save();
+    const sw=Object.values((await h.draft()).add).filter(q=>q.type==='Swim');
+    ok(/^Pool length: 50m\n/.test(sw[0].desc)&&!/Fart/.test(sw[0].desc)&&/^Pool length: 50m\n/.test(sw[1].desc)&&/- Fart 1\.\d\d-1\.\d\d per 100 50mtr \d+-\d+% Pace/.test(sw[1].desc),'bassenget huskes, og farten står i steget når CSS er kjent',J(sw[1].desc));
+
+    // styrke: trykk på en muskel og velg øvelse
+    await h.ny('2027-01-14','str');await h.a('exadd');
+    const all=(await p.$$('#xs .pk')).length;await h.muscle('#xs','rygg');await w(120);const back=(await p.$$('#xs .pk')).length;
+    ok(all>60&&back>4&&back<all/3,'trykk på ryggen gir bare ryggøvelser',back+' av '+all);
+    await p.locator('#xs .pk',{hasText:'Pull-ups'}).first().click();await w(150);
+    await p.fill('[data-f="x:0:sets"]','4');await p.keyboard.press('Tab');await p.fill('[data-f="x:0:v"]','6');await p.keyboard.press('Tab');await w(80);
+    ok(!/Ikke trent direkte: rygg/.test(await p.innerText('.obf'))&&/Ikke trent direkte: bryst/.test(await p.innerText('.obf')),'figuren viser hva som er trent, og hva som mangler',(await p.innerText('.obf .hint')));
+    await h.save();e=Object.values((await h.draft()).add).find(q=>q.type==='WeightTraining');
+    ok(e&&/^- Pull-ups 4x6/.test(e.desc)&&e.sec>300,'styrkeøkta skrives som tekst Tråkk leser igjen',e&&e.desc);
+
+    // arket for en økt
+    await h.se('2027-01-12','5 × 5 min I4');
+    ok(/Planlagt\s+Gjort/.test(await p.innerText('#xs .pd'))&&/1 t 8 min/.test(await p.innerText('#xs .pd')),'gjennomført økt viser planlagt mot gjort');
+    await p.click('#xs [data-x="close"]');await w(60);
+    await h.se('2027-01-16','Langtur');await h.x('move');await h.x('d:2027-01-23');
+    ok((await h.names('2027-01-16')).length===0&&(await h.names('2027-01-23')).length===2,'«Flytt til …» flytter økta');
+    await h.se('2027-01-24','Langtur');await h.x('copy');await h.x('d:2027-01-22');
+    ok((await h.names('2027-01-24')).length===1&&(await h.names('2027-01-22')).length===2,'«Kopier til …» lager en ny');
+    await h.se('2027-01-20','Rolig 45 min');await h.x('del');const gone=(await h.names('2027-01-20')).length;await p.keyboard.press('Control+z');await w(80);
+    ok(gone===1&&(await h.names('2027-01-20')).length===2,'en fjernet økt kan angres med tastaturet');
+
+    // brick: to økter som flyttes sammen
+    await h.plus('2027-01-15');await h.x('brick');await p.fill('#xs [data-f="run"]','25 min I2');await h.x('ok');await w(60);
+    await h.se('2027-01-15','Brick: løp 25 min');await h.x('move');await h.x('d:2027-01-29');
+    ok(J(await h.names('2027-01-29'))==='["Rolig 1 t","Brick: løp 25 min"]','sykkel og løp i en brick flyttes sammen',J(await h.names('2027-01-29')));
+
+    // dra med musa
+    const b1=await h.ev('2027-01-18','Rolig svøm').boundingBox(),b2=await p.locator('[data-d="2027-01-19"]').boundingBox();
+    await p.mouse.move(b1.x+30,b1.y+12);await p.mouse.down();await p.mouse.move(b1.x+50,b1.y+25,{steps:3});await p.mouse.move(b2.x+60,b2.y+100,{steps:5});await p.mouse.up();await w(120);
+    ok((await h.names('2027-01-19')).includes('Rolig svøm')&&!(await p.isVisible('#xs')),'økter kan dras til en annen dag');
+    // varsler
+    await h.ny('2027-01-20','ride','15 min I1, 5 x 4 min I5 p 3 min, 10 min I1');await h.save();
+    ok(/To harde dager på rad/.test(await p.innerText('[data-d="2027-01-20"]')),'to harde dager på rad gir et varsel');
+
+    // hviledag og ferie
+    await h.plus('2027-01-26');await h.x('rest');const mv=(await p.innerText('#xs .mvl')).replace(/\s+/g,' ');await h.x('ok');
+    ok(/5 × 5 min I4 ti 26\.1\. → on 27\.1\./.test(mv)&&(await h.names('2027-01-26')).length===0,'hviledag viser hva som flyttes, og flytter det',mv);
+    const race0=await p.evaluate(()=>[...document.querySelectorAll('.bars button')].findIndex(x=>x.querySelector('b')));
+    await h.plus('2027-02-01');await h.x('off');await h.x('how:push');const ft=await p.innerText('#xs .hint');await h.x('ok');
+    ok(/\d+ økter skyves 7 dager\. \d+ økter tas ut fordi konkurransen står fast/.test(ft)&&(await h.names('2027-02-03')).join()==='Ferie'&&await p.evaluate(()=>[...document.querySelectorAll('.bars button')].findIndex(x=>x.querySelector('b')))===race0,'ferie skyver resten, men konkurransen står',ft);
+
+    // konkurranse med mål, bytter og ernæring
+    await h.plus('2027-01-30');await h.x('race');await p.fill('#xs [data-f="name"]','Vårsprinten');await p.selectOption('#xs [data-f="goal"]','oly');await w(60);
+    await p.fill('#xs [data-f="g:1"]','36');await p.keyboard.press('Tab');await w(80);await p.fill('#xs [data-f="t:0"]','2:30');await p.keyboard.press('Tab');await w(80);
+    const leg=(await p.innerText('#xs .legs')).replace(/\s+/g,' ');await h.x('carbs:1');await h.x('ok');
+    e=Object.values((await h.draft()).add).find(q=>q.name==='Vårsprinten');
+    ok(/1:06:40/.test(leg)&&e&&e.cat==='RACE_A'&&/T1 · 2:30/.test(e.desc)&&/Sykkel 40 km · 36 km\/t · 1:06:40/.test(e.desc)&&/Ernæring · 65 g karbohydrat/.test(e.desc)&&/gels? ved .+ fra start/.test(e.desc),'konkurransen får splitter, bytter og ernæring',e&&e.desc.replace(/\n+/g,' | '));
+    await h.se('2027-01-30','Vårsprinten');const rs=await p.innerText('#xsB');await h.x('edit');
+    ok(/Målgang/.test(rs)&&await p.inputValue('#xs [data-f="g:1"]')==='36'&&await p.inputValue('#xs [data-f="t:0"]')==='2:30','og leses likt inn igjen');
+    await p.click('#xs [data-x="close"]');await w(60);
+
+    ok(!s.log.length,'ingenting er sendt til intervals.icu underveis',s.log.length);
+    const seen=()=>p.$$eval('.cgw [data-d]',l=>l.map(e=>e.dataset.d+': '+[...e.querySelectorAll('.ev .et b')].map(b=>b.textContent).join(', ')).join('\n'));
+    const n=await h.count(),was=await seen();await p.reload();await w(300);
+    ok(await p.textContent('#hPlanN')===n+' endringer er ikke sendt','forsiden sier fra om det som ikke er sendt',await p.textContent('#hPlanN'));
+    await h.open();
+    ok(await h.count()===n&&await seen()===was,'utkastet er der etter omlasting',n+' endringer');
+    // rett over i øktmodus
+    await h.se('2027-01-15','4 × 8 min I3');await h.x('run');await w(200);
+    ok(await p.isHidden('#plan')&&await p.isVisible('.dock')&&/4 × 8 min I3/.test(await p.textContent('#chartH')),'«Start nå» åpner økta på rulla',await p.textContent('#chartH'));
+    ok(!s.bad.length&&!p.errs.length,'ingen feil, og ingen kall ble avvist',[...s.bad,...p.errs].join(' | '));
+  },
+
+  async plansending({browser,srv}){
+    console.log('16. Planlegg: se over og send');
+    let h=await start(browser,srv.url),{p,s,w}=h;
+    const rest=()=>J(s.ev.filter(e=>!touched.has(e.id)).map(e=>[e.id,e.start_date_local,e.name,e.description,e.tags])),touched=new Set();
+    const A=h.srv('2027-01-14','10 × 100 m I3'),B=h.srv('2027-01-16','Langtur 2 t 30 min'),C=h.srv('2027-01-13','Rolig 45 min');for(const e of [A,B,C])touched.add(e.id);
+    const r0=rest(),n0=s.ev.length;
+    await h.ny('2027-01-15','ride','15 min I1, 4 x 8 min I3 p 2 min, 10 min I1');await h.save();
+    await h.plus('2027-01-17');await h.x('brick');await h.x('ok');
+    await h.se('2027-01-14','10 × 100 m I3');await h.x('move');await h.x('d:2027-01-15');
+    await h.se('2027-01-16','Langtur');await h.x('edit');await p.fill('.obn input','Langtur med kaffe');await h.a('tag:lett');await h.save();
+    await h.se('2027-01-13','Rolig 45 min');await h.x('del');
+    await h.a('review');const L=(await p.innerText('#xsB')).replace(/\s+/g,' ');
+    ok((await p.$$('#xs .rv')).length===6&&(await p.$$('#xs .rv.add')).length===3&&(await p.$$('#xs .rv.mod')).length===2&&(await p.$$('#xs .rv.del')).length===1&&/Flyttes fra to 14\.1\. til fr 15\.1\./.test(L)&&/Navn: «Langtur 2 t 30 min» → «Langtur med kaffe»/.test(L)&&/Merke: ingen → lett/.test(L),'alt som endres, vises før det sendes',L.slice(0,400));
+    // én endring kan tas bort herfra
+    await p.locator('#xs .rv.add [data-x^="drop:"]').last().click();await w(80);
+    ok((await p.$$('#xs .rv')).length===5&&!s.log.length,'en enkelt endring kan angres i oversikten');
+    await h.x('send');await h.sent();
+    ok(/5 endringer er sendt/.test(await p.innerText('#xs .sent'))&&await h.count()===0,'og resten sendes',await p.innerText('#xs .sent h4'));
+    const [m0,m1,m2,m3]=s.log;
+    ok(s.log.length===4&&m0.path==='/events/bulk'&&m0.b.length===2&&m0.b.every(e=>e.uid&&!('id' in e)&&!('workout_doc' in e))&&/upsertOnUid=true&&?updatePlanApplied=false/.test(m0.q)&&J(m1.b)===J({start_date_local:'2027-01-15T00:00:00'})&&J(Object.keys(m2.b).sort())==='["name","tags"]'&&m3.path==='/events/bulk-delete'&&J(m3.b)===J([{id:C.id}]),'nye først, så endrede, så fjernede. Bare feltene som er endret, sendes',s.log.map(l=>l.m+' '+l.path+' '+J(l.b).slice(0,70)).join(' | '));
+    ok(rest().includes(r0.slice(1,-1).slice(0,2000))&&s.ev.length===n0+1&&h.srv('2027-01-15','10 × 100 m I3').id===A.id,'ingenting annet i kalenderen er rørt',n0+' → '+s.ev.length+' oppføringer');
+    ok(h.srv('2027-01-15','4 × 8 min I3').workout_doc.steps.length===3,'intervals.icu leser stegene i den nye økta');
+    await h.x('ok');ok(!(await p.isVisible('#plBar')),'linja med endringer er borte når alt er sendt');
+
+    // svaret forsvinner etter at øktene er lagt inn
+    s.log.length=0;s.fail.push({m:'POST',path:/events\/bulk$/,n:1,how:'after'});
+    await h.ny('2027-01-22','run','20 min I2');await h.save();await h.ny('2027-01-22','ride','30 min I2');await h.save();const n1=s.ev.length;
+    await h.a('review');await h.x('send');await p.waitForSelector('#xs .tip.w');
+    ok(/Fikk ikke kontakt/.test(await p.innerText('#xs .tip.w'))&&await h.count()===2&&s.ev.length===n1+2,'brudd rett etter at øktene kom fram: utkastet beholdes',await p.innerText('#xs .tip.w'));
+    await h.x('send');await h.sent();
+    ok(s.ev.length===n1+2&&await h.count()===0,'nytt forsøk gir ikke doble økter',(s.ev.length-n1)+' nye');await h.x('ok');
+
+    // feil midt i, og for mange kall
+    s.log.length=0;s.fail.push({m:'PUT',path:/events\/\d+$/,n:1,how:500,error:'midlertidig feil'},{m:'POST',path:/events\/bulk$/,n:1,how:429});
+    await h.ny('2027-01-23','run','25 min I2');await h.save();await h.se('2027-01-21','10 × 100 m I3');await h.x('move');await h.x('d:2027-01-22');
+    await h.a('review');await h.x('send');await p.waitForSelector('#xs .tip.w',{timeout:9000});
+    ok(/500: midlertidig feil/.test(await p.innerText('#xs .tip.w'))&&/1 av 2 ble sendt/.test(await p.innerText('#xs .tip.w'))&&s.log.filter(l=>l.m==='POST').length===2&&await h.count()===1,'for mange kall gir nytt forsøk av seg selv, og en feil midt i sier hva som ble sendt',await p.innerText('#xs .tip.w'));
+    await h.x('send');await h.sent();ok(!!h.srv('2027-01-22','10 × 100 m I3')&&await h.count()===0,'resten går igjennom på neste forsøk');await h.x('ok');
+
+    // noen har endret kalenderen på intervals.icu i mellomtida
+    s.log.length=0;const D=h.srv('2027-01-19','5 × 5 min I4'),E=h.srv('2027-01-24','Langtur 1 t 20 min');
+    await h.se('2027-01-19','5 × 5 min I4');await h.x('move');await h.x('d:2027-01-18');await h.se('2027-01-24','Langtur');await h.x('move');await h.x('d:2027-01-25');
+    D.start_date_local='2027-01-20T00:00:00';D.updated='2027-01-13T10:00:00';s.ev.splice(s.ev.indexOf(E),1);
+    await h.a('review');await h.x('send');await p.waitForSelector('#xs .tip.w');
+    ok(!s.log.length&&/finnes ikke lenger på intervals\.icu/.test(await p.innerText('#xs .tip.w'))&&/Er også endret på intervals\.icu \(dato\)/i.test(await p.innerText('#xs .rvl')),'endringer gjort på intervals.icu i mellomtida stopper sendingen og vises',(await p.innerText('#xsB')).replace(/\s+/g,' ').slice(0,300));
+    await h.x('send');await h.sent();ok(D.start_date_local.slice(0,10)==='2027-01-18'&&s.log.length===1,'og sendes først når du har sett det');await h.x('ok');
+
+    // intervals.icu leser ikke stegene
+    s.blind=true;await h.ny('2027-01-28','ride','40 min I2');await h.save();await h.a('review');await h.x('send');await h.sent();
+    ok(/Sendt, men sjekk dette/.test(await p.innerText('#xs .sent'))&&/stegene ble ikke lest/.test(await p.innerText('#xsB')),'svaret kontrolleres, og økter uten steg blir varslet',(await p.innerText('#xsB .rvl')).replace(/\s+/g,' '));s.blind=false;await h.x('ok');
+    // feil fra klokka
+    h.srv('2027-01-28','Jevn 40 min I2')||0;const G=s.ev.find(e=>e.start_date_local.startsWith('2027-01-28')&&e.type==='Ride');G.push_errors=[{service:'GARMIN_CONNECT',message:'Too many steps',date:'2027-01-13T10:00:00Z'}];
+    await h.a('load');await w(300);await h.se('2027-01-28',G.name);
+    ok(/Garmin connect: Too many steps/.test(await p.innerText('#xsB')),'feil fra Garmin vises på økta',(await p.innerText('#xs .hint.warn')));await p.click('#xs [data-x="close"]');
+
+    // låst økt
+    await h.a('go:2027-02-01');await h.se('2027-02-02','Låst økt');ok(/Låst på intervals\.icu/.test(await p.innerText('#xsB'))&&!(await p.$('#xs [data-x="edit"]')),'låste økter kan ikke endres');await p.click('#xs [data-x="close"]');
+    ok(!s.bad.length&&!p.errs.length,'ingen feil, og ingen kall ble avvist',[...s.bad,...p.errs].join(' | '));
+
+    // nøkkelen fjernes, og alt slettes
+    await h.a('now');await h.ny('2027-01-15','run','20 min I2');await h.save();await h.se('2027-01-20','Styrke bein');await h.x('del');
+    await p.click('#bHome');await w(200);await p.click('#home [data-s=bike]');await p.click('.tabs [data-t=innst]');await p.fill('#sKey','');await p.dispatchEvent('#sKey','change');await p.click('#bHome');await h.open();
+    ok(await h.count()===1&&!(await p.$('[data-d="2027-01-20"] .ev'))&&(await h.names('2027-01-15')).length===1&&/bare på denne enheten/.test(await p.innerText('#plBar')),'uten nøkkel er kalenderen fra intervals.icu borte, men dine nye økter er igjen',J(await h.names('2027-01-15')));
+    await p.click('#bHome');await w(200);await p.click('#home [data-s=bike]');await p.click('.tabs [data-t=innst]');await p.click('#bWipe');await p.click('#shOk');await p.waitForLoadState('load');await w(400);
+    const left=[...(await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('trakk.')))),...(await Promise.all(['planD','planCal','planFold','planE','planWho'].map(async k=>await dbGet(p,'kv',k)?k:''))).filter(Boolean)];
+    ok(!left.length,'sletting tar med alt planleggeren har lagret',left.join(', '));
+  },
+
+  async planer({browser,srv}){
+    console.log('17. Planlegg: planer, bibliotek og soner');
+    const h=await start(browser,srv.url),{p,s,w}=h;
+    // en plan fra intervals.icu åpnes som kopi
+    await h.a('tab:plan');await p.waitForSelector('.pr');const F=s.fold.find(f=>f.id===2),orig=J(F);
+    ok(/Åtte uker mot halvmaraton\s+8 uker · 3 t i uka/.test(await p.innerText('#plB'))&&/Delt med meg/.test(await p.innerText('#plB')),'planene på intervals.icu vises, egne og delte');
+    await h.a('popen:2');
+    ok(/8 uker · 24 økter/.test(await p.innerText('.ped ~ .hint'))&&/Dette er en kopi/.test(await p.innerText('.ped ~ .hint')),'planen åpnes som en kopi',await p.innerText('.ped ~ .hint'));
+    const e0=Object.values((await dbGet(p,'kv','planE')).D.add);
+    ok(e0.filter(e=>e.cat==='WORKOUT').every(e=>e.tags.length===1)&&e0.filter(e=>e.tags.includes('moderat')).length===8,'øktene i kopien merkes ut fra tiden i sonene');
+    await p.locator('.cgw:nth-child(2) .ev',{hasText:'Terskel'}).click();await w(80);await h.x('move');await p.locator('#xs [data-x^="d:"]').nth(4).click();await w(80);
+    await p.fill('[data-f="pname"]','Min vårplan');await h.a('pplace');
+    await p.selectOption('#xs [data-f="start"]','2027-01-25');await w(60);const pt=(await p.innerText('#xsB')).replace(/\s+/g,' ');await h.x('ok');await w(120);
+    ok(/8 uker, til søndag 21\. mars/.test(pt)&&/planlagte økter og 1 periode/.test(pt)&&(await h.names('2027-01-29')).includes('Terskel')&&!(await h.names('2027-01-28')).includes('Terskel'),'planen legges i kalenderen fra valgt uke, med endringene',pt.slice(0,220));
+    await h.a('review');ok((await p.$$('#xs .rg')).length===1&&/Min vårplan\s+24 nye økter/.test(await p.innerText('#xs .rg')),'hele planen vises samlet i oversikten',(await p.innerText('#xs .rg')).replace(/\s+/g,' '));
+    const n0=s.ev.length;await h.x('send');await h.sent();await h.x('ok');
+    ok(s.ev.length===n0+25&&J(F)===orig&&s.log.length===1,'24 økter og ett notat sendes i ett kall, og originalen er uendret',s.ev.length-n0);
+
+    // veiviser fra konkurransedato
+    await h.a('tab:plan');await h.a('wiz');
+    ok(await p.inputValue('[data-f="w:race"]')==='2027-04-17','konkurransen i kalenderen foreslås som mål',await p.inputValue('[data-f="w:race"]'));
+    await p.selectOption('[data-f="w:goal"]','r21');await w(80);const wz=(await p.innerText('.wzp')).replace(/\s+/g,' ');
+    ok(/13 uker, \d+ økter/.test(wz)&&/Grunntrening 6 uker, Bygging 5 uker, Nedtrapping 2 uker/.test(wz),'planen regnes bakover fra datoen, i perioder',wz.slice(0,160));
+    await p.selectOption('[data-f="wd:4:0"]','ride:lett');await w(80);ok(/fr Rolig/.test((await p.innerText('.wzl')).replace(/\s+/g,' ')),'uka kan settes sammen selv');
+    await h.a('wn:h1:1');await h.a('wzok');await w(100);
+    const wk=()=>p.innerText('.ped ~ .hint'),a0=await wk();await p.locator('[data-a^="wm:"]').first().click();await w(80);await h.x('cut');const a1=await wk();await p.keyboard.press('Control+z');await w(80);const a2=await wk();
+    ok(/^13 uker/.test(a0)&&/^12 uker/.test(a1)&&a2===a0,'en uke kan tas ut og angres',[a0,a1,a2].join(' | '));
+    s.log.length=0;s.fail.push({m:'POST',path:/^\/folders$/,n:1,how:'after'});
+    await h.a('psave');await w(100);await h.a('review');await h.x('send');await p.waitForSelector('#xs .tip.w');
+    s.fail.push({m:'POST',path:/workouts\/bulk$/,n:1,how:'after'});await h.x('send');await p.waitForFunction(()=>/Prøv igjen/.test(document.querySelector('#xsF').textContent));await w(100);await h.x('send');await h.sent();await h.x('ok');
+    const N=s.fold.filter(f=>f.name==='Halvmaraton'),kids=N[0]?N[0].children:[];
+    ok(N.length===1&&N[0].type==='PLAN'&&N[0].duration_weeks===13&&kids.filter(k=>k.type!=='Note').length>50&&new Set(kids.map(k=>k.day+k.name)).size===kids.length&&kids.every(k=>k.day>=0&&k.day<91),'planen lagres som ny plan på intervals.icu, uten dobler etter to brudd',N.length+' plan, '+kids.length+' oppføringer');
+
+    // bibliotek
+    await h.a('tab:bib');await p.fill('[data-f="q"]','sweet');await w(80);
+    ok((await p.$$('.lr')).length===1&&/Sweetspot/.test(await p.innerText('.lr')),'søk finner økta i mappene fra intervals.icu');
+    await p.locator('.lr').click();await h.x('fav');await p.fill('[data-f="q"]','');await w(80);
+    ok(/^Favoritter\s+1\s+Sweetspot/.test((await p.innerText('#plB .lbg')).trim()),'favoritter ligger øverst');
+    s.log.length=0;s.fail.push({m:'POST',path:/workouts\/bulk$/,n:1,how:'after'});
+    await h.a('newlib');await h.x('s:run');await p.fill('#obQ','15 min rolig, 5 x 3 min I4 p 2 min, 10 min rolig');await h.a('quick');await h.save();await w(80);
+    ok(/Mine økter|Favoritter/.test(await p.innerText('#plB'))&&/5 × 3 min I4/.test(await p.innerText('#plB')),'nye økter legges i biblioteket');
+    await h.a('review');await h.x('send');await p.waitForSelector('#xs .tip.w');await h.x('send');await h.sent();await h.x('ok');
+    const T=s.fold.filter(f=>f.name==='Tråkk');ok(T.length===1&&T[0].type==='FOLDER'&&T[0].children.length===1&&T[0].children[0].name==='5 × 3 min I4','og lagres én gang i mappa «Tråkk» på intervals.icu',J(T.map(f=>f.children.map(c=>c.name))));
+    await p.locator('.lr',{hasText:'5 × 3 min I4'}).click();await h.x('put');await h.x('d:2027-01-15');ok((await h.names('2027-01-15')).includes('5 × 3 min I4'),'økta kan legges rett i kalenderen');
+
+    // soner
+    await h.a('tab:soner');await p.waitForSelector('[data-a="zuse:ride.p"]');
+    ok(/intervals\.icu: 260 W · bruk/.test(await p.innerText('.zg'))&&await p.inputValue('[data-f="z:ftp"]')==='250','avvik fra intervals.icu vises, men endres ikke av seg selv');
+    await h.a('zuse:ride.p');ok(await p.inputValue('[data-f="z:ftp"]')==='260'&&await p.evaluate(()=>JSON.parse(localStorage.getItem('trakk.settings')).ftp)===260,'ett trykk bruker verdien i hele Tråkk');
+    await h.a('open:z:ride');await p.fill('[data-f="b:ride:p:2"]','70');await p.keyboard.press('Tab');await w(80);const t1=await h.toast();await p.fill('[data-f="b:ride:p:2"]','98');await p.keyboard.press('Tab');await w(80);
+    ok(/Grensene må øke/.test(t1)&&/80–98/.test(await p.innerText('.zg .s-ride'))===false&&await p.evaluate(()=>JSON.parse(localStorage.getItem('trakk.zones')).cfg.ride.p.join())==='65,80,98,108','sonegrensene kan endres, men ikke til noe som ikke går',t1);
+    await p.fill('[data-f="z:t400"]','7:00');await p.keyboard.press('Tab');await p.fill('[data-f="z:t200"]','3:20');await p.keyboard.press('Tab');await w(80);await h.a('cssuse');
+    ok(await p.inputValue('[data-f="z:css"]')==='1:50','CSS regnes ut fra 400 og 200 m',await p.inputValue('[data-f="z:css"]'));
+    s.log.length=0;await h.a('csssend');ok(!s.log.length&&await p.isVisible('#sheet'),'CSS sendes ikke uten at du bekrefter');await p.click('#shOk');await w(300);
+    const S=s.sport.find(x=>x.id===13);ok(s.log.length===1&&Math.abs(S.threshold_pace-100/110)<.001&&S.custom_field.a===1&&/recalcHrZones=false/.test(s.log[0].q),'bare terskelfarten endres, resten av oppsettet er som før',J(S));
+    ok(!s.bad.length&&!p.errs.length,'ingen feil, og ingen kall ble avvist',[...s.bad,...p.errs].join(' | '));
+  },
+
+  async planmobil({browser,srv}){
+    console.log('18. Planlegg på telefon og nettbrett');
+    const WIN=[[390,844],[320,640],[820,1100]];
+    await Promise.all(WIN.map(async([vw,vh])=>{
+      const h=await start(browser,srv.url,{vp:{width:vw,height:vh},touch:true}),{p,w}=h,bad=[],see=async n=>{if(!(await h.fits()))bad.push(n)};
+      await see('kalender');await h.plus('2027-01-15');await see('legg til');await h.x('w:ride');await p.fill('#obQ','15 min I1, 4 x 8 min I3 p 2 min, 10 min I1');await h.a('quick');await h.a('sel:1');await h.a('more');await see('sykkel');await h.save();
+      await h.ny('2027-01-15','swim','400 m rolig, 10 x 100 m I3 p 20 s');await h.a('sel:1');await see('svøm');await h.save();
+      await h.ny('2027-01-15','str');await p.locator('[data-a^="tpl:"]').first().click();await w(80);await see('styrke');await h.save();
+      await h.plus('2027-01-16');await h.x('race');await see('konkurranse');const over=await p.evaluate(()=>{const b=document.querySelector('#xsB');return b.scrollWidth-b.clientWidth});if(over>1)bad.push('konkurranse '+over+' px');await p.click('#xs [data-x="close"]');await w(60);
+      if(await p.isVisible('#xs')){await p.click('#xs [data-x="close"]');await w(60)}
+      for(const t of ['bib','plan','soner']){await h.a('tab:'+t);await w(150);await see(t);const o=await p.evaluate(()=>[...document.querySelectorAll('#plB .card2')].some(c=>[...c.querySelectorAll('td,input,button,p')].some(e=>e.getBoundingClientRect().right>c.getBoundingClientRect().right+1)));if(o)bad.push(t+': stikker ut av kortet')}
+      await h.a('tab:plan');await h.a('wiz');await see('veiviser');await h.a('wzok');await w(80);await see('plan');await h.a('pplace');await see('legg inn');await h.x('ok');await w(150);await h.a('review');await see('se over');
+      ok(!bad.length&&!p.errs.length,vw+' × '+vh+': alt får plass i bredden',[...bad,...p.errs].join(', '));await h.c.close()}));
+
+    const h=await start(browser,srv.url,{vp:{width:390,height:844},touch:true}),{p,s,w}=h,cdp=await h.c.newCDPSession(p);
+    ok((await p.$$('.dy')).length===7&&/^Uke 2/.test(await p.innerText('.wt')),'telefonen viser én uke som liste');
+    const T=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+    await h.ev('2027-01-13','Rolig 45 min').scrollIntoViewIfNeeded();const b=await h.ev('2027-01-13','Rolig 45 min').boundingBox();
+    // et kort sveip ruller siden, og flytter ingenting
+    await T('touchStart',b.x+60,b.y+20);for(let i=1;i<6;i++)await T('touchMove',b.x+60,b.y+20-i*14);await T('touchEnd');await w(250);
+    ok(await h.count()===0&&!(await p.$('.ghost')),'et sveip flytter ikke økta');
+    await p.evaluate(()=>document.querySelector('[data-d="2027-01-13"]').scrollIntoView({block:'center'}));await w(300);
+    const c=await h.ev('2027-01-13','Rolig 45 min').boundingBox(),d=await p.locator('[data-d="2027-01-14"]').boundingBox();
+    await T('touchStart',c.x+60,c.y+20);await w(420);const up=!!(await p.$('.ghost'));for(let i=1;i<=8;i++)await T('touchMove',c.x+60,c.y+20+(d.y+40-c.y-20)*i/8);await w(60);await T('touchEnd');await w(200);
+    ok(up&&(await h.names('2027-01-14')).includes('Rolig 45 min')&&!(await p.isVisible('#xs')),'hold inne og dra flytter økta',J(await h.names('2027-01-14')));
+    ok(!p.errs.length,'ingen feil i nettleseren',p.errs.join(' | '));await h.c.close();
+
+    // uten nøkkel, og så med
+    const k=await start(browser,srv.url,{vp:{width:390,height:844},touch:true,key:false}),q=k.p;
+    ok(/ligger bare på denne enheten/.test(await q.innerText('#plB .tip'))&&!k.s.log.length,'uten nøkkel virker kalenderen på enheten');
+    await k.ny('2027-01-15','run','30 min I2');await k.save();await k.a('key');await q.fill('#xs [data-f="k"]','testnokkel');await k.x('ok');await q.waitForSelector('[data-d="2027-01-13"] .ev');await k.w(200);
+    ok((await k.names('2027-01-15')).length===1&&(await k.names('2027-01-13')).length===2&&await k.count()===1&&/ikke sendt/.test(await q.innerText('#plBar')),'når nøkkelen legges inn, hentes planen, og økta du hadde laget, er klar til å sendes',J(await k.names('2027-01-15')));
+    ok(!q.errs.length&&!k.s.bad.length,'ingen feil i nettleseren',[...q.errs,...k.s.bad].join(' | '));
+  }};
+};

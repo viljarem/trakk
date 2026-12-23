@@ -5,7 +5,7 @@ module.exports=({open,ok,txt,settle,waitFor,decodeFit,saveDownload})=>({
   async import({browser,srv}){
     console.log('11. Import av styrkeøkter, statistikk og avlastning');
     const TEKST=['# Oppdiktede tall','Mal: Helkropp B','Knebøy: 2 × 5, pause 150 s','Pull-ups med avlastning: 2 x 6','Planke: 1 × 1:00','',
-      '3.2.2023 Helkropp B','Knebøy: oppv. 40 kg x 8; 80 kg x 5, 5','Pull-ups med avlastning: −20 kg × 6, 5','Kabelroing: 35 kg × 12, 10','Hofteløft: 12, 11 per side','Planke: 0:50, 1:05','',
+      '3.2.2023 Helkropp B','Knebøy: oppv. 40 kg x 8; 80 kg x 5, 5','Pull-ups med avlastning: −20 kg × 6, 5','Landmineroing: 35 kg × 12, 10','Hofteløft: 12, 11 per side','Planke: 0:50, 1:05','',
       '10.02.23 Helkropp B','Knebøy: 82,5 kg × 5, 4 (med belte)','pull-ups med avlastning: 15 kg * 6','Planke: 70 s','3 sett · 700 kg · RPE 8',
       '2023-02-17','Bench: +60 kg × 5'].join('\r\n');
     const posts=p=>p.icu.filter(x=>x.method!=='GET');
@@ -21,7 +21,7 @@ module.exports=({open,ok,txt,settle,waitFor,decodeFit,saveDownload})=>({
     await p.click('.tabs [data-t=ferdig]');await p.click('#bImp');
     ok(await p.isDisabled('#xs [data-x=save]'),'uten tekst er det ingenting å legge inn');
     await p.setInputFiles('#fImp',file);await settle(p);fs.unlinkSync(file);
-    ok(await prev()==='3 økter fra 3. feb. 2023 til 17. feb. 2023, 16 sett Mal: Helkropp B, 3 øvelser Nye øvelser: Kabelroing, Hofteløft','forhåndsvisningen sier hva som blir lagt inn',await prev());
+    ok(await prev()==='3 økter fra 3. feb. 2023 til 17. feb. 2023, 16 sett Mal: Helkropp B, 3 øvelser Nye øvelser: Landmineroing, Hofteløft','forhåndsvisningen sier hva som blir lagt inn',await prev());
     ok((await rides()).length===0,'ingenting lagres før du trykker Legg inn');
     await save();
     let r=await rides();
@@ -30,7 +30,7 @@ module.exports=({open,ok,txt,settle,waitFor,decodeFit,saveDownload})=>({
     ok(JSON.stringify(vals(it(0,'Knebøy')))==='[[40,8],[80,5],[80,5]]'&&it(0,'Knebøy').sets[0].w===1&&!it(0,'Knebøy').sets[1].w&&it(1,'Knebøy').sets[0].kg===82.5&&it(1,'Knebøy').note==='med belte','vekt, reps, oppvarming og merknad',JSON.stringify(vals(it(0,'Knebøy'))));
     ok(JSON.stringify(vals(it(0,'Pull-ups med avlastning')))==='[[-20,6],[-20,5]]'&&JSON.stringify(vals(it(1,'Pull-ups med avlastning')))==='[[-15,6]]','avlastning lagres med minus, også når fortegnet mangler',JSON.stringify(vals(it(1,'Pull-ups med avlastning'))));
     ok(JSON.stringify(vals(it(0,'Planke')))==='[[0,50],[0,65]]'&&vals(it(1,'Planke'))[0][1]===70&&r[1].rpe===8&&r[2].items[0].ex==='bench','tid, RPE og andre navn på øvelsene',JSON.stringify(vals(it(0,'Planke'))));
-    ok(it(0,'Kabelroing').k==='w'&&it(0,'Hofteløft').k==='b'&&it(0,'Hofteløft').sd===true,'nye øvelser får type etter hvordan de er skrevet');
+    ok(it(0,'Landmineroing').k==='w'&&it(0,'Hofteløft').k==='b'&&it(0,'Hofteløft').sd===true,'nye øvelser får type etter hvordan de er skrevet');
     ok(r[0].vol===40*8+80*10+35*22,'avlastning trekkes ikke fra volumet',r[0].vol);
 
     /* statistikk */
