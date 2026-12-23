@@ -97,7 +97,12 @@ async function show(){
   if(!inited){inited=true;await restore()}else if(seen!==who())fresh();
   if(!P.S.key)st.acts=local();
   P.paint();
-  if(P.S.key){if(Date.now()-st.at>4*60000)P.load();if(!P.Z.icu||Date.now()-P.Z.icu.at>864e5)P.icuZones().then(P.paint,()=>{})}
+  if(P.S.key){if(Date.now()-st.at>4*60000)P.load();if(!P.Z.icu||Date.now()-P.Z.icu.at>4*60000)zones()}
+}
+/* tersklene på intervals.icu hentes på nytt. Siden tegnes bare om når noe er endret (now: når de er byttet i Tråkk) */
+function zones(now){
+  const k=()=>JSON.stringify({...P.Z.icu,at:0})+P.Z.swim.css,a=k();
+  return P.icuZones().then(()=>{if((now||k()!==a)&&isShown()&&!O.isOpen())P.paint()},()=>{});
 }
 root.TraakkPlan={start(ctx){
   P.init(ctx);Object.assign(P,{isShown,fresh});st.side=ctx.store.get('planSide',false);
@@ -113,6 +118,6 @@ root.TraakkPlan={start(ctx){
     else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&(st.ed||st.tab==='kal')){e.preventDefault();const f=document.activeElement&&document.activeElement.closest('[data-strip]');step(e.key==='ArrowLeft'?-1:1);if(f){const b=P.body.querySelector('[data-strip] [tabindex="0"]');if(b)b.focus()}}
   });
   let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(isShown()&&!O.isOpen())P.paint()},120)});
-  return {show,leave(cb){if(P.sending()){ctx.toast('Vent til alt er sendt');return false}if(O.isOpen()){if(O.isDirty()){O.leave(cb);return false}O.leave(()=>{})}return true}};
+  return {show,zones:()=>zones(true),leave(cb){if(P.sending()){ctx.toast('Vent til alt er sendt');return false}if(O.isOpen()){if(O.isDirty()){O.leave(cb);return false}O.leave(()=>{})}return true}};
 }};
 })(self);

@@ -42,8 +42,8 @@ const PARTS={
     let posts=0;
     const icu=(i,q)=>q.method()==='GET'?{status:200,body:'[]'}:++posts===1?{status:422,body:''}:posts===2?{status:500,body:''}:{status:201,body:JSON.stringify({id:'i123',activities:[{id:'i123'}]})};
     let p=await open(browser,srv.url,{settings:{key:'testkey',veE:20,ve1:28,ve2:40,veT:55},icu});
-    await waitFor(()=>p.icu.length>0);
-    ok(p.ext.length===1&&p.icu[0].method==='GET'&&/^https:\/\/intervals\.icu\/api\/v1\/athlete\/0\/events\?oldest=\d{4}-\d\d-\d\d&newest=\d{4}-\d\d-\d\d&category=WORKOUT$/.test(p.ext[0]),'ved oppstart hentes bare planlagte økter fra intervals.icu',p.ext.join(' '));
+    await waitFor(()=>p.icu.length>2);const E0=p.ext.map(u=>u.replace(/^https:\/\/intervals\.icu\/api\/v1\/athlete\/0\//,'').replace(/\d{4}-\d\d-\d\d/g,'D')).sort().join(' ');
+    ok(p.icu.every(x=>x.method==='GET')&&E0==='custom-item events?oldest=D&newest=D&category=WORKOUT sport-settings','ved oppstart hentes bare planlagte økter og terskler fra intervals.icu',E0);
     ok(await p.isVisible('#home')&&(await p.$$('#home .hc')).length===4&&!(await p.isVisible('.dock'))&&!(await p.isVisible('#cHr')),'forsiden med fire valg vises ved oppstart');
     await p.click('#home [data-s=bike]');
     ok(!(await p.isVisible('#home'))&&await p.isVisible('.dock')&&await txt(p,'okH')==='Sykkel','sykkel åpnes fra forsiden');
@@ -232,7 +232,7 @@ const PARTS={
     await p.click('#qEnd');await p.click('[data-x=drop]');await settle(p);
     ok(!(await isLive())&&await dbGet(p,'kv','strCurrent')===null&&(await p.$$('#hist .hrow')).length===1,'økt uten sett forkastes');
     await p.click('.tabs [data-t=okter]');await p.click('#bFetch');await waitFor(()=>p.icu.filter(x=>x.method==='GET').length>=3);await settle(p);
-    const gets=p.icu.filter(x=>x.method==='GET');
+    const gets=p.icu.filter(x=>x.method==='GET'&&/events\?/.test(x.url));
     ok(gets.length===3&&gets.every(x=>/\/athlete\/0\/events\?oldest=.+&category=WORKOUT$/.test(x.url))&&await txt(p,'toast')==='1 styrkeøkt planlagt neste 7 dager'&&(await p.$$('#slist [data-sp]')).length===1&&/Styrke A/.test(await p.innerText('#slist')),'«Hent» oppdaterer planen, og i styrkemodus vises bare styrkeøkter',gets.length+' hentinger · '+await txt(p,'toast'));
     await p.click('#slist [data-sp]');
     ok((await p.$$('#qList .qx')).length===2&&(await p.$$('.qx[data-i="0"] .qrow:not(.hd)')).length===3&&await p.getAttribute(row(0,0)+' [data-f=kg]','placeholder')==='70'&&await p.getAttribute(row(0,0)+' [data-f=reps]','placeholder')==='5'&&await p.getAttribute(row(1,0)+' [data-f=secs]','placeholder')==='40'&&/Plan 70 kg/.test(await tx('.qx[data-i="0"] .qsub')),'planen leses: øvelser, sett, reps, sekunder og vekt');
@@ -335,6 +335,7 @@ const PARTS={
 
   ...require('./soner')({ok,txt,settle}),
   ...require('./tyme')({ok,txt,settle}),
+  ...require('./terskler')({ok,txt,settle}),
   ...require('./bluetooth')({open,ok,txt,settle}),
   ...require('./importer')({open,ok,txt,settle,waitFor,decodeFit,saveDownload}),
   ...require('./kjerne')({ok}),

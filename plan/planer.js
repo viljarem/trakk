@@ -136,17 +136,18 @@ function zoneTab(){
   <section class="card2 s-swim"><h3><span class="ei">${I.swim}</span>Svøm</h3>${inp('css',Z.swim.css?K.mmss(Z.swim.css):'','per 100 m','CSS (terskelfart)','swim.s',[T.swim.s,A.swim&&A.swim.s],v=>K.mmss(100/v)+' /100 m')}
     <div class="css"><p class="hint">Har du ikke CSS? Svøm 400 m og 200 m så fort du klarer, med god pause mellom, og skriv inn tidene:</p><div class="two"><label class="fl"><span>400 m</span><input data-f="z:t400" value="${st.t400||''}" placeholder="7:20" autocomplete="off"></label><label class="fl"><span>200 m</span><input data-f="z:t200" value="${st.t200||''}" placeholder="3:30" autocomplete="off"></label></div>${cssTxt()}</div>
     ${tab('swim',[['s','Fart']])}${P.S.key&&Z.swim.css&&A.at&&(!A.swim||!A.swim.s||Math.abs(100/A.swim.s-Z.swim.css)>=.5)?`<div class="tip in"><p>${A.swim&&A.swim.s?'intervals.icu har en annen CSS.':'intervals.icu har ingen CSS. Uten den kan ikke klokka få målfart i svømmeøktene.'}</p><button class="btn sec" data-a="csssend">Lagre CSS på intervals.icu</button></div>`:''}</section></div>
-  <p class="hint">Endrer du en terskel, gjelder den nye økter. Øktene som ligger i kalenderen, har mål i prosent og følger terskelen på intervals.icu.</p>`;
+  <p class="hint">${P.S.key?'Tersklene følger intervals.icu. Skriver du inn et annet tall, gjelder det bare på denne enheten, og bare i nye økter.':'Endrer du en terskel, gjelder den nye økter.'} Øktene som ligger i kalenderen, har mål i prosent og følger terskelen på intervals.icu.</p>`;
 }
 const cssNow=()=>{const a=pz(st.t400||''),b=pz(st.t200||'');return a&&b?K.cssOf(a,b):null};
 const cssTxt=()=>{const c=cssNow();return st.t400&&st.t200?c&&c>=50&&c<300?`<p class="xsum">CSS: <b>${K.mmss(c)} per 100 m</b> <button class="lnk" data-a="cssuse">Bruk</button></p>`:'<p class="hint warn">Sjekk tidene. 400 m skal ta mer enn dobbelt så lang tid som 200 m.</p>':''};
-/* tersklene på intervals.icu. Det som mangler her, fylles ut. Det du har lagt inn selv, endres bare når du trykker «bruk» */
+/* tersklene på intervals.icu. Tallene for sykkel og løp byttes i index.html når de er endret der (pullTh). CSS for svøm følger samme regel her.
+   Har du et annet tall selv, vises begge, med «bruk» */
 async function icuZones(){
   const L=await P.req('/sport-settings')||[],Z=P.Z,A={at:Date.now()},get=s=>L.find(x=>(x.types||[]).some(t=>K.sportOf(t)===s&&/^(Ride|Run|Swim)$/.test(t)))||L.find(x=>(x.types||[]).some(t=>K.sportOf(t)===s));
   const r=get('ride'),l=get('run'),s=get('swim');
-  if(r){A.ride={p:r.ftp||null,h:r.lthr||null};Object.assign(Z.ride,{max:r.max_hr||null,pz:r.power_zones||null,hz:r.hr_zones||null});if(!P.S.lthrB&&r.lthr){P.S.lthrB=r.lthr;P.C.saveS();P.C.synced()}}
-  if(l){A.run={s:l.threshold_pace||null,h:l.lthr||null,p:l.ftp||null};Object.assign(Z.run,{max:l.max_hr||null,pz:l.power_zones||null,hz:l.hr_zones||null,sz:l.pace_zones||null})}
-  if(s){A.swim={id:s.id,s:s.threshold_pace||null};if(!Z.swim.css&&s.threshold_pace)Z.swim.css=Math.round(1000/s.threshold_pace)/10}
+  if(r){A.ride={p:r.indoor_ftp||r.ftp||null,h:r.lthr||null};Object.assign(Z.ride,{max:r.max_hr||null,pz:r.power_zones||null,hz:r.hr_zones||null})}
+  if(l){A.run={s:l.threshold_pace||null,h:l.lthr||null,p:l.indoor_ftp||l.ftp||null};Object.assign(Z.run,{max:l.max_hr||null,pz:l.power_zones||null,hz:l.hr_zones||null,sz:l.pace_zones||null})}
+  if(s){A.swim={id:s.id,s:s.threshold_pace||null};if(A.swim.s&&A.swim.s!==((Z.icu||{}).swim||{}).s)Z.swim.css=Math.round(1000/A.swim.s)/10}
   Z.icu=A;P.saveZ();return A;
 }
 function zUse(k){const A=P.Z.icu||{},[s,m]=k.split('.'),v=A[s]&&A[s][m];if(!v)return;

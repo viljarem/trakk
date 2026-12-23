@@ -7,7 +7,7 @@ module.exports=({ok})=>{
   async function start(browser,url,o={}){
     const c=await browser.newContext({viewport:o.vp||{width:1280,height:900},locale:'nb-NO',timezoneId:'Europe/Oslo',...(o.touch?{hasTouch:true,isMobile:true}:{})}),p=await c.newPage(),s=o.s||icu.make(TODAY);
     p.errs=[];p.files=[];p.setDefaultTimeout(8000);p.on('pageerror',e=>p.errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|ERR_/.test(m.text()))p.errs.push(m.text())});
-    p.on('request',r=>{const m=r.url().match(/\/(plan\/[^?]+)\?v=(\w+)/);if(m)p.files.push(m[1])});
+    p.on('request',r=>{const m=r.url().match(/\/(plan\/[^?]+)\?v=(\w+)/);if(m&&m[1]!=='plan/tyme.js')p.files.push(m[1])});   // tyme.js hører til tersklene og hentes med dem
     await p.clock.install({time:new Date(TODAY+'T09:00:00+01:00')});await icu.mount(p,s);await p.addInitScript(mockDevices);
     await p.addInitScript(k=>{if(sessionStorage.getItem('t'))return;sessionStorage.setItem('t','1');localStorage.setItem('trakk.settings',JSON.stringify({v:1,key:k,ath:'0',ftp:250,tPace:270,rFtp:280,lthr:170}))},o.key===false?'':'testnokkel');
     await p.goto(url);const w=ms=>p.waitForTimeout(ms),h={c,p,s,w};
@@ -339,8 +339,10 @@ module.exports=({ok})=>{
     await p.locator('.lr',{hasText:'5 × 3 min I4'}).click();await h.x('put');await h.x('d:2027-01-15');ok((await h.names('2027-01-15')).includes('5 × 3 min I4'),'økta kan legges rett i kalenderen');
 
     // soner
-    await h.a('tab:soner');await p.waitForSelector('[data-a="zuse:ride.p"]');
-    ok(/intervals\.icu: 260 W · bruk/.test(await p.innerText('.zg'))&&await p.inputValue('[data-f="z:ftp"]')==='250','avvik fra intervals.icu vises, men endres ikke av seg selv');
+    await h.a('tab:soner');await w(200);const f0=await p.inputValue('[data-f="z:ftp"]'),av0=await p.isVisible('[data-a^="zuse:"]');
+    await p.fill('[data-f="z:ftp"]','250');await p.keyboard.press('Tab');await p.waitForSelector('[data-a="zuse:ride.p"]');await h.a('tab:kal');await h.a('tab:soner');
+    ok(f0==='260'&&!av0,'tersklene er de samme som på intervals.icu',f0);
+    ok(/intervals\.icu: 260 W · bruk/.test(await p.innerText('.zg'))&&await p.inputValue('[data-f="z:ftp"]')==='250','et tall du skriver inn selv, blir stående, og avviket vises');
     await h.a('zuse:ride.p');ok(await p.inputValue('[data-f="z:ftp"]')==='260'&&await p.evaluate(()=>JSON.parse(localStorage.getItem('trakk.settings')).ftp)===260,'ett trykk bruker verdien i hele Tråkk');
     await h.a('open:z:ride');await p.fill('[data-f="b:ride:p:2"]','70');await p.keyboard.press('Tab');await w(80);const t1=await h.toast();await p.fill('[data-f="b:ride:p:2"]','98');await p.keyboard.press('Tab');await w(80);
     ok(/Grensene må øke/.test(t1)&&/80–98/.test(await p.innerText('.zg .s-ride'))===false&&await p.evaluate(()=>JSON.parse(localStorage.getItem('trakk.zones')).cfg.ride.p.join())==='65,80,98,108','sonegrensene kan endres, men ikke til noe som ikke går',t1);

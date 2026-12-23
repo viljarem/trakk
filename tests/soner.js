@@ -63,11 +63,11 @@ module.exports=({ok,txt,settle})=>({
     ok(!p.errs.length,'ingen feil i nettleseren',p.errs.join(' | '));await p.context().close();
 
     // sykkel uten terskelpuls: pulsen har sin egen stripe, og får soner når terskelen er lagt inn eller hentet
-    p=await open({width:1280,height:800},{...SONER,lthrB:0,veE:0,key:'testkey'},{icu:u=>/\/athlete\/0$/.test(u)?{sportSettings:[{types:['Run'],lthr:171},{types:['Ride','VirtualRide'],ftp:262,lthr:158}]}:[]});
+    let inne=false;p=await open({width:1280,height:800},{...SONER,lthrB:0,veE:0,key:'testkey'},{icu:u=>/\/sport-settings$/.test(u)&&inne?[{types:['Run'],lthr:171},{types:['Ride','VirtualRide'],ftp:262,lthr:158}]:[]});
     await p.click('#home [data-s=bike]');await bpm(p,150);for(const d of ['#cTr','#cHr'])await p.click(d);
     await p.click('#wlist [data-go=ex2]');await p.click('#bStart');await p.clock.runFor(20000);
     ok(!(await les(p)).band&&!(await p.isVisible('#hVz'))&&!/Puls/.test(await lg(p)),'uten terskelpuls vises pulsen uten soner');
-    await p.click('#bView');await p.click('.tabs [data-t=innst]');await p.click('#bFtp');await settle(p);
+    await p.click('#bView');await p.click('.tabs [data-t=innst]');inne=true;await p.click('#bFtp');await settle(p);
     ok(await p.inputValue('#sFtp')==='262'&&await p.inputValue('#sLthrB')==='158'&&await txt(p,'toast')==='Hentet FTP 262 W, puls 158','«Hent terskler» tar med terskelpulsen på sykkel',await txt(p,'toast'));
     await p.click('#bView');await p.clock.runFor(2000);g=await les(p);
     ok(near(g.puls,2.17)&&await txt(p,'hVz')==='I3','og grafen får soner med en gang',g.puls+' · '+await txt(p,'hVz'));

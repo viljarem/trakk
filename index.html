@@ -710,7 +710,7 @@ body.live #strBar{display:flex}
 <div class="cell"><label for="sAuto">Last opp automatisk</label><input id="sAuto" type="checkbox" class="sw"></div>
 <div class="cell strhide"><button id="bFtp">Hent terskler fra intervals.icu</button></div>
 </div>
-<div class="gf">Nøkkelen finner du under Settings → Developer på intervals.icu. Alt lagres bare i denne nettleseren.</div>
+<div class="gf">Nøkkelen finner du under Settings → Developer på intervals.icu. Den lagres bare i denne nettleseren. Planlagte økter og terskler hentes av seg selv, så de er like på alle enhetene dine. En terskel du skriver inn selv, gjelder bare her, til tallet endres på intervals.icu.</div>
 <div class="strhide">
 <div class="gh">Tymewear-soner (VE), <span class="runonly">løping</span><span class="bikeonly">sykkel</span></div>
 <div class="group">
@@ -721,7 +721,7 @@ body.live #strBar{display:flex}
 <div class="cell"><label for="sVeCal">VE-justering (%)</label><input id="sVeCal" type="number" min="50" max="200" inputmode="numeric"></div>
 <div class="cell"><button id="bTyme">Lag soneprofil på intervals.icu</button></div>
 </div>
-<div class="gf">Tallene fra terskeltesten i Tyme-appen, <span class="runonly">her for løping. Sykkel har egne tall.</span><span class="bikeonly">her for sykkel. Løping har egne tall.</span> Z1 er under Endurance, Z2 opp til VT1, Z3 opp til VT2, Z4 opp til Topp Z4 og Z5 over. Viser Tråkk en annen VE enn Tyme-appen, juster «VE-justering». Har du laget soneprofil, får de andre enhetene dine tallene med «Hent terskler».</div>
+<div class="gf">Tallene fra terskeltesten i Tyme-appen, <span class="runonly">her for løping. Sykkel har egne tall.</span><span class="bikeonly">her for sykkel. Løping har egne tall.</span> Z1 er under Endurance, Z2 opp til VT1, Z3 opp til VT2, Z4 opp til Topp Z4 og Z5 over. Viser Tråkk en annen VE enn Tyme-appen, juster «VE-justering». Har du laget soneprofil, får de andre enhetene dine tallene av seg selv.</div>
 </div>
 <div class="gh">Lyd</div>
 <div class="group">
@@ -752,7 +752,7 @@ body.live #strBar{display:flex}
 </div>
 <div class="gh">Personvern og data</div>
 <div class="group">
-<div class="cell" style="display:block;font-size:14px;line-height:1.45;color:var(--ink2);padding-block:12px">Alt lagres bare i denne nettleseren: innstillinger, API-nøkkel, ruter og økter. Tråkk har ingen egen server og ingen sporing. Data sendes bare til intervals.icu når du henter eller sender økter, planer og soner, og til karttjenestene når du bruker Ruter: OpenStreetMap får kartutsnittet, FOSSGIS får punktene du setter, og Kartverket får punkter langs ruten. De får også se hvilket nettsted kallet kommer fra. «Spør Claude» i Planlegg åpner claude.ai med teksten du ser, og ingenting mer.</div>
+<div class="cell" style="display:block;font-size:14px;line-height:1.45;color:var(--ink2);padding-block:12px">Alt lagres bare i denne nettleseren: innstillinger, API-nøkkel, ruter og økter. Tråkk har ingen egen server og ingen sporing. Data sendes bare til intervals.icu når økter, planer og terskler hentes eller sendes, og til karttjenestene når du bruker Ruter: OpenStreetMap får kartutsnittet, FOSSGIS får punktene du setter, og Kartverket får punkter langs ruten. De får også se hvilket nettsted kallet kommer fra. «Spør Claude» i Planlegg åpner claude.ai med teksten du ser, og ingenting mer.</div>
 <div class="cell"><label>Kontakt</label><a class="mail"></a></div>
 <div class="cell"><label>Lagret på denne enheten</label><span id="dbInfo" style="color:var(--ink2);font-size:17px">–</span></div>
 <div class="cell"><button id="bWipe" style="color:var(--red)">Slett alle data på denne enheten</button></div>
@@ -806,7 +806,7 @@ let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('s
 
 /* ---------- filer som hentes først når de trengs ----------
    Tallet etter fila er en kontrollsum av innholdet, så nettleseren aldri blander gammelt og nytt. «npm run sum» oppdaterer dem, og npm test sjekker at de stemmer. */
-const FILES={'plan/stil.css':'985601a743','plan/figur.js':'658d1c070b','plan/kjerne.js':'0ac4a85496','plan/felles.js':'745df3c8d3','plan/okt.js':'f1f3cf4352','plan/skjerm.js':'129e2f6520','plan/ark.js':'6fa99e4226','plan/planer.js':'a842ba4880','plan/send.js':'08862ffc93','plan/claude.js':'a97af1302c','plan/start.js':'210ea2eeda','plan/tyme.js':'c04f8ad03f'};
+const FILES={'plan/stil.css':'985601a743','plan/figur.js':'658d1c070b','plan/kjerne.js':'0ac4a85496','plan/felles.js':'745df3c8d3','plan/okt.js':'f1f3cf4352','plan/skjerm.js':'129e2f6520','plan/ark.js':'6fa99e4226','plan/planer.js':'9e559344b1','plan/send.js':'08862ffc93','plan/claude.js':'a97af1302c','plan/start.js':'a6966039ce','plan/tyme.js':'9d78485bda'};
 const got={};
 const hent=f=>got[f]||(got[f]=new Promise((res,rej)=>{
   const css=f.endsWith('.css'),e=document.createElement(css?'link':'script'),u=f+'?v='+FILES[f];
@@ -815,18 +815,17 @@ const hent=f=>got[f]||(got[f]=new Promise((res,rej)=>{
 
 /* ---------- innstillinger ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('trakk.'+k);return v===null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('trakk.'+k,JSON.stringify(v))}catch{}}};
-const S=Object.assign({ftp:250,key:'',ath:'0',src:'trainer',step:10,auto:true,ckW:10,ckP:5,vgear:true,ring:50,cog:18,kg:75,bike:8,feel:100,diUp:'1',sport:'bike',tPace:270,rFtp:280,lthr:170,lthrB:0,spdSrc:'stryd',sCal:100,tmSpd:10,veE:0,ve1:0,ve2:0,veT:0,veEr:0,ve1r:0,ve2r:0,veTr:0,ty:{},veCal:100,speak:true,restS:90,restC:45,kgStep:2.5},store.get('settings',{}));
+const S=Object.assign({ftp:250,key:'',ath:'0',src:'trainer',step:10,auto:true,ckW:10,ckP:5,vgear:true,ring:50,cog:18,kg:75,bike:8,feel:100,diUp:'1',sport:'bike',tPace:270,rFtp:280,lthr:170,lthrB:0,spdSrc:'stryd',sCal:100,tmSpd:10,veE:0,ve1:0,ve2:0,veT:0,veEr:0,ve1r:0,ve2r:0,veTr:0,ty:{},th:{},veCal:100,speak:true,restS:90,restC:45,kgStep:2.5},store.get('settings',{}));
 if(!S.v){if(S.cog===17)S.cog=18;S.v=1}               // 17 tenner var forslaget i første versjon, men Zwift Cog har 14 eller 18
 const VEK=['veE','ve1','ve2','veT'];
 if(S.v<2){for(const k of VEK)S[k+'r']=S[k];S.lthrB=S.lthrB||(store.get('zones',{}).ride||{}).h||0;S.v=2}   // tersklene for VE var felles, og terskelpulsen på sykkel lå i Planlegg
 const RUN=()=>S.sport==='run',STR=()=>S.sport==='str';
 const saveS=()=>store.set('settings',S);
-$('sFtp').value=S.ftp;$('sLthrB').value=S.lthrB||'';$('sKey').value=S.key;$('sAth').value=S.ath;$('sSrc').value=S.src;$('sStep').value=S.step;$('sAuto').checked=S.auto;$('sCkW').value=S.ckW;$('sCkP').value=S.ckP;$('sVg').checked=S.vgear;$('sRing').value=S.ring;$('sCog').value=S.cog;$('sKg').value=S.kg;$('sBike').value=S.bike;$('sFeel').value=S.feel;$('sDiUp').value=S.diUp;
-$('sFtp').addEventListener('change',e=>{S.ftp=+e.target.value||250;saveS();renderList();draw()});
-$('sLthrB').addEventListener('change',e=>{S.lthrB=+e.target.value||0;saveS();paintLive();draw()});
-$('sKey').addEventListener('change',e=>{S.key=e.target.value.trim();saveS();for(const m of hist)if(m.up&&m.up.auth)m.up.auth=false;paintUp();retryPending();
-  dropPlans();fetchPlans(true)});
-$('sAth').addEventListener('change',e=>{S.ath=e.target.value.trim()||'0';saveS();dropPlans();fetchPlans(true)});
+$('sKey').value=S.key;$('sAth').value=S.ath;$('sSrc').value=S.src;$('sStep').value=S.step;$('sAuto').checked=S.auto;$('sCkW').value=S.ckW;$('sCkP').value=S.ckP;$('sVg').checked=S.vgear;$('sRing').value=S.ring;$('sCog').value=S.cog;$('sKg').value=S.kg;$('sBike').value=S.bike;$('sFeel').value=S.feel;$('sDiUp').value=S.diUp;
+$('sFtp').addEventListener('change',e=>{S.ftp=+e.target.value||250;saveS();thNew()});
+$('sLthrB').addEventListener('change',e=>{S.lthrB=+e.target.value||0;saveS();thNew()});
+$('sKey').addEventListener('change',e=>{S.key=e.target.value.trim();newIcu();for(const m of hist)if(m.up&&m.up.auth)m.up.auth=false;paintUp();retryPending()});
+$('sAth').addEventListener('change',e=>{S.ath=e.target.value.trim()||'0';newIcu()});
 $('sSrc').addEventListener('change',e=>{S.src=e.target.value;saveS()});
 $('sStep').addEventListener('change',e=>{S.step=Math.max(1,+e.target.value||10);saveS()});
 $('sAuto').addEventListener('change',e=>{S.auto=e.target.checked;saveS()});
@@ -839,13 +838,19 @@ $('sDiUp').addEventListener('change',e=>{S.diUp=e.target.value;saveS()});
 const parsePace=t=>{const m=String(t).trim().match(/^(\d{1,2})(?:[:.,](\d{1,2}))?$/);return m?(+m[1])*60+(+(m[2]||0)):null};
 const fmtPace=kmh=>kmh>0.5?fmt(3600/kmh):'–';
 const thrKmh=()=>3600/(S.tPace||270);
-$('sTp').value=fmt(S.tPace);$('sRftp').value=S.rFtp;$('sLthr').value=S.lthr;$('sSpdSrc').value=S.spdSrc;$('sSCal').value=S.sCal;$('sSpeak').checked=S.speak;
-/* VE-feltene viser tallene for idretten du er i. Sykkel har veE, ve1 …, og løping har veEr, ve1r … */
-const veK=(k,sp=S.sport)=>sp==='run'?k+'r':k,veIn=k=>$('s'+k[0].toUpperCase()+k.slice(1)),veForm=()=>{for(const k of VEK)veIn(k).value=S[veK(k)]||''};
+$('sSpdSrc').value=S.spdSrc;$('sSCal').value=S.sCal;$('sSpeak').checked=S.speak;
+/* tersklene i feltene. VE er for idretten du er i: sykkel har veE, ve1 …, og løping har veEr, ve1r … Feltet du skriver i, får stå til du er ferdig */
+const veK=(k,sp=S.sport)=>sp==='run'?k+'r':k,veIn=k=>$('s'+k[0].toUpperCase()+k.slice(1));
+const thForm=()=>{for(const [e,v] of [[$('sFtp'),S.ftp],[$('sLthrB'),S.lthrB||''],[$('sTp'),fmt(S.tPace)],[$('sRftp'),S.rFtp],[$('sLthr'),S.lthr],...VEK.map(k=>[veIn(k),S[veK(k)]||''])])
+  if(e===document.activeElement)e.addEventListener('blur',thForm,{once:true});else e.value=v};
+/* en terskel er byttet. Watt, slag og distanse i øktene ble regnet om med tersklene da de ble lest, så de leses på nytt. Det gjelder også økta du har valgt, men ikke startet */
+const thNew=()=>{
+  thForm();const w=R.started?null:R.wo;for(const x of [...planned,w])if(x&&x.steps)x.segs=stepsToSegs(x.steps,[],x.sport==='run');
+  if(w)segInfo(w);renderList();paintLive();paintTarget();draw()};
 $('sVeCal').value=S.veCal;
-$('sTp').addEventListener('change',e=>{const v=parsePace(e.target.value);if(v&&v>=120&&v<=900){S.tPace=v;saveS();renderList();draw()}else toast('Skriv tempo som 4:30');e.target.value=fmt(S.tPace)});
-$('sRftp').addEventListener('change',e=>{S.rFtp=+e.target.value||280;saveS();renderList()});
-$('sLthr').addEventListener('change',e=>{S.lthr=+e.target.value||170;saveS();renderList();paintLive();draw()});
+$('sTp').addEventListener('change',e=>{const v=parsePace(e.target.value);if(v&&v>=120&&v<=900){S.tPace=v;saveS();thNew()}else toast('Skriv tempo som 4:30');e.target.value=fmt(S.tPace)});
+$('sRftp').addEventListener('change',e=>{S.rFtp=+e.target.value||280;saveS();thNew()});
+$('sLthr').addEventListener('change',e=>{S.lthr=+e.target.value||170;saveS();thNew()});
 $('sSpdSrc').addEventListener('change',e=>{S.spdSrc=e.target.value;saveS();paintTarget()});
 $('sSCal').addEventListener('change',e=>{S.sCal=+e.target.value||100;saveS()});
 $('sSpeak').addEventListener('change',e=>{S.speak=e.target.checked;saveS();if(S.speak){beep();say('Tale er på')}});
@@ -868,9 +873,8 @@ const zoneIn=(b,v)=>{const i=b.findIndex(x=>v<x);return i<0?4:i};
 const zAt=(b,v,lo=.3,hi=1.4)=>{const e=[b[0]*lo,...b,b[3]*hi],z=zoneIn(b,v);return (z+Math.max(0,Math.min(1,(v-e[z])/(e[z+1]-e[z]))))/5};
 
 /* arket der tallene fra Tymetesten legges inn, og sendingen til intervals.icu, ligger i plan/tyme.js. S.ty er puls, tempo og watt fra testen, per idrett */
-const tyme=async f=>{await hent('plan/tyme.js');return f(TraakkTyme,{S,auth,esc,log,toast,xsOpen,xsClose,xsB:$('xsB'),VZ,VZC,
-  get:sp=>({...S.ty[sp],v:VEK.map(k=>S[veK(k,sp)])}),
-  put(sp,{v,...r}){if(v)VEK.forEach((k,i)=>{S[veK(k,sp)]=v[i]});S.ty={...S.ty,[sp]:{...S.ty[sp],...r}};saveS();veForm();paintLive();draw()}})};
+const tyPut=(sp,{v,...r})=>{if(v)VEK.forEach((k,i)=>{S[veK(k,sp)]=v[i]});S.ty={...S.ty,[sp]:{...S.ty[sp],...r}};saveS();thNew()};
+const tyme=async f=>{await hent('plan/tyme.js');return f(TraakkTyme,{S,auth,esc,log,toast,xsOpen,xsClose,xsB:$('xsB'),VZ,VZC,put:tyPut,get:sp=>({...S.ty[sp],v:VEK.map(k=>S[veK(k,sp)])})})};
 $('bTyme').addEventListener('click',()=>tyme((T,C)=>T.open(C,S.sport)).catch(e=>toast(e.message)));
 /* en lenke kan ha med tallene, for eksempel #tyme=run&ve=60,80,100,120. Arket åpnes ferdig utfylt, og ingenting lagres før du trykker */
 const tyLink=()=>{const h=location.hash;if(!h.startsWith('#tyme='))return;history.replaceState(null,'',location.pathname+location.search);tyme((T,C)=>T.link(C,h)).catch(e=>toast(e.message))};
@@ -1712,7 +1716,7 @@ async function icu(path,opt={}){
 }
 /* planlagte økter: hentes av seg selv når API-nøkkelen er lagt inn (i dag og sju dager fram), og huskes på enheten,
    så de finnes også uten nett. Økter du har gjort i Tråkk, kjennes igjen på koblingen til planen. */
-const PLAN_DAYS=7;let plansAt=0,plansGen=0;   // plansGen: et svar som kommer etter at nøkkelen er byttet eller data slettet, kastes
+const PLAN_DAYS=7;let plansAt=0,plansGen=0,thAt=0,thGen=0;   // plans: øktene, th: tersklene. At: sist hentet. Gen: et svar som kommer etter at nøkkelen er byttet eller data slettet, kastes
 const dayDiff=s=>{const d=new Date(s),t=new Date();return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5)};
 const dayLbl=s=>{const n=dayDiff(s);return n===0?'i dag':n===1?'i morgen':new Date(s).toLocaleDateString('no',{weekday:'long',day:'numeric',month:'short'}).replace(/\.$/,'')};
 const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
@@ -1725,11 +1729,12 @@ const byDone=l=>{const d=doneEv();return [...l.filter(w=>!d.has(String(w.eventId
 function setPlans(ev){
   ev=(ev||[]).filter(x=>x&&x.start_date_local&&dayDiff(x.start_date_local)>=0).sort((a,b)=>String(a.start_date_local).localeCompare(String(b.start_date_local)));
   plannedStr=ev.filter(x=>/weight|strength/i.test(x.type||'')).map(x=>({id:'icu'+x.id,eventId:x.id,name:x.name||'Styrkeøkt',desc:String(x.description||'').trim(),day:x.start_date_local}));
-  planned=ev.filter(x=>x.workout_doc&&x.workout_doc.steps&&/ride|run/i.test(x.type||'Ride')).map(x=>{const run=/run/i.test(x.type||'');const desc=woDesc(x);return {id:'icu'+x.id,eventId:x.id,name:x.name||'Økt',src:'intervals.icu',...(run?{sport:'run'}:{}),...(desc?{desc}:{}),day:x.start_date_local,segs:stepsToSegs(x.workout_doc.steps,[],run)}}).filter(w=>w.segs.length);
+  planned=ev.filter(x=>x.workout_doc&&x.workout_doc.steps&&/ride|run/i.test(x.type||'Ride')).map(x=>{const run=/run/i.test(x.type||'');const desc=woDesc(x);return {id:'icu'+x.id,eventId:x.id,name:x.name||'Økt',src:'intervals.icu',...(run?{sport:'run'}:{}),...(desc?{desc}:{}),day:x.start_date_local,steps:x.workout_doc.steps,segs:stepsToSegs(x.workout_doc.steps,[],run)}}).filter(w=>w.segs.length);
   renderPlans();
 }
 function renderPlans(){renderList();renderStrHome();renderHome()}
-function dropPlans(){plansGen++;plansAt=0;localStorage.removeItem('trakk.plans');setPlans([])}
+/* ny nøkkel eller ny atlet: det som er hentet før, gjelder ikke lenger */
+function newIcu(){plansGen++;thGen++;plansAt=thAt=0;S.th={};saveS();localStorage.removeItem('trakk.plans');setPlans([]);pullIcu()}
 async function fetchPlans(quiet){
   if(!S.key){if(!quiet)toast('Legg inn API-nøkkel under Innstillinger');return}
   const g=++plansGen;
@@ -1744,22 +1749,43 @@ async function fetchPlans(quiet){
       toast((n?n+' '+what+(n===1?'':'er'):'Ingen '+what+'er')+' planlagt neste '+PLAN_DAYS+' dager')}
   }catch(e){log('Henting: '+e.message+(e instanceof TypeError?' (nettverk/CORS)':''));if(!quiet)toast(e.message)}
 }
-const plansStale=()=>!!S.key&&Date.now()-plansAt>30*60000&&!R.started&&!Q;
-$('bFetch').addEventListener('click',()=>fetchPlans(false));
+/* det som hentes av seg selv: når appen åpnes, og når du kommer tilbake etter mer enn en halvtime, men aldri mens en økt pågår */
+const stale=at=>!!S.key&&Date.now()-at>30*60000&&!R.started&&!Q;
+function pullIcu(){if(stale(plansAt))fetchPlans(true);if(stale(thAt))pullTh()}
+$('bFetch').addEventListener('click',()=>{fetchPlans(false);if(S.key)pullTh()});
 $('woDesc').addEventListener('click',()=>{if(R.wo&&R.wo.desc)sheet({title:R.wo.name,text:R.wo.desc,ok:'Lukk'})});
-$('bFtp').addEventListener('click',async()=>{
-  const sp=S.sport,run=RUN(),got=[];
-  try{const s=((await icu('')).sportSettings||[]).find(s=>(s.types||[]).some(t=>run?/Run/.test(t):/Ride/.test(t)))||{};
-    if(run){
-      if(s.threshold_pace){S.tPace=Math.round(s.threshold_pace<20?1000/s.threshold_pace:s.threshold_pace);$('sTp').value=fmt(S.tPace);got.push('tempo '+fmt(S.tPace))}
-      if(s.ftp){S.rFtp=s.ftp;$('sRftp').value=s.ftp;got.push(s.ftp+' W')}if(s.lthr){S.lthr=s.lthr;$('sLthr').value=s.lthr;got.push('puls '+s.lthr)}}
-    else{if(s.ftp){S.ftp=s.ftp;$('sFtp').value=s.ftp;got.push('FTP '+s.ftp+' W')}if(s.lthr){S.lthrB=s.lthr;$('sLthrB').value=s.lthr;got.push('puls '+s.lthr)}}
-    saveS();renderList();
+/* ---------- terskler ----------
+   Med API-nøkkel følger tersklene det som står på intervals.icu, så de er like på alle enhetene dine. S.th er det som sto der sist: bare tall
+   som er endret der siden, byttes her. Et tall du skriver inn selv, blir derfor stående på denne enheten til det endres der.
+   «Hent terskler» (only) tar alle for idretten du er i. Tråkk brukes inne, så innendørs-FTP gjelder når den er satt. */
+const icuW=s=>s.indoor_ftp||s.ftp,TH=[['ftp','bike',icuW,v=>'FTP '+v+' W'],['lthrB','bike',s=>s.lthr,v=>'puls '+v],
+  ['tPace','run',s=>s.threshold_pace&&Math.round(1000/s.threshold_pace),v=>'tempo '+fmt(v)],['rFtp','run',icuW,v=>v+' W'],['lthr','run',s=>s.lthr,v=>'puls '+v]];
+async function pullTh(only){
+  const g=++thGen,got={run:[],bike:[]};
+  try{
+    const L=[].concat(await icu('/sport-settings')||[]),set=t=>L.find(s=>(s.types||[]).includes(t))||L.find(s=>(s.types||[]).some(x=>x.includes(t)))||{},src={bike:set('Ride'),run:set('Run')};
     /* intervals.icu har ingen vanlige soner for pust, så VE-tersklene ligger i soneprofilen Tråkk har laget der */
-    try{const v=await tyme(async(T,C)=>{const v=await T.read(C,sp);C.put(sp,v);return v});if(v.v)got.push('VE '+v.v.join('/').replace(/\./g,','))}catch(e){log('VE-terskler: '+e.message)}
-    paintLive();draw();toast(got.length?'Hentet '+got.join(', '):'Fant ingen terskler for '+(run?'løping':'sykling'))}
-  catch(e){toast(e.message)}
-});
+    const ty=await tyme((T,C)=>T.read(C)).catch(e=>log('Tyme-soner: '+e.message));
+    if(g!==thGen||!only&&(R.started||Q))return;   // byttet nøkkel, eller økta er i gang. Da er thAt som før, og de hentes når du kommer tilbake
+    const th={...S.th};
+    for(const [k,sp,f,txt] of TH){
+      const v=f(src[sp]);if(only&&only!==sp||!(v>0))continue;
+      if(only||th[k]!==v){if(only||S[k]!==v)got[sp].push(txt(v));S[k]=v}
+      th[k]=v;
+    }
+    for(const sp in got){
+      const r=ty&&ty[sp],j=JSON.stringify(r||{}),k='ty_'+sp,was=String(veB(sp));if(only&&only!==sp||j==='{}')continue;
+      if(only||th[k]!==j){tyPut(sp,r);if(r.v&&(only||String(veB(sp))!==was))got[sp].push('VE '+r.v.join('/').replace(/\./g,','))}
+      th[k]=j;
+    }
+    S.th=th;saveS();if(!only&&ty)thAt=Date.now();
+    const t=[['run','Løp'],['bike','Sykkel']].filter(([sp])=>got[sp].length).map(([sp,n])=>n+': '+got[sp].join(', ')).join('. ');
+    if(t){thNew();if(PL)PL.zones()}
+    if(only)toast(t?'Hentet '+got[only].join(', '):'Fant ingen terskler for '+(only==='run'?'løping':'sykling'));
+    else if(t){log('Nye terskler fra intervals.icu. '+t);toast('Nye terskler fra intervals.icu. '+t)}
+  }catch(e){log('Terskler: '+e.message);if(only)toast(e.message)}
+}
+$('bFtp').addEventListener('click',()=>pullTh(S.sport));
 
 /* ---------- økt-tilstand ---------- */
 const aggNew=()=>({n:0,w:0,cn:0,c:0,hn:0,h:0,hm:0});
@@ -1913,12 +1939,13 @@ addEventListener('keydown',e=>{
 $('modeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||R.wo||R.route)return;R.mode=b.dataset.m;
   for(const x of $('modeSeg').children)x.classList.toggle('act',x===b);applyTrainer()});
 
+/* hvilken repetisjon hvert steg er, og målet i klartekst til historikken */
+const segInfo=w=>{markReps(w.segs);w.segs.forEach((g,i)=>{R.segMap[R.gBase+i]={l:g.label||'',t:segValTxt(g,false),k:g.free?'free':g.kind||'power',f:g.free?0:(g.lo+g.hi)/2}})};
 function loadWorkout(w,keep){
   if(R.route)endRoute();
-  R.wo=w;R.woStart=R.el;R.scale=100;R.mode='erg';R.segI=-1;R.preI=null;markReps(w.segs);
+  R.wo=w;R.woStart=R.el;R.scale=100;R.mode='erg';R.segI=-1;R.preI=null;
   $('woDesc').hidden=!w.desc;$('woDesc').textContent=w.desc?w.desc.replace(/\s*\n+\s*/g,' · '):'';
-  if(!keep){R.gBase+=1000;R.woInfo={name:w.name,eventId:w.eventId||null};
-    w.segs.forEach((g,i)=>{R.segMap[R.gBase+i]={l:g.label||'',t:segValTxt(g,false),k:g.free?'free':g.kind||'power',f:g.free?0:(g.lo+g.hi)/2}})}
+  if(keep)markReps(w.segs);else{R.gBase+=1000;R.woInfo={name:w.name,eventId:w.eventId||null};segInfo(w)}
   for(const x of $('modeSeg').children)x.classList.toggle('act',x.dataset.m==='erg');
   $('bSkip').hidden=$('bEnd').hidden=false;$('modeSeg').hidden=true;
   toast('Økt lastet: '+w.name+'. Trykk Start.');applyTrainer();draw();scrollTo({top:0,behavior:'smooth'});
@@ -1946,7 +1973,7 @@ function setSport(sp,init,quiet){
   const tab=document.querySelector('.tabs .act');if(tab&&(tab.dataset.t==='ruter'&&S.sport!=='bike'||tab.dataset.t==='stat'&&!STR()))showTab('okter');
   $('okH').textContent=STR()?'Styrke':RUN()?'Løp':'Sykkel';
   R.mode='erg';for(const x of $('modeSeg').children)x.classList.toggle('act',x.dataset.m==='erg');
-  veForm();renderList();renderStrHome();paintLive();paintTarget();draw();
+  thForm();renderList();renderStrHome();paintLive();paintTarget();draw();
   if(!init){lastSent=null;applyTrainer(true);if(!quiet)toast(STR()?'Styrkemodus':RUN()?'Løpemodus':'Sykkelmodus')}
 }
 
@@ -1954,7 +1981,7 @@ function setSport(sp,init,quiet){
 const isHome=()=>document.body.classList.contains('home'),inPlan=()=>document.body.classList.contains('plan');
 function showHome(on){
   if(on&&(R.started||Q)){toast('Avslutt økta først');return}
-  document.body.classList.toggle('home',on);document.body.classList.remove('plan');$('plan').hidden=true;if(on){renderHome();if(plansStale())fetchPlans(true)}scrollTo(0,0);
+  document.body.classList.toggle('home',on);document.body.classList.remove('plan');$('plan').hidden=true;if(on){renderHome();pullIcu()}scrollTo(0,0);
 }
 function renderHome(){
   $('hDate').textContent=new Date().toLocaleDateString('no',{weekday:'long',day:'numeric',month:'long'});
@@ -1978,7 +2005,7 @@ async function openPlan(){
     addTpl(t){tpls.unshift(t);saveTpls();renderStrHome()},
     refresh(){fetchPlans(true)},
     setKey(k){$('sKey').value=k;$('sKey').dispatchEvent(new Event('change'))},
-    synced(){$('sFtp').value=S.ftp;$('sLthrB').value=S.lthrB||'';$('sTp').value=fmt(S.tPace);$('sRftp').value=S.rFtp;$('sLthr').value=S.lthr;renderList();paintLive();draw()}});
+    synced:thNew});
   document.body.classList.remove('home');document.body.classList.add('plan');$('plan').hidden=false;scrollTo(0,0);PL.show();
 }
 /* starter en økt fra planleggeren: {id, name, type, desc, date, steps (som i workout_doc)} */
@@ -1987,7 +2014,7 @@ function runEvent(x){
   if(/weight|strength/i.test(x.type))return strStart({name:x.name||'Styrkeøkt',eventId:x.id||null,note:x.desc,items:parsePlan(x.desc)});
   const run=/run/i.test(x.type),segs=stepsToSegs(x.steps,[],run);if(!segs.length)return toast('Økta har ingen steg å kjøre');
   const d=stripSteps(x.desc);setSport(run?'run':'bike',false,true);showHome(false);showTab('okter');
-  loadWorkout({id:'icu'+(x.id||'ny'),eventId:x.id||null,name:x.name||'Økt',src:'intervals.icu',...(run?{sport:'run'}:{}),...(d?{desc:d}:{}),day:x.date,segs});
+  loadWorkout({id:'icu'+(x.id||'ny'),eventId:x.id||null,name:x.name||'Økt',src:'intervals.icu',...(run?{sport:'run'}:{}),...(d?{desc:d}:{}),day:x.date,steps:x.steps,segs});
 }
 
 /* ---------- klokke ----------
@@ -2042,7 +2069,7 @@ async function wake(on){
   try{if(on){if(!wl&&'wakeLock' in navigator&&!document.hidden){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}
     else if(wl){const x=wl;wl=null;await x.release()}}catch(e){log('Skjermlås: '+e.message)}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){saveCurrent();if(Q)qSave()}else{if(R.started)stayAwake();else if(Q)wake(true);pump();repaint();if(Q)paintQ();if(plansStale())fetchPlans(true)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){saveCurrent();if(Q)qSave()}else{if(R.started)stayAwake();else if(Q)wake(true);pump();repaint();if(Q)paintQ();pullIcu()}});
 addEventListener('pagehide',()=>{saveCurrent();if(Q)qSave()});
 
 /* pågående økt lagres hvert 5. sekund, så den kan hentes fram etter krasj eller omlasting */
@@ -2422,7 +2449,7 @@ $('bDel').addEventListener('click',()=>{
 $('bWipe').addEventListener('click',()=>{
   if(R.started||Q){toast('Avslutt økta først');return}
   sheet({title:'Slette alle data?',text:'Innstillinger, API-nøkkel, ruter og alle økter fjernes fra denne nettleseren. Økter som er lastet opp til intervals.icu, blir liggende der.',ok:'Slett alt',no:'Avbryt',onOk:async()=>{
-    plansGen++;for(const k of Object.keys(localStorage))if(k.startsWith('trakk.'))localStorage.removeItem(k);
+    plansGen++;thGen++;for(const k of Object.keys(localStorage))if(k.startsWith('trakk.'))localStorage.removeItem(k);
     await DB.wipe();location.reload()}});
 });
 
@@ -3330,7 +3357,7 @@ setPlay(false);renderRoutes();setSport(S.sport,true);tyLink();
     hist=(await DB.all('rides')).sort((a,b)=>b.start-a.start);
     if(hist.length)await openRide(hist[0].id);else showRide();
     renderStrHome();renderHome();
-    const pc=store.get('plans',null);if(pc)setPlans(pc);fetchPlans(true);
+    const pc=store.get('plans',null);if(pc)setPlans(pc);pullIcu();
     /* styrkeøkt som pågikk: hentes fram av seg selv hvis den er fersk, ellers spør Tråkk */
     const sq=await DB.get('kv','strCurrent'),cur=await DB.get('kv','current');
     if(sq&&sq.items){

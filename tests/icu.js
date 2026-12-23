@@ -83,7 +83,7 @@ async function mount(p,s){
     if(m==='GET'&&path==='/events'){const a=u.searchParams.get('oldest'),b=u.searchParams.get('newest');return ok(s.ev.filter(e=>(e.end_date_local||e.start_date_local).slice(0,10)>=a&&e.start_date_local.slice(0,10)<=b))}
     if(m==='GET'&&path==='/activities')return ok(s.act);
     if(m==='GET'&&path==='/folders')return ok(s.fold);
-    if(m==='GET'&&path==='/sport-settings')return ok(s.sport);
+    if(m==='GET'&&path==='/sport-settings'){if(s.hold)await s.hold;return ok(s.sport)}                              // s.hold: svaret kommer når testen vil
     if(m==='GET'&&path==='')return ok({id:'i1',sportSettings:s.sport});
     let x;
     if(path==='/custom-item'){if(m==='GET')return ok(s.items);const e=itemErr(s,B);if(e)return no(422,e);const o={...B,id:++s.id,usage_count:0};s.items.push(o);if(s.onItem)s.onItem(o);return end(o)}

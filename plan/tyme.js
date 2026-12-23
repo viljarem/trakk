@@ -84,13 +84,13 @@ async function send(C,sp,v){
   }
   return P.map(p=>p.n);
 }
-/* tallene fra profilene som ligger der, så en ny enhet slipper å skrive dem inn */
-async function read(C,sp){
-  const items=await api(C,'/custom-item'),out={};
-  for(const k of SP[sp].rows){
+/* tallene fra profilene som ligger der, per idrett, så de andre enhetene slipper å skrive dem inn */
+async function read(C){
+  const items=[].concat(await api(C,'/custom-item')||[]),out={};
+  for(const sp in SP){out[sp]={};for(const k of SP[sp].rows){
     const it=find(items,code(sp,k)),z=it&&it.content.zones||[];if(z.length!==5||!z.slice(0,4).every(q=>typeof q.end==='number'&&free(q.end_anchor)))continue;
-    const b=row(k,z.slice(0,4).map(q=>show(k,ROW[k].pace?Math.round(1000/q.end):Math.round(q.end*10)/10)));if(Array.isArray(b))out[k]=b;
-  }
+    const b=row(k,z.slice(0,4).map(q=>show(k,ROW[k].pace?Math.round(1000/q.end):Math.round(q.end*10)/10)));if(Array.isArray(b))out[sp][k]=b;
+  }}
   return out;
 }
 
