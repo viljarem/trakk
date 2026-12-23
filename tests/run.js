@@ -117,8 +117,10 @@ const PARTS={
     ok(m.recordMesgs.length===ride.samples.length,'ett datapunkt per sekund',m.recordMesgs.length+' / '+ride.samples.length);
     const rec=m.recordMesgs[m.recordMesgs.length-1];
     ok(rec.power===210&&rec.heartRate===142&&rec.cadence===90,'watt, puls og kadens er med',JSON.stringify({w:rec.power,h:rec.heartRate,c:rec.cadence}));
-    ok(Math.abs(rec.enhancedRespirationRate-20)<.5&&Math.abs(rec.developerFields[0]-30)<.5,'pustefrekvens og VE er med',JSON.stringify({rf:rec.enhancedRespirationRate,dev:rec.developerFields}));
-    ok(m.fieldDescriptionMesgs.map(x=>x.fieldName).join()==='VE,TidalVolume','VE er beskrevet som eget felt',m.fieldDescriptionMesgs.map(x=>x.fieldName+' '+x.units).join(', '));
+    const dev=rec.developerFields||{},desc=m.fieldDescriptionMesgs.map(x=>x.fieldName+' '+x.units).join(', ');
+    ok(Math.abs(rec.enhancedRespirationRate-20)<.5&&Math.abs(dev[0]-30)<.5&&Math.abs(dev[1]-150)<3&&Math.abs(dev[2]-20)<.5,'VE, volum per pust og pustefrekvens er med',JSON.stringify({rf:rec.enhancedRespirationRate,dev}));
+    ok(desc==='tyme_minute_volume vol/min, tyme_tidal_volume vol/br, tyme_breath_rate br/min','pusten har feltnavnene intervals.icu leser',desc);
+    ok(m.recordMesgs.every(r=>!r.developerFields||r.developerFields[0]!==0),'sekunder uten pust er tomme, ikke null');
     ok(m.sessionMesgs[0].sport==='cycling'&&m.sessionMesgs[0].subSport==='indoorCycling','merket som innendørs sykling',m.sessionMesgs[0].sport+'/'+m.sessionMesgs[0].subSport);
     ok(m.lapMesgs.length>=3&&m.lapMesgs.length===m.sessionMesgs[0].numLaps,'runder per drag',m.lapMesgs.length+' runder');
     ok(Math.round(m.sessionMesgs[0].totalTimerTime)===ride.samples.length,'riktig treningstid',m.sessionMesgs[0].totalTimerTime);
@@ -332,6 +334,7 @@ const PARTS={
   },
 
   ...require('./soner')({ok,txt,settle}),
+  ...require('./tyme')({ok,txt,settle}),
   ...require('./bluetooth')({open,ok,txt,settle}),
   ...require('./importer')({open,ok,txt,settle,waitFor,decodeFit,saveDownload}),
   ...require('./kjerne')({ok}),

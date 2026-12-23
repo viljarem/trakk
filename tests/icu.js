@@ -39,7 +39,7 @@ const T={
 const WK=[[0,'Swim','Rolig svøm','se'],[1,'Ride','5 × 5 min I4','vo'],[2,'Run','Rolig 45 min','easy'],[2,'WeightTraining','Styrke bein','st'],[3,'Swim','10 × 100 m I3','sw'],[5,'Ride','Langtur 2 t 30 min','long'],[6,'Run','Langtur 1 t 20 min','rl']];
 
 function make(today){
-  const s={today,ev:[],act:[],fold:[],sport:[],log:[],bad:[],fail:[],id:9000,t:0};
+  const s={today,ev:[],act:[],fold:[],sport:[],items:[],log:[],bad:[],fail:[],id:9000,t:0};
   const put=x=>{const st=s.blind?[]:doc(x.description);const e={id:++s.id,uid:null,category:'WORKOUT',end_date_local:null,description:null,tags:null,indoor:false,target:'AUTO',color:null,push_errors:null,updated:'2027-01-01T00:00:'+String(s.t++).padStart(2,'0'),...x};
     if(e.category==='WORKOUT'&&st.length){e.workout_doc={steps:st};const d=total(st,'duration')+total(st,'distance')*(/Swim/.test(e.type)?1.35:.3);e.moving_time=Math.round(d);e.icu_training_load=Math.round(d/60*.9);const m=total(st,'distance');if(m)e.distance=m}
     else if(e.category==='WORKOUT')e.icu_training_load=e.icu_training_load??null;s.ev.push(e);return e};
@@ -61,6 +61,15 @@ function make(today){
   s.sport=[{id:11,types:['Ride','VirtualRide'],ftp:260,lthr:168,max_hr:190,power_zones:[55,75,90,105,120,150,999],hr_zones:[136,150,156,166,171,178,190],warmup_time:600},{id:12,types:['Run'],ftp:300,lthr:172,max_hr:192,threshold_pace:3.846,pace_zones:[77.5,87.7,94.3,100,103.4,111.5,999],hr_zones:[139,153,160,170,175,183,192]},{id:13,types:['Swim'],threshold_pace:null,lthr:null,custom_field:{a:1}}];
   return s;
 }
+/* reglene nettsiden deres har for soneprofiler. Gir hva som er galt */
+const STREAMS=['watts','heartrate','velocity_smooth','cadence','respiration','tidal_volume','tidal_volume_min'];
+function itemErr(s,b){
+  const c=b.content||{},z=c.zones,num=v=>typeof v==='number';
+  if(!b.name||!b.type)return 'mangler navn eller type';if(!['PRIVATE','FOLLOWERS','PUBLIC'].includes(b.visibility))return 'ukjent synlighet';if(b.type!=='ZONES')return '';
+  if(!/^[A-Z][A-Za-z0-9]*$/.test(c.code||''))return 'koden må være CamelCase';if(s.items.some(o=>o.type===b.type&&o.content.code===c.code&&o.id!==b.id))return 'koden finnes fra før';
+  if(!STREAMS.includes(c.stream_type))return 'ukjent datastrøm';if(!Array.isArray(z)||!z.length||new Set(z.map(q=>q.id)).size!==z.length)return 'soner mangler eller har lik id';
+  return z.some(q=>!/^\w+$/.test(q.id)||!q.name||!num(q.start)&&!num(q.end)||q.start!=null&&!num(q.start)||q.end!=null&&!num(q.end)||num(q.start)&&num(q.end)&&q.end<q.start)?'ugyldig sone':'';
+}
 /* p = side eller kontekst i Playwright */
 async function mount(p,s){
   await p.route('https://intervals.icu/**',async r=>{
@@ -75,8 +84,12 @@ async function mount(p,s){
     if(m==='GET'&&path==='/activities')return ok(s.act);
     if(m==='GET'&&path==='/folders')return ok(s.fold);
     if(m==='GET'&&path==='/sport-settings')return ok(s.sport);
+    if(m==='GET'&&path==='')return ok({id:'i1',sportSettings:s.sport});
     let x;
-    if(x=path.match(/^\/sport-settings\/(\w+)$/)){const o=s.sport.find(z=>String(z.id)===x[1]);if(!o)return no(404,'finnes ikke');if(m==='GET')return ok(o);if(!u.searchParams.has('recalcHrZones'))return no(400,'recalcHrZones mangler');Object.assign(o,B);return ok(o)}
+    if(path==='/custom-item'){if(m==='GET')return ok(s.items);const e=itemErr(s,B);if(e)return no(422,e);const o={...B,id:++s.id,usage_count:0};s.items.push(o);if(s.onItem)s.onItem(o);return end(o)}
+    if((x=path.match(/^\/custom-item\/(\d+)$/))&&m==='PUT'){const o=s.items.find(z=>z.id===+x[1]);if(!o)return no(404,'finnes ikke');const e=itemErr(s,{...o,...B});if(e)return no(422,e);Object.assign(o,B);return end(o)}
+    if(x=path.match(/^\/sport-settings\/(\w+)$/)){const o=s.sport.find(z=>String(z.id)===x[1]);if(!o)return no(404,'finnes ikke');if(m==='GET')return ok(o);if(!u.searchParams.has('recalcHrZones'))return no(400,'recalcHrZones mangler');
+      if((B.custom_zones_ids||[]).some(i=>!s.items.some(z=>z.id===i&&z.type==='ZONES')))return no(422,'ukjent soneprofil');Object.assign(o,B);if(s.onSport)s.onSport(o);return ok(o)}
     if(m==='POST'&&path==='/events/bulk'){
       if(!u.searchParams.has('upsertOnUid')||!u.searchParams.has('updatePlanApplied'))return no(400,'parameter mangler');if(!Array.isArray(B))return no(400,'ikke en liste');
       const o=B.map(b=>{if(!b.start_date_local||!b.category)s.bad.push('mangler dato eller slag');const old=u.searchParams.get('upsertOnUid')==='true'&&b.uid&&s.ev.find(e=>e.uid===b.uid);if(old)s.ev.splice(s.ev.indexOf(old),1);const e=put1(s,b);if(old)e.id=old.id;return e});return end(o);

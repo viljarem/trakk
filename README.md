@@ -7,7 +7,7 @@ Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i net
 - Zwift Click (v1 og v2): + / − justerer watt (fri sykling) eller intensitet (økt)
 - Planlagte økter fra intervals.icu hentes av seg selv (i dag og sju dager fram), eller import av .zwo-filer
 - Ruter tegnet i kart, med motstand etter terreng og virtuelle gir (Click eller Di2)
-- Tymewear VitalPro: VE og pustefrekvens live, med Tyme-soner og tid i sone
+- Tymewear VitalPro: VE og pustefrekvens live, med Tyme-soner og tid i sone. Tersklene fra Tymetesten kan bli egne soneprofiler på intervals.icu
 - Forside med sykkel, løp og styrke, med neste planlagte økt for hver, og «Planlegg»
 - Planlegg: kalender, øktbygger for sykkel, løp, svøm og styrke, bibliotek, treningsplaner og konkurransedag. Sendes til intervals.icu, og derfra til klokka. «Spør Claude» gir deg et ferdig spørsmål om planen
 - Styrke og kjerne: logg settene mens økta går, med pausetid, tidtaker for planke og lignende, hva du løftet sist og forslag til neste vekt
@@ -94,8 +94,20 @@ Når du trykker Start, går Tråkk over i øktvisning: tallene, grafen og knappe
 - Grafen har planen som flater og det du faktisk gjør som linje. Under ligger puls og pust i skraverte soner. Hold pekeren over grafen for å lese av verdiene og sonene på et tidspunkt.
   - Pulsen er den smale linja og leses mot I1–I5, i prosent av terskelpulsen (83, 94, 100 og 106 %). Pusten er den brede linja og leses mot Tyme-sonene, med VT1 og VT2 som stiplede linjer.
   - De fem sonene er like høye, og terskelpuls og VT2 ligger på samme linje, øverst i sone 3. Skalaen er derfor ikke jevn, men grensene står med tall: bpm til venstre og L/min til høyre. Pulsflisen viser også sonen du er i.
-  - Sykkel og løp har hver sine terskler. Legg dem inn under Innstillinger mens du er i den idretten det gjelder. Terskelpulsen kan hentes fra intervals.icu, og VE-tersklene står i Tymetest-analysen. Uten terskler vises målingen som en vanlig linje uten soner.
+  - Sykkel og løp har hver sine terskler. Legg dem inn under Innstillinger mens du er i den idretten det gjelder. Terskelpulsen kan hentes fra intervals.icu, og VE-tersklene står i Tyme-appen (se «Tyme-soner»). Uten terskler vises målingen som en vanlig linje uten soner.
 - Nettbrett har egne oppsett for stående og liggende skjerm. Liggende, der Chrome tar mye av høyden, blir topplinja og knappene mindre så grafen får plass, tittelen flyttes opp i topplinja, og planen blir en smal stripe over sonene. Fullskjerm, eller Tråkk lagt til på startskjermen, gir mest plass.
+
+## Tyme-soner
+
+intervals.icu har soner for puls, watt og tempo, men ikke for pust. Tersklene fra Tymetesten legger du derfor inn i Tråkk: gå til Innstillinger i sykkel eller løp, og trykk «Lag soneprofil på intervals.icu». Der er samme tabell som i Tyme-appen, med Endurance, VT1, VT2 og Topp Z4 bortover, og VE, puls og tempo (watt på sykkel) nedover. En rad du ikke har, lar du stå tom.
+
+- VE gir sonene i Tråkk. Med API-nøkkel blir hver rad også en egen soneprofil på intervals.icu, med navn som «Tyme løp VE». Den er privat og slås på for den ene idretten. De vanlige sonene og tersklene dine der endres ikke, og heller ikke andre soneprofiler du har.
+- Sender du nye tall etter neste test, byttes grensene i de samme profilene. Navn og farger du har endret på intervals.icu, beholdes.
+- «Hent terskler fra intervals.icu» tar med VE fra profilen, så du slipper å skrive tallene inn på hver enhet.
+- Egne soneprofiler krever at du er Supporter på intervals.icu. Tid i sonene regnes ut når en økt analyseres, så eldre økter må analyseres på nytt der.
+- En lenke kan ha med tallene: `#tyme=run&ve=60,80,100,120&puls=125,145,165,175&tempo=6:30,5:10,4:20,4:05`, eller `#tyme=bike` med `watt`. Den åpner tabellen ferdig utfylt. Ingenting lagres eller sendes før du trykker, og tallene sendes ikke til nettstedet.
+
+I FIT-fila har pusten de samme feltnavnene som i Tymewears egne filer (`tyme_minute_volume`, `tyme_tidal_volume` og `tyme_breath_rate`). intervals.icu kjenner igjen VE på navnene, så de må ikke endres.
 
 ## Løping på mølle
 
@@ -161,7 +173,7 @@ Tråkk har ingen egen server, ingen innlogging og ingen sporing. Alt lagres bare
 
 Data sendes bare hit:
 
-- **intervals.icu**, når Tråkk henter kalenderen, planene og sonene dine, laster opp en økt, eller når du sender noe fra Planlegg. Da sendes API-nøkkelen og økta. Uten API-nøkkel kontakter Tråkk ikke intervals.icu, og fjerner du nøkkelen, slettes det som er hentet derfra.
+- **intervals.icu**, når Tråkk henter kalenderen, planene og sonene dine, laster opp en økt, eller når du sender noe fra Planlegg eller Tyme-soner. Da sendes API-nøkkelen og det du sender. Uten API-nøkkel kontakter Tråkk ikke intervals.icu, og fjerner du nøkkelen, slettes det som er hentet derfra.
 - **OpenStreetMap, FOSSGIS og Kartverket**, når du bruker Ruter. OpenStreetMap får kartutsnittet, FOSSGIS får punktene du setter, og Kartverket får punkter langs ruten for å finne høydene. De ser også hvilket nettsted kallet kommer fra. OpenStreetMap og FOSSGIS krever det.
 
 «Spør Claude» åpner claude.ai med teksten du ser i arket. Tråkk legger ikke ved økter, tall eller nøkkel.
@@ -178,17 +190,17 @@ npm test                       # alt, tre deler om gangen
 npm test -- tilkobling rulle   # bare noen deler
 ```
 
-Delene er `sykkel`, `ruter`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `soner`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `claude`, `planlegg`, `plansending`, `planer` og `planmobil`.
+Delene er `sykkel`, `ruter`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `soner`, `tyme`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `claude`, `planlegg`, `plansending`, `planer` og `planmobil`.
 
 Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. Enhetene oppfører seg som i Chrome: de kan falle ut, henge, svare feil eller tregt, og rulla svarer på hver kommando. Testene kontrollerer at Tråkk kobler til igjen, at ingen gamle verdier blir stående, og at rulla får riktig mål. De kontrollerer også klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, import og statistikk, og at FIT-filene kan leses av Garmins offisielle leser. I tillegg kontrollerer de øktvisningen på nettbrett, stående og liggende: at alt får plass uten rulling, stegpanelet og teksten fra økta.
 
 Planlegg testes mot et liksom-intervals.icu (`tests/icu.js`) med oppdiktede økter. Det leser øktteksten på egen hånd, husker alt som sendes, og kan svikte underveis: tapt svar, brudd, for mange kall, og økter som avvises. En del av testene trykker tilfeldig rundt og kontrollerer at kalenderen etterpå er den samme begge steder. 20 000 tilfeldige økter skrives ut og leses tilbake for å se at de betyr det samme.
 
-Sonene i grafen testes ved å lese bildet av den (`tests/soner.js`): ved 165 slag og terskel 170 skal punktet for pulsen ligge midt i I3.
+Sonene i grafen testes ved å lese bildet av den (`tests/soner.js`): ved 165 slag og terskel 170 skal punktet for pulsen ligge midt i I3. Soneprofilene (`tests/tyme.js`) testes mot det samme liksom-intervals.icu, med reglene nettsiden deres har for dem.
 
 Ruter testes mot liksomtjenester (`tests/ruter.js`) som kan være trege, opptatt eller borte, og med oppdiktet terreng: bruer, tunneler, ferge, juv og riksgrense.
 
-Filene i `plan/` lastes først når Planlegg åpnes, med en kontrollsum i adressen så nettleseren ikke blander gammelt og nytt. Kjør `npm run sum` etter endringer der. Testene sier fra hvis det er glemt.
+Filene i `plan/` lastes først når de trengs, med en kontrollsum i adressen så nettleseren ikke blander gammelt og nytt. Kjør `npm run sum` etter endringer der. Testene sier fra hvis det er glemt.
 
 Testene bruker ikke ekte utstyr, og ikke de ekte tjenestene. Endringer i Bluetooth-delen må også prøves med sensorene.
 

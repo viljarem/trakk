@@ -148,6 +148,8 @@ module.exports=({open,ok,txt,settle})=>{
     ok(a==='205 wattmåler'&&b==='210 rulle','faller wattmåleren ut, tar rulla over som kilde',a+' → '+b);
     await bt(p,()=>{const d=new DataView(new ArrayBuffer(17));d.setUint8(0,1);d.setUint32(1,9e5,true);d.setUint16(5,40,true);d.setUint16(7,40,true);d.setUint16(9,150,true);const x=[...new Uint8Array(d.buffer)];for(let i=0;i<8;i++)__bt.vp(x)});
     const rf=+(await txt(p,'vBr')).match(/RF (\d+)/)[1];ok(rf<45,'samme pust sendt åtte ganger telles én gang','RF '+rf);
+    await bt(p,()=>{for(let i=1;i<=8;i++){const d=new DataView(new ArrayBuffer(17));d.setUint8(0,1);d.setUint32(1,9e5+25*i,true);d.setUint16(5,40,true);d.setUint16(7,60,true);d.setUint16(9,460,true);__bt.vp([...new Uint8Array(d.buffer)])}});
+    ok(await txt(p,'vVe')==='276','harde pust i en makstest vises, også over 250',await txt(p,'vVe'));
     await bt(p,()=>{__bt.dev.pm.w=0;__bt.back('pm');__bt.emit('vp','40b50000-30b5-11e5-a151-feff819cdc90','40b50004-30b5-11e5-a151-feff819cdc90',[1,2,3])});await p.clock.runFor(8000);
     ok(await txt(p,'vW')==='0'&&await txt(p,'vWsrc')==='wattmåler','null watt fra wattmåleren er null, ikke et manglende tall',await txt(p,'vW')+' '+await txt(p,'vWsrc'));
     await clean(p);
