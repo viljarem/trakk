@@ -328,7 +328,10 @@ body.ride .pill small{display:none}
 #rideInfo{font-size:14px;color:var(--ink2)}
 #rideProf{height:180px}
 .leaflet-container{font-family:var(--font)}
-@media(prefers-color-scheme:dark){.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}}
+/* id-ene gjør at dette går foran Leaflets eget stilark, som lastes etter */
+:is(#map,#rideMap) .leaflet-control-attribution{margin:0 14px 7px 0;padding:1px 7px;border-radius:7px}
+@media(prefers-color-scheme:dark){:is(#map,#rideMap) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+  :is(#map,#rideMap) :is(.leaflet-control-attribution,.leaflet-bar a){background:#2c2c2ee6;color:#d0d0d5;border-color:#48484a}:is(#map,#rideMap) .leaflet-control-attribution a{color:#8ec5ff}}
 #gearBox{display:flex;flex-direction:column;align-items:center;line-height:1;padding:0 8px;flex:none}
 #gearBox .lbl{font-size:11px}
 #gearN{font:700 26px var(--font);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--blue)}
@@ -717,7 +720,7 @@ body.live #strBar{display:flex}
 </div>
 <div class="gh">Personvern og data</div>
 <div class="group">
-<div class="cell" style="display:block;font-size:14px;line-height:1.45;color:var(--ink2);padding-block:12px">Alt lagres bare i denne nettleseren: innstillinger, API-nøkkel, ruter og økter. Tråkk har ingen egen server og ingen sporing. Data sendes bare til intervals.icu når du henter eller laster opp økter, og til karttjenestene (OpenStreetMap, BRouter og Open-Meteo) når du bruker Ruter.</div>
+<div class="cell" style="display:block;font-size:14px;line-height:1.45;color:var(--ink2);padding-block:12px">Alt lagres bare i denne nettleseren: innstillinger, API-nøkkel, ruter og økter. Tråkk har ingen egen server og ingen sporing. Data sendes bare til intervals.icu når du henter eller laster opp økter, og til karttjenestene (OpenStreetMap, BRouter og Open-Meteo) når du bruker Ruter: kartutsnittet, punktene i ruten og hvilket nettsted kallet kommer fra.</div>
 <div class="cell"><label>Lagret på denne enheten</label><span id="dbInfo" style="color:var(--ink2);font-size:17px">–</span></div>
 <div class="cell"><button id="bWipe" style="color:var(--red)">Slett alle data på denne enheten</button></div>
 </div>
@@ -770,7 +773,7 @@ let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('s
 
 /* ---------- filer som hentes først når de trengs ----------
    Tallet etter fila er en kontrollsum av innholdet, så nettleseren aldri blander gammelt og nytt. «npm run sum» oppdaterer dem, og npm test sjekker at de stemmer. */
-const FILES={'plan/stil.css':'de0ce630f6','plan/figur.js':'658d1c070b','plan/kjerne.js':'0ac4a85496','plan/felles.js':'a365268f38','plan/okt.js':'f1f3cf4352','plan/skjerm.js':'33a3ef0c22','plan/ark.js':'8f3c37b80f','plan/planer.js':'604783e5aa','plan/send.js':'f193d89227','plan/start.js':'2822a170a2'};
+const FILES={'plan/stil.css':'de0ce630f6','plan/figur.js':'658d1c070b','plan/kjerne.js':'0ac4a85496','plan/felles.js':'a365268f38','plan/okt.js':'f1f3cf4352','plan/skjerm.js':'d8e702b10a','plan/ark.js':'6fa99e4226','plan/planer.js':'604783e5aa','plan/send.js':'08862ffc93','plan/start.js':'2822a170a2'};
 const got={};
 const hent=f=>got[f]||(got[f]=new Promise((res,rej)=>{
   const css=f.endsWith('.css'),e=document.createElement(css?'link':'script'),u=f+'?v='+FILES[f];
@@ -1229,12 +1232,18 @@ function profileSvgRoute(rt){
 }
 
 /* kart */
-const TILE='https://tile.openstreetmap.org/{z}/{x}/{y}.png',ATTR='© OpenStreetMap';
+/* OpenStreetMap krever at en nettside sier hvem den er, ellers kommer det «Access blocked» i stedet for kart.
+   Tråkk oppgir ellers aldri det (se «referrer» øverst), så her åpnes det bare for kartbildene, og bare med adressen til nettstedet. */
+function addTiles(map){
+  map.attributionControl.setPrefix(false);
+  LM.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,referrerPolicy:'strict-origin-when-cross-origin',
+    attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'}).addTo(map);
+}
 let edMap=null,edLine=null,edMarkers=[],wp=[],draft=null,rideMap=null,rideLine=null,rideDot=null,routes=store.get('routes',[]);
 function initEdMap(){
   if(edMap||!LM)return;
   edMap=LM.map('map',{zoomControl:true}).setView(store.get('mapView',[62,10,5]).slice(0,2),store.get('mapView',[62,10,5])[2]);
-  LM.tileLayer(TILE,{maxZoom:18,attribution:ATTR}).addTo(edMap);
+  addTiles(edMap);
   edMap.on('click',e=>{wp.push([e.latlng.lat,e.latlng.lng]);redrawWp();schedule()});
   edMap.on('moveend',()=>{const c=edMap.getCenter();store.set('mapView',[c.lat,c.lng,edMap.getZoom()])});
 }
@@ -1242,7 +1251,9 @@ function redrawWp(){
   edMarkers.forEach(m=>m.remove());
   edMarkers=wp.map((p,i)=>LM.circleMarker(p,{radius:i===0||i===wp.length-1?8:5,color:'#fff',weight:2,fillColor:i===0?'#30d158':i===wp.length-1?'#ff453a':'#0a84ff',fillOpacity:1}).addTo(edMap));
 }
-let schT=null;const schedule=()=>{clearTimeout(schT);schT=setTimeout(recompute,350)};
+let schT=null,recN=0;const schedule=()=>{clearTimeout(schT);schT=setTimeout(recompute,350)};
+/* begynner på nytt: svar på det som ble tegnet før, skal ikke dukke opp igjen */
+const noWp=()=>{clearTimeout(schT);recN++;wp=[];redrawWp()};
 async function brouter(points){
   const ll=points.map(p=>p[1].toFixed(6)+','+p[0].toFixed(6)).join('|');
   const r=await fetch('https://brouter.de/brouter?lonlats='+ll+'&profile=fastbike&alternativeidx=0&format=geojson');
@@ -1259,19 +1270,21 @@ async function addElevation(pts){
 function densify(pts,step=50){const out=[pts[0]];for(let i=1;i<pts.length;i++){const d=hav(pts[i-1],pts[i]),n=Math.ceil(d/step);
   for(let k=1;k<=n;k++)out.push([pts[i-1][0]+(pts[i][0]-pts[i-1][0])*k/n,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*k/n,null])}return out}
 async function recompute(){
+  const n=++recN,old=()=>n!==recN;                 // det siste trykket gjelder, også når svaret på et tidligere kommer sist
   if(wp.length<2){draft=null;edLine?.remove();edLine=null;showDraft();return}
   $('rHint').textContent='Beregner rute …';
   let raw;
-  try{raw=$('rFollow').checked?await brouter(wp):null}catch(e){log('Ruting: '+e.message);toast('Fant ikke vei, tegner rett linje')}
-  try{if(!raw)raw=densify(wp.map(p=>[p[0],p[1],null]));await addElevation(raw);
+  try{raw=$('rFollow').checked?await brouter(wp):null}catch(e){if(old())return;log('Ruting: '+e.message);toast('Fant ikke vei, tegner rett linje')}
+  if(old())return;
+  try{if(!raw)raw=densify(wp.map(p=>[p[0],p[1],null]));await addElevation(raw);if(old())return;
     draft=buildRoute(raw,$('rName').value.trim()||'Ny rute');}
-  catch(e){toast(e.message);log('Rute: '+e.message);$('rHint').textContent='Klarte ikke å hente høydedata.';return}
+  catch(e){if(old())return;const net=e instanceof TypeError;toast(net?'Fikk ikke hentet høydene. Er du på nett?':e.message);log('Rute: '+e.message);$('rHint').textContent=net?'Fikk ikke hentet høydene. Trykk Angre og prøv punktet på nytt.':e.message+'.';return}
   showDraft();
 }
 function showDraft(fit){
   edLine?.remove();edLine=null;
   if(draft&&edMap){edLine=LM.polyline(draft.lat.map((a,i)=>[a,draft.lon[i]]),{color:'#0a84ff',weight:5,opacity:.9}).addTo(edMap);if(fit)edMap.fitBounds(edLine.getBounds(),{padding:[30,30]})}
-  $('rHint').textContent=draft?'Klikk for å forlenge ruten.':'Klikk i kartet for å legge til punkter.';
+  $('rHint').textContent=draft?(wp.length?'Klikk for å forlenge ruten.':'Klikk i kartet for å tegne en ny rute.'):wp.length?'Klikk der ruten skal gå videre.':'Klikk i kartet for å legge til punkter.';
   $('rStats').innerHTML=draft?[['Distanse',(draft.total/1000).toFixed(1)+' km'],['Høydemeter',Math.round(draft.ascent)+' m'],['Bratteste',draft.maxGr.toFixed(1)+' %']].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join(''):'';
   $('rRide').disabled=$('rSave').disabled=!draft;drawProfile($('rProf'),draft);
 }
@@ -1283,11 +1296,11 @@ $('rlist').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const id=b.dataset.rr||b.dataset.rv||b.dataset.rd,r=routes.find(x=>x.id===id);if(!r)return;
   if(b.dataset.rd){routes=routes.filter(x=>x.id!==id);store.set('routes',routes);renderRoutes();return}
   const rt=buildRoute(r.pts,r.name);
-  if(b.dataset.rr)loadRoute(rt);else{draft=rt;wp=[];redrawWp();$('rName').value=r.name;showDraft(true)}
+  if(b.dataset.rr)loadRoute(rt);else{noWp();draft=rt;$('rName').value=r.name;showDraft(true)}
 });
-$('rUndo').addEventListener('click',()=>{wp.pop();redrawWp();schedule()});
-$('rClear').addEventListener('click',()=>{wp=[];draft=null;redrawWp();showDraft()});
-$('rFollow').addEventListener('change',schedule);
+$('rUndo').addEventListener('click',()=>{if(!wp.length)return;wp.pop();redrawWp();schedule()});
+$('rClear').addEventListener('click',()=>{noWp();draft=null;showDraft()});
+$('rFollow').addEventListener('change',()=>{if(wp.length>1)schedule()});
 $('rSave').addEventListener('click',()=>{if(!draft)return;draft.name=$('rName').value.trim()||draft.name;routes.unshift(routeToStore(draft));store.set('routes',routes);renderRoutes();toast('Rute lagret')});
 $('rRide').addEventListener('click',()=>{if(draft){draft.name=$('rName').value.trim()||draft.name;loadRoute(draft)}});
 $('bGpx').addEventListener('click',()=>$('fGpx').click());
@@ -1297,7 +1310,7 @@ $('fGpx').addEventListener('change',async e=>{
     let nodes=[...d.querySelectorAll('trkpt')];if(!nodes.length)nodes=[...d.querySelectorAll('rtept')];
     const raw=nodes.map(n=>{const el=n.querySelector('ele');return [+n.getAttribute('lat'),+n.getAttribute('lon'),el?+el.textContent:null]});
     await addElevation(raw);const nm=d.querySelector('trk > name, rte > name, metadata > name')?.textContent?.trim()||f.name.replace(/\.gpx$/i,'');
-    draft=buildRoute(raw,nm);wp=[];redrawWp();$('rName').value=nm;showDraft(true);toast('Importerte '+nm);
+    const rt=buildRoute(raw,nm);noWp();draft=rt;$('rName').value=nm;showDraft(true);toast('Importerte '+nm);
   }catch(err){toast('GPX: '+err.message)}
 });
 $('bLoc').addEventListener('click',()=>{if(!navigator.geolocation||!edMap)return toast('Posisjon er ikke tilgjengelig');
@@ -1307,7 +1320,7 @@ function loadRoute(rt){
   if(R.wo)endWorkout();
   R.route=rt;R.pos=0;R.v=0;R.routeName=rt.name;
   $('rideRoute').hidden=false;$('modeSeg').hidden=true;$('bEnd').hidden=false;$('bSkip').hidden=true;
-  if(LM&&!rideMap){rideMap=LM.map('rideMap',{zoomControl:false,attributionControl:true});LM.tileLayer(TILE,{maxZoom:18,attribution:ATTR}).addTo(rideMap)}
+  if(LM&&!rideMap){rideMap=LM.map('rideMap',{zoomControl:false,attributionControl:true});addTiles(rideMap)}
   if(rideMap){rideMap.invalidateSize();rideLine?.remove();rideDot?.remove();
     rideLine=LM.polyline(rt.lat.map((a,i)=>[a,rt.lon[i]]),{color:'#0a84ff',weight:5}).addTo(rideMap);
     rideDot=LM.circleMarker([rt.lat[0],rt.lon[0]],{radius:9,color:'#fff',weight:3,fillColor:'#0a84ff',fillOpacity:1}).addTo(rideMap);

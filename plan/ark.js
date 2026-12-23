@@ -13,6 +13,7 @@ function ark(o){
   return ()=>{if(cur!==o||$('xs').hidden)return;put(P.C.xsBody,o.html());const f=o.foot?o.foot():'';$('xsF').hidden=!f;put($('xsF'),f)};
 }
 const shut=()=>{cur=null;P.C.xsClose()};
+const arkId=()=>cur&&!$('xs').hidden?cur.id||'':'';
 const mi=(x,t,c='')=>`<button class="mi${c?' '+c:''}" data-x="${x}">${t}</button>`;
 const xseg=(act,opts,v,label)=>seg(act,opts,v,label).replace(/data-a=/g,'data-x=');
 const step=(x,v,label)=>`<div class="stp3"><button data-x="${x}:-1" data-rep aria-label="${label}: mindre">${I.minus}</button><output>${v}</output><button data-x="${x}:1" data-rep aria-label="${label}: mer">${I.plus}</button></div>`;
@@ -197,5 +198,5 @@ function weekSheet(m){
 /* antall uker følger med når du angrer */
 function weeks(d,fn){edit(D=>{fn(D);st.ed.p.weeks=Math.max(1,st.ed.p.weeks+d);D.weeks=st.ed.p.weeks})}
 
-Object.assign(P,{ark,shut,mi,xseg,step,fld,dIn,show,openB,newW,editW,run,listHtml,details,evSheet,pickDay,moveSheet,plusSheet,libSheet,restSheet,offForm,noteForm,raceForm,weekSheet,secIn,numIn,goalOf});
+Object.assign(P,{ark,shut,arkId,mi,xseg,step,fld,dIn,show,openB,newW,editW,run,listHtml,details,evSheet,pickDay,moveSheet,plusSheet,libSheet,restSheet,offForm,noteForm,raceForm,weekSheet,secIn,numIn,goalOf});
 })(self);

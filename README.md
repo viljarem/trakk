@@ -149,7 +149,7 @@ Tråkk har ingen egen server, ingen innlogging og ingen sporing. Alt lagres bare
 Data sendes bare hit:
 
 - **intervals.icu**, når Tråkk henter kalenderen, planene og sonene dine, laster opp en økt, eller når du sender noe fra Planlegg. Da sendes API-nøkkelen og økta. Uten API-nøkkel kontakter Tråkk ikke intervals.icu, og fjerner du nøkkelen, slettes det som er hentet derfra.
-- **OpenStreetMap, BRouter og Open-Meteo**, når du bruker Ruter. Da sendes kartutsnittet og punktene i ruten.
+- **OpenStreetMap, BRouter og Open-Meteo**, når du bruker Ruter. Da sendes kartutsnittet og punktene i ruten, og hvilket nettsted kallet kommer fra (OpenStreetMap krever det for å vise kart).
 
 Siden laster ingen skrifttyper eller skript fra andre nettsteder, og en innholdsregel (CSP) i siden sperrer all annen kontakt. Under Innstillinger kan du slette alle data på enheten.
 
@@ -163,7 +163,7 @@ npm test                       # alt, tre deler om gangen
 npm test -- tilkobling rulle   # bare noen deler
 ```
 
-Delene er `sykkel`, `lop`, `styrke`, `iphone`, `nettbrett`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `planlegg`, `plansending`, `planer` og `planmobil`.
+Delene er `sykkel`, `ruter`, `lop`, `styrke`, `iphone`, `nettbrett`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `planlegg`, `plansending`, `planer` og `planmobil`.
 
 Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. Enhetene oppfører seg som i Chrome: de kan falle ut, henge, svare feil eller tregt, og rulla svarer på hver kommando. Testene kontrollerer at Tråkk kobler til igjen, at ingen gamle verdier blir stående, og at rulla får riktig mål. De kontrollerer også klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, import og statistikk, og at FIT-filene kan leses av Garmins offisielle leser. I tillegg kontrollerer de øktvisningen på nettbrett, stående og liggende: at alt får plass uten rulling, stegpanelet og teksten fra økta.
 

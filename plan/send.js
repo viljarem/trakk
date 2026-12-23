@@ -3,13 +3,17 @@
 'use strict';
 const P=root.TraakkPlanDel,{st,K,U,plural}=P,{esc,I,SI}=U,{ark,shut}=P,BATCH=40;
 const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms));
-let S=null,re=()=>{},open={};                          // S = sendingen som pågår: {n, of, bad (sendt, men bør sjekkes), no (avvist), done, err}
+let S=null,re=()=>{},open={},shown=new Set();          // S = sendingen som pågår: {n, of, bad (sendt, men bør sjekkes), no (avvist), done, err}
+/* økter som er endret begge steder, med feltene det gjelder. «shown» er de som står i oversikten nå. Bare det du har sett der, kan sendes */
+const clashes=D=>Object.entries(D.clash||{}).map(([id,f])=>id+':'+[...f].sort());
+const noteOf=r=>(r.gone.length?(r.gone.length===1?'«'+r.gone[0]+'» finnes':r.gone.length+' økter finnes')+' ikke lenger på intervals.icu, så endringen er tatt bort.':'Noe er endret på intervals.icu siden sist.')+' Se over en gang til.';
 
 /* ---------- oversikten ---------- */
 const T={add:['Ny',I.plus],mod:['Endret',I.sync],del:['Fjernes',I.x]};
 const row=(k,name,sub,key,i,warn)=>`<li class="rv ${k}"><span class="rk" title="${T[k][0]}">${T[k][1]}</span><span class="et"><b>${esc(name)}</b><small>${T[k][0]}${sub?' · '+sub:''}</small>${warn?`<small class="cl">${I.warn}${esc(warn)}</small>`:''}</span><button class="rb" data-x="drop:${key}" aria-label="Angre: ${esc(name)}">${I.undo}</button></li>`;
 const span=e=>K.dShort(e.date)+(e.end&&e.end>e.date?'–'+K.dShort(e.end):'');
 function listHtml(){
+  shown=new Set(clashes(st.D));
   const R=K.review(st.base,st.D),D=st.D,g={},one=[];for(const r of R)if(r.k==='add'&&r.grp)(g[r.grp]=g[r.grp]||[]).push(r);else one.push(r);
   const ev=r=>row(r.k,r.name||(K.isW(r)?K.SPORT[K.sportOf(r.type)].n:'Notat'),[r.k==='mod'&&r.what.some(t=>/^Flyttes/.test(t))?'':span(r),...r.what.map(esc)].filter(Boolean).join(' · '),'e|'+r.key,'',r.clash);
   const lib=Object.entries(D.lib||{}).map(([k,x])=>row(x.del?'del':x.wid?'mod':'add',x.name,'biblioteket','l|'+k)),pl=Object.entries(D.plans||{}).map(([k,p])=>row('add',p.name,'treningsplan, '+plural(p.weeks,'uke','uker'),'p|'+k));
@@ -32,6 +36,12 @@ function review(){
     on:{ok:()=>{S=null;st.note='';shut();P.paint()},send:()=>{st.note='';send()},key:()=>keySheet(review),grp:n=>{open[n]=!open[n];re()},
       drop:k=>{const [t,id]=k.split('|');P.edit(D=>{if(t==='e')K.drop(D,id);else if(t==='l')delete D.lib[id];else delete D.plans[id]},'',st);re()},
       dropg:n=>{P.edit(D=>{for(const k in D.add)if(D.add[k].grp===n)delete D.add[k]},'',st);re()}}});
+}
+/* kalenderen er hentet på nytt. Står oversikten åpen, skal den vise det som gjelder nå */
+function fetched(r){
+  if(P.arkId()!=='rev')return false;
+  if(r.gone.length||clashes(st.D).some(c=>!shown.has(c)))st.note=noteOf(r);
+  re();return true;
 }
 /* API-nøkkelen kan legges inn her også, uten å gå ut av planleggeren */
 function keySheet(back){
@@ -104,13 +114,13 @@ async function sendPlans(){
   }catch(e){if(!refused(e))throw e;no(D.plans[k].name,e)}
 }
 async function send(){
-  if(S&&!S.err)return;const D=st.D,seen=new Set(Object.keys(D.clash||{})),hasEv=()=>Object.keys(D.add).length+Object.keys(D.mod).length+Object.keys(D.del).length;
-  S={n:0,of:K.count(D),bad:[],no:[],ev:hasEv()>0};re();
+  if(S&&!S.err)return;const D=st.D,seen=shown,hasEv=()=>Object.keys(D.add).length+Object.keys(D.mod).length+Object.keys(D.del).length;
+  S={n:0,of:K.count(D),bad:[],no:[],ev:hasEv()>0};st.gen++;re();
   try{
     if(S.ev){
       /* hent kalenderen på nytt rett før sending. Er noe endret i mellomtiden, stopper vi og viser det */
-      st.base=await P.getEvents();st.at=Date.now();const r=K.rebase(st.base,D),news=Object.keys(D.clash).filter(id=>!seen.has(id));P.cache();P.keep();
-      if(r.gone.length||news.length){S=null;st.note=r.gone.length?(r.gone.length===1?'«'+r.gone[0]+'» finnes':r.gone.length+' økter finnes')+' ikke lenger på intervals.icu, så endringen er tatt bort. Se over en gang til.':'Noe er endret på intervals.icu siden sist. Se over en gang til.';re();P.paint();return}
+      st.base=await P.getEvents();st.at=Date.now();const r=K.rebase(st.base,D);P.cache();P.keep();
+      if(r.gone.length||clashes(D).some(c=>!seen.has(c))){S=null;st.note=noteOf(r);re();P.paint();return}
       S.of=K.count(D);await sendEvents();
     }
     await sendLib();await sendPlans();
@@ -121,5 +131,5 @@ async function send(){
   re();P.paint();
 }
 
-Object.assign(P,{review,send,keySheet,sending:()=>!!S&&!S.done&&!S.err});
+Object.assign(P,{review,send,fetched,keySheet,sending:()=>!!S&&!S.done&&!S.err});
 })(self);

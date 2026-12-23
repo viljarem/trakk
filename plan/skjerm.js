@@ -4,7 +4,7 @@
 'use strict';
 const K=root.TraakkKjerne,U=root.TraakkFelles,O=root.TraakkOkt,FG=root.TraakkFigur,{esc,cap,I,SI,tagI,put,uid}=U;
 let C=null,S=null,Z=null,el=null,body=null,edBox=null,bar=null;
-const st={tab:'kal',mon:null,base:[],acts:[],D:K.EMPTY(),undo:[],from:null,to:null,at:0,busy:null,err:'',ready:false,ed:null,wz:null,fold:null,fAt:0,fBusy:null,fErr:'',q:'',sp:'',side:false,open:{},note:''};
+const st={gen:0,tab:'kal',mon:null,base:[],acts:[],D:K.EMPTY(),undo:[],from:null,to:null,at:0,busy:null,err:'',ready:false,ed:null,wz:null,fold:null,fAt:0,fBusy:null,fErr:'',q:'',sp:'',side:false,open:{},note:''};
 const BASE='2001-01-01';                               // en mandag. Planer uten datoer legges ut herfra mens de endres
 const pad=n=>String(n).padStart(2,'0'),today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const V=()=>st.ed||st,mq=w=>matchMedia('(min-width:'+w+'px)').matches,wide=()=>mq(760);
@@ -33,17 +33,20 @@ const ACT=x=>({id:x.id,date:String(x.start_date_local||'').slice(0,10),time:Stri
 const getActs=async()=>(await req('/activities?oldest='+span().from+'&newest='+today()+'&fields=id,start_date_local,type,name,moving_time,distance,icu_training_load,paired_event_id')||[]).filter(x=>x&&x.type).map(ACT);
 const cache=()=>C.DB.put('kv',{base:st.base,acts:st.acts,at:st.at,ath:S.ath},'planCal').catch(()=>{});
 function load(){
-  if(!S.key||st.busy)return st.busy||Promise.resolve();
+  const P=root.TraakkPlanDel;if(!S.key||st.busy||P.sending())return st.busy||Promise.resolve();                     // en sending henter kalenderen selv
+  const gen=st.gen;
   st.busy=(async()=>{
     try{
       const [ev,ac]=await Promise.all([getEvents(),getActs().catch(e=>{C.log('Aktiviteter: '+e.message);return null})]);
-      st.base=ev;if(ac)st.acts=ac;st.at=Date.now();st.err='';told(K.rebase(st.base,st.D));cache();keep();
+      if(gen===st.gen){                                                                  // er noe sendt imens, kan svaret være eldre enn det som alt vises
+        st.base=ev;if(ac)st.acts=ac;st.at=Date.now();st.err='';const r=K.rebase(st.base,st.D);if(!P.fetched(r))told(r);cache();keep();
+      }
     }catch(e){st.err=e.message;C.log('Planlegg: '+e.message)}
     st.busy=null;paint();
   })();
   paint();return st.busy;
 }
-const told=r=>{if(r.gone.length)C.toast((r.gone.length===1?'«'+r.gone[0]+'» finnes':r.gone.length+' økter du hadde endret, finnes')+' ikke lenger på intervals.icu')};
+const told=r=>{if(r.gone.length)C.toast((r.gone.length===1?'«'+r.gone[0]+'» finnes':r.gone.length+' økter du hadde endret, finnes')+' ikke lenger på intervals.icu, så endringen er tatt bort')};
 /* mapper, øktbibliotek og planer hentes først når du åpner Bibliotek eller Planer. Bare det som trengs, tas vare på */
 const slim=f=>({id:f.id,type:f.type,name:f.name||'Uten navn',description:f.description||'',duration_weeks:f.duration_weeks||0,own:!f.owner||!!f.canEdit,by:f.owner&&f.owner.name||'',children:(f.children||[]).map(c=>({id:c.id,day:c.day,days:c.days,type:c.type,name:c.name,description:c.description,moving_time:c.moving_time,distance:c.distance,icu_training_load:c.icu_training_load,tags:c.tags,indoor:c.indoor,target:c.target,carbs_per_hour:c.carbs_per_hour,color:c.color,for_week:c.for_week,time:c.time}))});
 function loadFolders(force){

@@ -129,11 +129,59 @@ const PARTS={
     ok(await p.isVisible('#home')&&/^Sist .+ · 4 × 8 min terskel$/.test(await p.textContent('#home [data-last=bike]'))&&!(await p.isVisible('#home [data-last=run]')),'forsiden viser siste økt per sport',await p.textContent('#home [data-last=bike]'));
     await p.click('#home [data-s=bike]');
     ok(p.errs.length===0,'ingen feil i nettleseren',p.errs.join(' | '));
+  },
 
-    console.log('2. Ruter: kart uten eksterne skript');
-    await p.click('.tabs [data-t=ruter]');await settle(p);
+  async ruter({browser,srv}){
+    console.log('2. Ruter: kart, tegning, høyder, lagring og sykling');
+    const p=await open(browser,srv.url,{settings:{key:'testkey'},icu:()=>({status:200,body:'[]'})}),own=new URL(srv.url).origin+'/';
+    const seen=[];p.on('request',r=>{const h=new URL(r.url()).host;if(!r.url().startsWith(srv.url)&&/^http/.test(r.url()))seen.push({h,ref:r.headers().referer||''})});
+    // liksom-BRouter: rett strek med en bakke på midten. Hvert svar kan holdes igjen, så rekkefølgen styres her
+    const asked=[];let hold=false,down=false,high=true;
+    await p.context().route('https://brouter.de/**',async r=>{
+      const q=new URL(r.request().url()).searchParams,pts=q.get('lonlats').split('|').map(x=>x.split(',').map(Number)),a={n:pts.length,q};asked.push(a);
+      if(hold)await new Promise(go=>a.go=go);
+      if(down)return r.fulfill({status:400,headers:{'access-control-allow-origin':'*'},body:'to-position not mapped in existing datafile'});
+      const co=[];for(let i=1;i<pts.length;i++)for(let k=0;k<=20;k++){const f=k/20;co.push([pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f,100+Math.sin(f*Math.PI)*60])}
+      r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:co}}]})}).catch(()=>{})});
+    let elev=0;await p.context().route('https://api.open-meteo.com/**',r=>{elev++;if(!high)return r.abort();const n=new URL(r.request().url()).searchParams.get('latitude').split(',').length;r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({elevation:Array(n).fill(50)})})});
+    await p.click('#home [data-s=bike]');await p.evaluate(()=>localStorage.setItem('trakk.mapView','[59.9,10.7,12]'));
+    await p.click('.tabs [data-t=ruter]');await settle(p);await p.clock.runFor(300);await settle(p);
     ok(await p.isVisible('#map.leaflet-container'),'kartet starter fra lokal kopi av Leaflet');
-    ok(p.ext.every(u=>/^https:\/\/(tile\.openstreetmap\.org|intervals\.icu)\//.test(u)),'bare kartfliser og intervals.icu kontaktes',[...new Set(p.ext.map(u=>new URL(u).host))].join(', '));
+    const tiles=()=>seen.filter(x=>x.h==='tile.openstreetmap.org');
+    ok(tiles().length>3&&tiles().every(x=>x.ref===own),'kartbildene sier hvilket nettsted de hentes fra, som OpenStreetMap krever, og ikke mer enn det',tiles().length+' bilder · '+[...new Set(tiles().map(x=>x.ref||'uten avsender'))].join(' '));
+    ok(await p.evaluate(()=>{const a=document.querySelector('#map .leaflet-control-attribution'),l=[...a.querySelectorAll('a')];return a.textContent.trim()==='© OpenStreetMap'&&l.length===1&&l[0].href==='https://www.openstreetmap.org/copyright'&&l[0].target==='_blank'}),'kartet krediterer OpenStreetMap med lenke, som åpnes ved siden av Tråkk');
+    const at=async(x,y)=>{const b=await p.locator('#map').boundingBox();await p.mouse.click(b.x+b.width*x,b.y+b.height*y)},calc=async()=>{await p.clock.runFor(400);await settle(p)};
+    const km=async()=>parseFloat((await p.textContent('#rStats')).match(/Distanse([\d.]+) km/)?.[1]||0),lines=()=>p.evaluate(()=>document.querySelectorAll('#map path[stroke="#0a84ff"][fill="none"]').length);
+    await p.locator('#map').scrollIntoViewIfNeeded();
+    await at(.3,.5);await calc();
+    ok(asked.length===0&&await txt(p,'rHint')==='Klikk der ruten skal gå videre.'&&await p.isDisabled('#rRide'),'ett punkt er ingen rute, og du får vite hva som er neste');
+    await at(.45,.5);await calc();
+    const k2=await km();ok(asked.length===1&&asked[0].n===2&&asked[0].q.get('profile')==='fastbike'&&k2>1&&await lines()===1&&!(await p.isDisabled('#rRide')),'to klikk gir en rute langs vei, med distanse, høydemeter og stigning',(await p.textContent('#rStats')).replace(/([a-z])(?=\d)/g,'$1 ').replace(/(?<=[m%])(?=[A-Z])/g,' · '));
+    ok(elev===0,'høydene fra rutetjenesten brukes når de er med');
+    hold=true;await at(.6,.5);await calc();await at(.75,.5);await calc();
+    const a3=asked.find(x=>x.n===3),a4=asked.find(x=>x.n===4);a4.go();await settle(p);const k4=await km();a3.go();await settle(p);
+    ok(k4>k2*2.5&&await km()===k4&&await txt(p,'rHint')==='Klikk for å forlenge ruten.','klikker du fort, gjelder det siste punktet, også når svaret på et tidligere kommer sist',k2+' → '+k4+' km');
+    await at(.85,.5);await calc();await p.click('#rClear');asked.at(-1).go();await settle(p);
+    ok(await km()===0&&await lines()===0&&await txt(p,'rHint')==='Klikk i kartet for å legge til punkter.','«Tøm» er tomt, også om et svar var på vei');
+    hold=false;down=true;await at(.3,.5);await at(.5,.5);await calc();
+    ok(await km()>1&&elev>0&&/rett linje/.test(await p.textContent('#toast')),'finnes ingen vei, tegnes en rett linje med høyder fra Open-Meteo',(await p.textContent('#toast')).trim());
+    high=false;await at(.6,.5);await calc();
+    ok(/Er du på nett\?/.test(await p.textContent('#toast'))&&/Trykk Angre/.test(await txt(p,'rHint')),'uten nett får du vite hva du kan gjøre',await txt(p,'rHint'));
+    high=true;down=false;await p.click('#rUndo');await calc();const k1=await km();
+    await p.fill('#rName','Kveldsrunden');await p.click('#rSave');
+    ok(k1>1&&(await p.$$('#rlist .card')).length===1&&/Kveldsrunden/.test(await p.textContent('#rlist')),'ruten lagres med navn');
+    await p.click('#rClear');await p.click('#rlist [data-rv]');await calc();await p.click('#rUndo');await calc();
+    ok(Math.abs(await km()-k1)<.15&&await txt(p,'rHint')==='Klikk i kartet for å tegne en ny rute.','en lagret rute vises igjen, og blir stående selv om du trykker Angre',await km()+' km');
+    await p.click('#cTr');await settle(p);const t0=tiles().length;await p.click('#rlist [data-rr]');await settle(p);
+    ok(await p.isVisible('#rideMap.leaflet-container')&&tiles().length>t0&&tiles().every(x=>x.ref===own)&&(await p.textContent('#rideMap .leaflet-control-attribution')).trim()==='© OpenStreetMap','kartet er med når du sykler ruten');
+    await p.click('#bStart');await p.clock.runFor(61000);const info=await txt(p,'rideInfo');
+    ok(parseFloat(info)>.15&&/ km · \d+ moh$/.test(info),'du flytter deg langs ruten når du tråkker',info);
+    const inv=()=>p.evaluate(()=>['map','rideMap'].map(i=>getComputedStyle(document.querySelector('#'+i+' .leaflet-tile-pane')).filter.includes('invert')).join());
+    await p.emulateMedia({colorScheme:'light'});const lys=await inv();await p.emulateMedia({colorScheme:'dark'});
+    ok(lys==='false,false'&&await inv()==='true,true','kartet blir mørkt i mørk modus',await inv());
+    ok(seen.filter(x=>x.h!=='tile.openstreetmap.org').length>2&&seen.every(x=>x.h==='tile.openstreetmap.org'||!x.ref),'ingen andre får vite hvilken side du er på',[...new Set(seen.map(x=>x.h))].join(', '));
+    ok(p.ext.every(u=>/^https:\/\/(tile\.openstreetmap\.org|intervals\.icu|brouter\.de|api\.open-meteo\.com)\//.test(u)),'bare karttjenestene og intervals.icu kontaktes');
+    ok(p.errs.length===0,'ingen feil i nettleseren',p.errs.join(' | '));
   },
 
   async lop({browser,srv}){

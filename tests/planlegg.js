@@ -239,13 +239,27 @@ module.exports=({ok})=>{
     ok(/2 endringer ble ikke godtatt av intervals\.icu\. 2 av 4 ble sendt/.test(rl)&&/Rolig 36 min intervals\.icu tillater ikke endringen/.test(rl)&&/31 min.*422: ukjent felt/.test(rl)&&!h.srv('2027-01-27','Teknikk med fri tekst')&&J(lib.children.map(c=>c.name))==='["Rolig 32 min"]'&&await h.count()===2,'det samme gjelder sletting og biblioteket',rl);
     await h.x('send');await h.sent();await h.x('ok');ok(!h.srv('2027-01-26','Rolig 36 min')&&lib.children.length===2,'og de avviste går igjennom når de godtas');await h.a('tab:kal');
 
-    // noen har endret kalenderen på intervals.icu i mellomtida
-    s.log.length=0;const D=h.srv('2027-01-19','5 × 5 min I4'),E=h.srv('2027-01-24','Langtur 1 t 20 min');
+    // noen har endret kalenderen på intervals.icu i mellomtida. Den nye hentingen etter en sending styres herfra, så den ikke treffer midt i
+    await p.evaluate(()=>{const P=TraakkPlanDel;P.load0=P.load;P.load=()=>Promise.resolve()});s.log.length=0;const D=h.srv('2027-01-19','5 × 5 min I4'),E=h.srv('2027-01-24','Langtur 1 t 20 min');
     await h.se('2027-01-19','5 × 5 min I4');await h.x('move');await h.x('d:2027-01-18');await h.se('2027-01-24','Langtur');await h.x('move');await h.x('d:2027-01-25');
     D.start_date_local='2027-01-20T00:00:00';D.updated='2027-01-13T10:00:00';s.ev.splice(s.ev.indexOf(E),1);
     await h.a('review');await h.x('send');await p.waitForSelector('#xs .tip.w');
     ok(!s.log.length&&/«Langtur 1 t 20 min» finnes ikke lenger på intervals\.icu/.test(await p.innerText('#xs .tip.w'))&&/Er også endret på intervals\.icu \(dato\)/i.test(await p.innerText('#xs .rvl')),'endringer gjort på intervals.icu i mellomtida stopper sendingen og vises',(await p.innerText('#xsB')).replace(/\s+/g,' ').slice(0,300));
     await h.x('send');await h.sent();ok(D.start_date_local.slice(0,10)==='2027-01-18'&&s.log.length===1,'og sendes først når du har sett det');await h.x('ok');
+
+    // kalenderen hentes på nytt mens «Se over» står åpen
+    s.log.length=0;const F=h.srv('2027-02-02','5 × 5 min I4'),Lt=h.srv('2027-02-07','Langtur 1 t 20 min');await h.a('go:2027-02-01');
+    await h.se('2027-02-02','5 × 5 min I4');await h.x('move');await h.x('d:2027-02-03');await h.se('2027-02-07','Langtur 1 t 20');await h.x('move');await h.x('d:2027-02-06');await h.a('review');const før=await p.innerText('#xsB');
+    F.start_date_local='2027-02-05T00:00:00';F.updated='2027-01-13T11:00:00';s.ev.splice(s.ev.indexOf(Lt),1);await p.evaluate(()=>TraakkPlanDel.load0());await w(80);
+    const nå=(await p.innerText('#xsB')).replace(/\s+/g,' ');ok(!/også endret/.test(før)&&/«Langtur 1 t 20 min» finnes ikke lenger på intervals\.icu, så endringen er tatt bort\. Se over en gang til/.test(nå)&&/Er også endret på intervals\.icu \(dato\)/i.test(nå)&&!s.log.length,'kommer kalenderen inn på nytt mens «Se over» står åpen, vises det som er endret, der',nå.slice(0,260));
+    await h.x('send');await h.sent();ok(F.start_date_local.slice(0,10)==='2027-02-03'&&s.log.length===1,'og sendes når du trykker, uten å stoppe en gang til for det du har sett');await h.x('ok');
+    // et tregt svar på kalenderen, bedt om før sendingen
+    let slipp;const venter=new Promise(r=>slipp=r);let første=true;
+    await p.route('**/events?oldest*',async r=>{if(!første)return r.fallback();første=false;const gammel=JSON.stringify(s.ev);await venter;r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:gammel})});
+    await h.ny('2027-02-05','run','33 min I2');await h.save();await p.evaluate(()=>{window.__l=TraakkPlanDel.load0()});await w(120);await h.a('review');await h.x('send');await h.sent();await h.x('ok');
+    slipp();await p.evaluate(()=>window.__l);await w(80);
+    ok(!!h.srv('2027-02-05','Rolig 33 min')&&await h.ev('2027-02-05','Rolig 33 min').count()===1&&await h.count()===0,'et tregt svar fra før sendingen tar ikke bort det som nettopp ble sendt');
+    await p.unroute('**/events?oldest*');await p.evaluate(()=>{const P=TraakkPlanDel;P.load=P.load0});await h.a('go:2027-01-11');
 
     // intervals.icu leser ikke stegene
     s.blind=true;await h.ny('2027-01-28','ride','40 min I2');await h.save();await h.a('review');await h.x('send');await h.sent();
