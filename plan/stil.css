@@ -146,7 +146,7 @@ body.plan{padding-bottom:140px}
 .fv{color:var(--yellow)}.fv svg{width:15px;height:15px}
 .pnew{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.pnew>div{flex:1 1 220px}.pnew h3{font:700 20px/1.2 var(--font);letter-spacing:-.02em}.pnew p{color:var(--ink2);font-size:15px;line-height:1.4;margin-top:4px!important}
 #plB>.pnew+.srch{margin-top:14px;width:100%}
-.pr{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:8px;text-align:start}.pr>svg{width:12px;height:12px;color:var(--ink3);flex:none}.pr .et b{font-size:16px;white-space:normal}.pr .stk{height:5px;margin:7px 0 0;max-width:340px}
+.pr,.prc{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:8px;text-align:start}.pr>svg{width:12px;height:12px;color:var(--ink3);flex:none}.pr .et b,.prc .et b{font-size:16px;white-space:normal}.pr .stk{height:5px;margin:7px 0 0;max-width:340px}
 
 /* øktbyggeren */
 .obhd{position:sticky;top:57px;z-index:15;display:flex;align-items:center;gap:10px;margin:-20px -20px 14px;padding:10px 20px;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
@@ -256,7 +256,10 @@ body #plO.drag{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .bn{display:flex;flex-direction:column;line-height:1.2;font-size:14px;white-space:nowrap}#plBar .btn{white-space:nowrap}.bn small{color:var(--ink2);font-size:12px}
 
 /* veiviser og soner */
-.prw{position:relative}.prw .pr{padding-right:112px}
+.pst{display:flex;align-items:center;gap:10px;margin:12px 2px 14px;font-size:15px}#plan .pst select{border:0;flex:0 1 auto;min-width:0;height:38px;padding:0 10px;border-radius:12px;background:var(--card);font-size:15px}
+/* det som alt ligger i kalenderen, bak planen som bygges */
+.cx{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:10px;border:1px dashed var(--ink3);color:var(--ink2);font-size:13px;line-height:1.25;min-width:0}.cx span:last-child{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}.cx .ei{--c:var(--ink2)}.cx .ei svg{width:15px;height:15px}.cx.race{color:var(--ink);font-weight:600;border:1.5px solid var(--red)}.cx.race .ei{--c:var(--red)}.cd .cx{padding:4px 6px;font-size:12px;margin-bottom:6px}
+.prw{position:relative}.prw .pr,.prw .prc{padding-right:112px}
 .prd{position:absolute;right:10px;top:calc(50% - 4px);transform:translateY(-50%);height:36px;padding:0 14px;border-radius:18px;background:var(--card2);color:var(--blue);font:600 14px var(--font);touch-action:manipulation}
 .ped .btn{height:38px}
 .ped button{white-space:nowrap}.ped .pn{display:none}
@@ -287,3 +290,5 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
 .qtx{margin:12px 0;padding:12px 14px;border-radius:14px;background:var(--card2);font-size:15px;line-height:1.45;-webkit-user-select:text;user-select:text}
 .nbx{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:4px 14px;border-radius:14px;background:color-mix(in srgb,var(--orange) 14%,var(--card))}.nbx p{flex:1;margin:8px 0;font-size:14px;line-height:1.4}.nbx .lnk{flex:none}
 #xs a.btn{display:grid;place-items:center;font-weight:600;text-decoration:none}#xs .ask{display:grid;grid-template-columns:1fr 1fr}#xs .ask button{padding:0 6px}#xs .hint a{color:var(--blue)}
+
+.btn.red{background:var(--red);color:#fff}

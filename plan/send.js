@@ -15,13 +15,13 @@ const span=e=>K.dShort(e.date)+(e.end&&e.end>e.date?'–'+K.dShort(e.end):'');
 function listHtml(){
   /* er noe nytt endret begge steder, åpnes planen det gjelder, så du ser hva det er */
   const now=clashes(st.D);for(const c of now)if(!shown.has(c)&&c.includes('/'))open['p|'+c.split('/')[0]]=true;shown=new Set(now);
-  const R=K.review(st.base,st.D),D=st.D,g={},one=[];for(const r of R)if(r.k==='add'&&r.grp)(g[r.grp]=g[r.grp]||[]).push(r);else one.push(r);
+  const R=K.review(st.base,st.D),D=st.D,g={},one=[];for(const r of R)if(r.grp){const n=(r.k==='del'?'x|':'')+r.grp;(g[n]=g[n]||[]).push(r)}else one.push(r);
   const ev=r=>row(r.k,r.name||(K.isW(r)?K.SPORT[K.sportOf(r.type)].n:'Notat'),[r.k==='mod'&&r.what.some(t=>/^Flyttes/.test(t))?'':span(r),...r.what.map(esc)].filter(Boolean).join(' · '),'e|'+r.key,r.clash);
   const lib=Object.entries(D.lib||{}).map(([k,x])=>row(x.del?'del':x.wid?'mod':'add',x.name,'biblioteket','l|'+k)),pl=Object.entries(D.plans||{}),nw=pl.filter(([,p])=>!p.on).map(([k,p])=>row('add',p.name,'treningsplan, '+plural(p.weeks,'uke','uker'),'p|'+k));
   /* en plan som ligger der fra før: det som er endret i den, uke for uke */
   const own=pl.filter(([,p])=>p.on).map(([k,p])=>{const L=K.review(p.base,p.D,P.pn),o=!!open['p|'+k];
     return `<div class="rg"><div class="rgh"><button data-x="grp:p|${k}" aria-expanded="${o}">${I.right}<span class="et"><b>${esc(p.name)}</b><small>Endret treningsplan · ${P.chgTxt(p)}</small>${!o&&L.some(r=>r.clash)?`<small class="cl">${I.warn}Noe av dette er også endret på intervals.icu</small>`:''}</span></button><button class="rb" data-x="drop:p|${k}" aria-label="Angre hele: ${esc(p.name)}">${I.undo}</button></div>${o?`<ul class="rvl">${L.map(r=>row(r.k,r.name||'Notat',[r.k==='mod'&&r.what.some(t=>/^Flyttes/.test(t))?'':P.pn(r.date),...r.what.map(esc)].filter(Boolean).join(' · '),'q|'+k+'|'+r.key,r.clash)).join('')||`<li class="rv"><span class="et"><small>${P.chgTxt(p)}</small></span></li>`}</ul>`:''}</div>`});
-  return `${Object.entries(g).map(([n,L])=>{const o=open[n],w=L.filter(K.isW).length;return `<div class="rg"><div class="rgh"><button data-x="grp:${esc(n)}" aria-expanded="${!!o}">${I.right}<span class="et"><b>${esc(n)}</b><small>${plural(w,'ny økt','nye økter')}${L.length>w?' og '+plural(L.length-w,'oppføring','oppføringer'):''}, ${K.dShort(L[0].date)}–${K.dShort(L[L.length-1].date)}</small></span></button><button class="rb" data-x="dropg:${esc(n)}" aria-label="Angre hele: ${esc(n)}">${I.undo}</button></div>${o?`<ul class="rvl">${L.map(ev).join('')}</ul>`:''}</div>`}).join('')}
+  return `${Object.entries(g).map(([n,L])=>{const o=open[n],w=L.filter(K.isW).length;return `<div class="rg"><div class="rgh"><button data-x="grp:${esc(n)}" aria-expanded="${!!o}">${I.right}<span class="et"><b>${esc(n.replace(/^x\|/,''))}</b><small>${/^x\|/.test(n)?'Tas ut av kalenderen · '+plural(w,'økt','økter'):plural(w,'ny økt','nye økter')}${L.length>w?' og '+plural(L.length-w,'oppføring','oppføringer'):''}, ${K.dShort(L[0].date)}–${K.dShort(L[L.length-1].date)}</small>${!o&&L.some(r=>r.clash)?`<small class="cl">${I.warn}Noe av dette er også endret på intervals.icu</small>`:''}</span></button><button class="rb" data-x="dropg:${esc(n)}" aria-label="Angre hele: ${esc(n.replace(/^x\|/,''))}">${I.undo}</button></div>${o?`<ul class="rvl">${L.map(ev).join('')}</ul>`:''}</div>`}).join('')}
   ${one.length?`<ul class="rvl">${one.map(ev).join('')}</ul>`:''}${lib.length||pl.length?`<h4 class="lbh3">Bibliotek og planer</h4>${own.join('')}${lib.length||nw.length?`<ul class="rvl">${lib.join('')}${nw.join('')}</ul>`:''}`:''}`;
 }
 const done=()=>Math.floor(S.n+1e-6);                                 // en endret plan kan være mange kall, og teller når alt er framme
@@ -40,7 +40,7 @@ function review(){
   re=ark({id:'rev',title:'Se over',html,foot,end:()=>{if(busy())return P.C.toast('Vent til alt er sendt');S=null;st.note='';shut();P.paint()},
     on:{ok:()=>{S=null;st.note='';shut();P.paint()},send:()=>{st.note='';send()},key:()=>keySheet(review),grp:n=>{open[n]=!open[n];re()},
       drop:k=>{const [t,id,key]=k.split('|');P.edit(D=>{if(t==='e')K.drop(D,id);else if(t==='l')delete D.lib[id];else if(t==='q'){const p=D.plans[id];K.drop(p.D,key);if(!K.planN(p))delete D.plans[id]}else delete D.plans[id]},'',st);re()},
-      dropg:n=>{P.edit(D=>{for(const k in D.add)if(D.add[k].grp===n)delete D.add[k]},'',st);re()}}});
+      dropg:n=>{P.edit(D=>{for(const k in D.add)if(D.add[k].grp===n)delete D.add[k];if(/^x\|/.test(n))for(const id of Object.keys(D.del))if((D.was[id]||{})._g===n.slice(2))K.drop(D,'e'+id)},'',st);re()}}});
 }
 /* kalenderen er hentet på nytt. Står oversikten åpen, skal den vise det som gjelder nå */
 function fetched(r){

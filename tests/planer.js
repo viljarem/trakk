@@ -111,6 +111,40 @@ module.exports=({ok,start})=>{
     ok(!clean(g),'ingen feil i nettleseren',clean(g));await g.c.close();
   },
 
+  async kalenderplan({browser,srv}){
+    console.log('22. Planer i kalenderen: startdato, jobb og ritt mens du planlegger, og ta ut en hel plan');
+    const s=require('./icu').make('2027-01-13'),at=(d,x)=>s.put({start_date_local:d+'T00:00:00',type:null,...x}),n0=s.ev.length;
+    at('2027-01-20',{category:'NOTE',name:'Jobb kveld',calendar_id:7,start_date_local:'2027-01-20T15:00:00',end_date_local:'2027-01-20T22:30:00'});at('2027-02-02',{category:'NOTE',name:'Jobb reise',calendar_id:7,end_date_local:'2027-02-12T00:00:00'});
+    at('2027-01-30',{category:'RACE_B',name:'Vinterrittet',type:'Ride',moving_time:7200});at('2027-02-07',{category:'WORKOUT',name:'Min egen økt',type:'Ride',description:'- 1h 60%'});
+    const h=await start(browser,srv.url,{s}),{p,w}=h,T=tools(h),cx=d=>p.$$eval('[data-d="'+d+'"] .cx',l=>l.map(x=>x.innerText.trim())),org=()=>J(s.ev.filter(e=>!/^trakk-/.test(e.uid||'')).map(e=>[e.id,e.name,e.start_date_local,e.end_date_local])),o0=org();
+    await h.a('go:2027-01-18');await h.se('2027-01-20','Jobb kveld');const jt=await p.innerText('#xsB');ok(/kalender du abonnerer på/.test(jt)&&!await p.locator('#xs [data-x="del"],#xs [data-x="edit"]').count()&&/15:00–22:30/.test(await p.innerText('[data-d="2027-01-20"]')),'jobbkalenderen vises med klokkeslett, og kan ikke endres herfra',jt.replace(/\s+/g,' '));await h.close();
+    await h.a('tab:plan');await p.waitForSelector('.pr');await T.open('Klubbens vinterplan');const sel=()=>p.inputValue('[data-f="pstart"]');
+    ok(await sel()==='2027-01-18'&&/Jobb kveld 15:00–22:30/.test((await cx('2001-01-03'))[0])&&(await cx('2001-01-13')).join()==='Vinterrittet'&&(await cx('2001-01-16')).join()==='Jobb reise'&&(await cx('2001-01-25')).join()==='Jobb reise'&&!(await cx('2001-01-26')).length&&/18\. jan/.test(await p.innerText('[data-d="2001-01-01"]')),'planen starter neste mandag, med jobb og ritt fra kalenderen på dagene');
+    ok(!/Min egen økt/.test(await p.innerText('.cg'))&&await p.locator('.bars button:nth-of-type(2) b').count()===1&&await T.head()==='Planer · Dupliser · Legg i kalenderen','ritt vises i ukeoversikten, og å se på datoer endrer ikke planen');
+    await p.selectOption('[data-f="pstart"]','2027-01-25');await w(80);ok((await cx('2001-01-06')).join()==='Vinterrittet'&&/25\. jan/.test(await p.innerText('[data-d="2001-01-01"]')),'bytter du startdato, følger datoene og hendelsene med');
+    await p.selectOption('[data-f="pstart"]','');await w(80);ok(!(await p.$$('.cx')).length,'planen kan også bygges uten dato');await p.selectOption('[data-f="pstart"]','2027-01-25');await w(60);
+    await h.a('pdup');await p.selectOption('[data-f="pstart"]','2027-02-01');await h.a('pclose');await p.reload();await w(300);await h.open();await h.a('tab:plan');await p.waitForSelector('.pr');await T.draft('vinterplan (kopi)');ok(await sel()==='2027-02-01','datoen huskes i utkastet');
+    // legg inn, send, og ta ut igjen
+    await h.a('pplace');ok(await p.inputValue('#xs [data-f="start"]')==='2027-02-01','og brukes når planen legges i kalenderen');await h.x('ok');await w(100);await h.a('review');await h.x('send');await h.sent();await h.x('ok');await w(200);
+    const mine=()=>s.ev.filter(e=>/^trakk-[0-9a-z]{8}-/.test(e.uid||''));ok(mine().length===11&&new Set(mine().map(e=>e.uid.slice(0,14))).size===1&&new Set(mine().map(e=>e.uid)).size===11,'alt i planen har samme merke');
+    await h.a('go:2027-02-01');await h.se('2027-02-02','FTP-bygger');await h.x('move');await h.x('d:2027-02-03');await h.se('2027-02-03','FTP-bygger');await h.x('out');const q=(await p.innerText('#xs')).replace(/\s+/g,' ');
+    ok(/Klubbens vinterplan \(kopi\) 8 økter/.test(q)&&/endres først når du har sett over/.test(q),'fra en økt kan hele planen tas ut, også når økta er flyttet',q);await h.x('ok');
+    ok((await h.names('2027-02-07')).includes('Min egen økt')&&!(await h.names('2027-02-06')).includes('Lang'),'det som ikke hører til planen, blir liggende');await p.keyboard.press('Control+z');await w(80);ok((await h.names('2027-02-06')).includes('Lang'),'og det kan angres');
+    // annen enhet: ingen navn husket. Fra lista over planer
+    await p.evaluate(()=>localStorage.removeItem('trakk.planNavn'));await h.a('tab:plan');ok(/I kalenderen \| Klubbens vinterplan(?: \(kopi\))? \| 8 økter, /.test(await T.list()),'planen står under «I kalenderen», med navn også på en annen enhet',(await T.list()).slice(160,420));
+    await p.locator('[data-a^="pout:"]').first().click();await w(60);await h.x('ok');await h.a('review');const rv=(await p.innerText('#xsB')).replace(/\s+/g,' ');ok((await p.$$('#xs .rg')).length>=1&&/Tas ut av kalenderen · 8 økter og 3 oppføringer/.test(rv),'oversikten samler det til én linje',rv.slice(100,330));
+    await h.x('send');await h.sent();await h.x('ok');await w(200);ok(!mine().length&&org()===o0,'etter sending er planen borte, og alt annet er urørt');
+    // sendt før planer ble merket, og noe er alt gjort eller passert
+    const kids=s.fold.find(f=>f.id===2).children;for(const c of kids)s.put({start_date_local:K.addDays('2027-01-04',c.day)+'T00:00:00',category:c.type==='NOTE'?'NOTE':'WORKOUT',type:c.type==='NOTE'?null:c.type,name:c.name,description:c.description,moving_time:c.moving_time,uid:'gammel-'+c.id});
+    await p.evaluate(()=>TraakkPlanDel.load());await h.a('tab:plan');await w(100);ok(/I kalenderen \| Åtte uker mot halvmaraton/.test(await T.list()),'en plan som ble lagt inn før denne oppdateringen, kjennes igjen på øktene');
+    await p.locator('[data-a^="pout:"]').first().click();await w(60);const old=(await p.innerText('#xsB')).replace(/\s+/g,' ');await h.x('ok');await h.a('review');await h.x('send');await h.sent();await h.x('ok');const left=s.ev.filter(e=>/^gammel/.test(e.uid||'')).map(e=>e.start_date_local.slice(0,10));
+    ok(/ligger før i dag, blir stående/.test(old)&&left.length>2&&left.every(d=>d<='2027-01-13'),'det som er gjort eller ligger før i dag, blir stående',left.join());
+    // lagt inn av intervals.icu selv
+    for(let i=0;i<4;i++)s.put({start_date_local:K.addDays('2027-03-01',i)+'T00:00:00',category:'WORKOUT',type:'Run',name:'Fra siden '+i,description:'- 30m 70% Pace',plan_applied:'2027-01-12T10:00:00',plan_folder_id:2});
+    await p.evaluate(()=>TraakkPlanDel.load());await h.a('tab:kal');await h.a('go:2027-03-01');await h.se('2027-03-02','Fra siden');ok(await p.locator('#xs [data-x="out"]').count()===1,'planer lagt inn på intervals.icu kan også tas ut');await h.close();
+    ok(!clean(h),'ingen feil',clean(h));await h.c.close();
+  },
+
   async egenplan({browser,srv}){
     console.log('21. Planer: endre en plan som ligger på intervals.icu');
     let e=anyPlan(700,2027);ok(!e,'700 tilfeldige planer blir nøyaktig som vist, også etter brudd og når noe annet er endret der',e.slice(0,900));

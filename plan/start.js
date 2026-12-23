@@ -23,19 +23,19 @@ const ACT={
   wiz:()=>{st.wz=P.wzNew();P.paint();scrollTo(0,0)},wzx:()=>{st.wz=null;P.paint()},wzok:()=>{const w=st.wz,p=P.wzPlan(w);if(p){P.C.store.set('mal',w.goal);P.openPlan(p,{start:w.start})}},wzstd:()=>{st.wz.week=null;P.paint()},
   wn:v=>{const [f,d]=v.split(':'),w=st.wz;if(f==='weeks')w.weeks=K.clamp(w.weeks+ +d,2,52);else{w[f]=K.clamp(w[f]+d*.5,1,30);if(w.h1<w.h0)w[f==='h0'?'h1':'h0']=w[f]}P.paint()},
   wv:m=>{st.wz.view=Math.max(0,Math.round(K.diffDays(m,st.wz.start)/7));P.paint()},
-  pclose:()=>P.closeSheet(),psave:()=>P.savePlan(),pplace:()=>P.placeSheet(),addwk:()=>P.edit(D=>{st.ed.p.weeks++},'La til en uke på slutten'),
+  pout:id=>P.outSheet(id),pclose:()=>P.closeSheet(),psave:()=>P.savePlan(),pplace:()=>P.placeSheet(),addwk:()=>P.edit(D=>{st.ed.p.weeks++},'La til en uke på slutten'),
   zuse:k=>P.zUse(k),zstd:s=>{delete P.Z.cfg[s];P.saveZ();P.paint()},cssuse:()=>{const c=P.cssNow();if(c){P.Z.swim.css=Math.round(c);st.t400=st.t200='';P.saveZ();P.paint()}},csssend:()=>P.cssSend()
 };
 function draftSheet(k,p){
   P.ark({id:'dr',title:p.name,html:()=>`<p class="xsum">${p.on?'Endret, men ikke sendt: '+P.chgTxt(p):P.draftTxt(p)}.</p><div class="mis">${P.mi('dup','Dupliser')}${P.mi('del',p.on?'Forkast endringene':'Fjern planen','red')}</div>`,foot:()=>'<button class="btn" data-x="open">Åpne</button>',
-    on:{open:()=>{P.shut();if(p.on)P.openOwn(p,k);else P.openPlan(p,{draft:k})},dup:()=>{P.shut();P.dupPlan(P.whole(p))},del:()=>{P.shut();P.edit(D=>{delete D.plans[k]},p.on?'Planen er som før':'Planen er fjernet',st)}}});
+    on:{open:()=>{P.shut();if(p.on)P.openOwn(p,k);else P.openPlan(p,{draft:k,start:p.start})},dup:()=>{P.shut();P.dupPlan(P.whole(p))},del:()=>{P.shut();P.edit(D=>{delete D.plans[k]},p.on?'Planen er som før':'Planen er fjernet',st)}}});
 }
 let mute=false;
 function onClick(e){
   if(mute){mute=false;e.stopPropagation();e.preventDefault();return}
   const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const s=b.dataset.a,i=s.indexOf(':'),f=ACT[i<0?s:s.slice(0,i)];if(f)f(i<0?'':s.slice(i+1));
 }
-function onInput(e){const f=e.target.dataset.f;if(f==='q'){st.q=e.target.value;P.paint()}else if(f==='pname'){st.ed.p.name=e.target.value;st.ed.named=true;P.keepEd();P.paint()}}
+function onInput(e){const f=e.target.dataset.f;if(f==='q'){st.q=e.target.value;P.paint()}else if(f==='pstart')P.setStart(e.target.value);else if(f==='pname'){st.ed.p.name=e.target.value;st.ed.named=true;P.keepEd();P.paint()}}
 function onChange(e){
   const el=e.target,f=el.dataset.f||'',[a,b,c,d]=f.split(':'),w=st.wz;let bad='';
   if(a==='w'){if(b==='brick')w.brick=el.checked;else{w[b]=el.value;if(b==='goal'){w.week=null;w.view=0}}P.paint()}

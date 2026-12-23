@@ -470,7 +470,9 @@ function fromIcu(x){
   return {key:'e'+x.id,id:x.id,uid:x.uid||null,cat,date,end,...(er?{er,d0:date,e0:end}:{}),time:String(x.start_date_local||'').slice(11,19)||'00:00:00',
     type:x.type||'',name:x.name||(fix?(FIXN[cat]||'Oppføring')+(cat==='TARGET'?(x.type?' '+SPORT[sportOf(x.type)].n.toLowerCase():'')+(goal?': '+goal:''):''):''),desc:x.description||'',sec:x.moving_time||x.time_target||0,dist:x.distance||x.distance_target||0,load:x.icu_training_load??null,tags:x.tags||[],
     indoor:!!x.indoor,target:x.target||'AUTO',carbs:x.carbs_per_hour||null,avail:x.training_availability||null,color:x.color||null,week:!!x.for_week,
-    lock:!!(x.athlete_cannot_edit||x.structure_read_only)||fix,...(fix?{fix:true}:{}),doc:x.workout_doc&&x.workout_doc.steps?{steps:x.workout_doc.steps}:null,upd:x.updated||null,err:(x.push_errors||[]).map(p=>({s:p.service||'',m:p.message||''}))};
+    /* kalender nummer 1 er intervals.icu sin egen. De andre er kalendere du abonnerer på, som jobb, og kan ikke endres */
+    ...(x.calendar_id&&x.calendar_id!==1?{cal:true}:{}),...(x.plan_applied?{pa:x.plan_applied+'|'+(x.plan_folder_id||''),pn:x.plan_name||''}:{}),
+    lock:!!(x.athlete_cannot_edit||x.structure_read_only||x.calendar_id&&x.calendar_id!==1)||fix,...(fix?{fix:true}:{}),doc:x.workout_doc&&x.workout_doc.steps?{steps:x.workout_doc.steps}:null,upd:x.updated||null,err:(x.push_errors||[]).map(p=>({s:p.service||'',m:p.message||''}))};
 }
 /* sluttdatoen har samme skrivemåte som den kom med, og følger med når oppføringen flyttes. Uten sluttdato fra før sendes den bare når oppføringen varer flere dager */
 const endOut=e=>{const end=e.end||e.date;
@@ -714,7 +716,7 @@ function rebasePlan(p,f,start){
   p.weeks=Math.max(p.weeks,planWeeks(view(base,p.D),start));p.was=now;p.base=base;return r;
 }
 /* perioder i planen eller kalenderen: notater over minst en uke */
-const blocksOf=evs=>evs.filter(e=>e.cat==='NOTE'&&!e.week&&diffDays(e.end||e.date,e.date)>=6).map(e=>({name:e.name,from:e.date,to:e.end}));
+const blocksOf=evs=>evs.filter(e=>e.cat==='NOTE'&&!e.week&&!e.cal&&diffDays(e.end||e.date,e.date)>=6).map(e=>({name:e.name,from:e.date,to:e.end}));
 const wName=x=>x.name||(x.cat==='NOTE'?'Notat':'Økt');
 const toWorkout=(x,folder)=>{const b={folder_id:folder,name:wName(x),description:x.desc||'',type:x.type||'Workout'};if(x.day!=null)b.day=x.day;if(x.sec)b.moving_time=x.sec;if(x.dist)b.distance=x.dist;if(x.tags&&x.tags.length)b.tags=x.tags;if(x.indoor)b.indoor=true;if(x.target&&x.target!=='AUTO')b.target=x.target;if(x.carbs)b.carbs_per_hour=x.carbs;if(x.days>1)b.days=x.days;if(x.time)b.time=x.time;if(x.color)b.color=x.color;if(x.week)b.for_week=true;if(x.load&&loose({...x,cat:x.cat||'WORKOUT'}))b.icu_training_load=Math.round(x.load);if(x.cat==='NOTE'){b.type='NOTE';delete b.moving_time}return b};
 /* det som er endret på en økt i en plan. o = økta slik den ligger der, only = feltene som er endret */
@@ -777,6 +779,31 @@ const cssOf=(t400,t200)=>t400>t200&&t200>0?(t400-t200)/2:null;
 
 /* ---------- se over og kontroller ---------- */
 const NAMES={date:'Dato',end:'Siste dag',time:'Klokkeslett',name:'Navn',desc:'Innhold',sec:'Varighet',dist:'Distanse',tags:'Merke',type:'Type',indoor:'Inne',target:'Mål',carbs:'Karbohydrat i timen',avail:'Trening',cat:'Slag',color:'Farge'};
+/* ---------- planer som ligger i kalenderen ----------
+   Alt som legges inn fra én plan, har samme merke i uid, så planen kan tas ut samlet, også fra en annen enhet. Planer lagt inn på intervals.icu har «plan_applied» */
+const gid=e=>{const m=/^trakk-([0-9a-z]{8})-/.exec(e.uid||'');return m?m[1]:''};
+/* planen økter uten merke kommer fra: samme navn og idrett på de samme dagene. P = [{name, items}] */
+function planMatch(E,P){
+  const by=new Map();let best=null;for(const e of E)if(isW(e)&&!e.cal){const k=e.type+'|'+e.name;if(!by.has(k))by.set(k,new Set());by.get(k).add(e.date)}
+  for(const p of P){
+    const W=p.items.filter(isW),n=new Map();
+    for(const x of W)for(const d of by.get(x.type+'|'+x.name)||[]){const s=addDays(d,-x.day);if(wday(s)===0)n.set(s,(n.get(s)||0)+1)}
+    for(const [start,c] of n)if(c>=4&&c>=W.length*.6&&(!best||c>best.n))best={p,start,n:c};
+  }
+  return best;
+}
+/* [{id, name, list}] for alle planer i kalenderen. names = navnene denne enheten husker */
+function planGroups(evs,P,names={}){
+  const g=new Map(),o=[];let left=[];
+  for(const e of evs){const id=gid(e)||(e.pa?'a'+e.pa:'');if(!id){left.push(e);continue}if(!g.has(id))g.set(id,[]);g.get(id).push(e)}
+  for(const [id,list] of g){if(list.filter(isW).length<2)continue;let name=names[id]||(list.find(e=>e.grp||e.pn)||{});name=typeof name==='string'?name:name.grp||name.pn;if(!name){const m=planMatch(list,P);name=m?m.p.name:'Plan'}o.push({id,name,list})}
+  for(let i=0;i<8;i++){
+    const m=planMatch(left,P);if(!m)break;const has=new Set(m.p.items.map(x=>addDays(m.start,x.day)+'|'+(x.type||'')+'|'+x.name)),hit=e=>!isRace(e)&&!e.cal&&has.has(e.date+'|'+(e.type||'')+'|'+e.name);
+    o.push({id:'m'+m.start+m.p.name,name:m.p.name,list:left.filter(hit)});left=left.filter(e=>!hit(e));
+  }
+  return o;
+}
+
 /* linjene i oversikten: {k:'add'|'mod'|'del', key, date, name, type, cat, what:[…]}. dt skriver en dato */
 function review(base,D,dt=dShort){
   const o=[],by=new Map(base.map(e=>[String(e.id),e]));
@@ -789,7 +816,7 @@ function review(base,D,dt=dShort){
     if('tags' in m){const a=evTag(e),b=evTag({tags:m.tags});w.push(a!==b?'Merke: '+(a||'ingen')+' → '+(b||'ingen'):'Merkene er endret')}
     for(const q of ['time','type','indoor','carbs','end','avail','cat'])if(q in m&&!(q==='end'&&m.date))w.push(NAMES[q]+(q==='indoor'?': '+(m.indoor?'ja':'nei'):q==='end'?': '+dt(m.end):q==='time'?': '+(m.time.slice(0,5)==='00:00'?'ingen':m.time.slice(0,5)):' er endret'));
     o.push({k:'mod',key:'e'+id,date:m.date||e.date,name:m.name??e.name,type:m.type||e.type,cat:e.cat,what:w})}
-  for(const id in D.del){const e=by.get(id);if(e)o.push({k:'del',key:'e'+id,date:e.date,name:e.name,type:e.type,cat:e.cat,what:[]})}
+  for(const id in D.del){const e=by.get(id);if(e)o.push({k:'del',key:'e'+id,date:e.date,name:e.name,type:e.type,cat:e.cat,grp:(D.was[id]||{})._g||'',what:[]})}
   for(const r of o){const id=r.key.slice(1);r.clash=r.k!=='add'&&D.clash&&D.clash[id]?'Er også endret på intervals.icu'+(r.k==='mod'?' ('+D.clash[id].map(k=>(NAMES[k]||k).toLowerCase()).join(', ')+')':'')+'. Sender du, er det dette som gjelder.':''}
   const R={del:0,mod:1,add:2};return o.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:R[a.k]-R[b.k]);
 }
@@ -812,6 +839,6 @@ function readBack(e,doc){
 
 return {toDay,fromDay,addDays,diffDays,wday,monday,isoWeek,dShort,dLong,isDate,DAGER,DAG2,MND,SPORT,SPORTS,sportOf,round,clamp,nf,mmss,hm,kmTxt,readDur,readDist,durTxt,distTxt,targetTxt,parseStep,parse,write,stepTxt,steps,touch,hasSteps,flat,cleanCue,
   BND,AIM,MAIN,INAME,okBnd,bounds,zoneOf,aim,pct,effort,speed,measure,TAGS,tagOf,evTag,withTag,live,autoName,quick,docFlat,docDiff,hx,tidy,toDoc,strLine,strParse,strWrite,strSec,mk,standard,
-  isW,isRace,isOff,fromIcu,toIcu,EMPTY,view,sortEv,change,remove,drop,rebase,moveTo,count,weekSum,pair,heavyLegs,isHard,warnings,restDay,timeOff,
+  isW,isRace,isOff,gid,planMatch,planGroups,fromIcu,toIcu,EMPTY,view,sortEv,change,remove,drop,rebase,moveTo,count,weekSum,pair,heavyLegs,isHard,warnings,restDay,timeOff,
   GOAL,WEEK,buildPlan,session,isNote,planFromIcu,placePlan,toPlan,planBase,planWeeks,planN,rebasePlan,blocksOf,toWorkout,workoutMod,legSec,race,carbAim,fuel,raceText,raceRead,goalTxt,cssOf,review,check,readBack};
 });
