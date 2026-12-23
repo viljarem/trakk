@@ -73,6 +73,7 @@ module.exports=({ok})=>({
     ok(K.live({m:'p',u:'%',a:88,b:96},'ride',TH)==='220–240 W'&&K.live({m:'s',u:'%',a:93,b:98},'run',TH)==='4:36–4:50 /km'&&K.live({m:'s',u:'%',a:96,b:99},'swim',TH)==='1:46–1:49 /100 m'&&K.live({m:'h',u:'%',a:95,b:99},'run',TH)==='162–168 bpm','målet vises i watt, fart og puls',K.live({m:'s',u:'%',a:93,b:98},'run',TH));
     const icuZ={ride:{p:250,h:160,pz:[55,75,90,105,120,150,999],hz:[130,142,150,158,163,168,185]}};
     ok(K.live({m:'p',u:'z',a:2,b:2},'ride',icuZ)==='138–188 W'&&K.live({m:'h',u:'z',a:2,b:2},'ride',icuZ)==='130–142 bpm','Z2 i eksisterende økter følger sonene fra intervals.icu',K.live({m:'p',u:'z',a:2,b:2},'ride',icuZ)+' · '+K.live({m:'h',u:'z',a:2,b:2},'ride',icuZ));
+    const ned=[true,false].map(ramp=>K.live({m:'p',u:'z',a:2,b:1,ramp},'ride',icuZ)).join(' · ');ok(ned==='188–110 W · 110–188 W','en rampe nedover gjennom sonene går fra toppen til bunnen',ned);
     const M=(id)=>{const s=K.standard().find(x=>x.id===id);return K.measure(s.items,s.sport,TH)};
     ok(M('std-r1').sec===3600&&M('std-r1').load===52&&K.tagOf(M('std-r1').z)==='lett'&&K.tagOf(M('std-r3').z)==='moderat'&&K.tagOf(M('std-r5').z)==='hard','tid, belastning og merke',M('std-r1').load+', '+K.tagOf(M('std-r3').z));
     ok(M('std-s2').m===1800&&Math.abs(M('std-s2').sec-39*60)<60,'svøm: distanse og tid med pauser',K.hm(M('std-s2').sec));

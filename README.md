@@ -68,7 +68,7 @@ En økt som Tråkk leser annerledes enn intervals.icu, åpnes som tekst, og det 
 
 ## Planlagte økter
 
-Planlegg øktene i Tråkk eller på intervals.icu. Når API-nøkkelen er lagt inn, henter Tråkk øktene fra i dag og sju dager fram av seg selv: når appen åpnes, og når du kommer tilbake til den etter mer enn en halvtime. Forsiden viser neste økt for hver sport. «Hent fra intervals.icu» under Økter henter på nytt med en gang.
+Planlegg øktene i Tråkk eller på intervals.icu. Når API-nøkkelen er lagt inn, henter Tråkk øktene fra i dag og sju dager fram av seg selv: når appen åpnes, når du kommer tilbake til den, og når du går til forsiden. Forsiden viser neste økt for hver sport. «Hent fra intervals.icu» under Økter henter på nytt med en gang.
 
 - Tråkk husker planen på enheten, så den finnes også uten nett.
 - En planlagt økt du har gjort i Tråkk, merkes «gjort» og kobles til planen når den lastes opp.
@@ -81,6 +81,7 @@ Med API-nøkkelen lagt inn følger tersklene det som står på intervals.icu, s�
 - Et tall du skriver inn i Tråkk, gjelder bare på den enheten, og blir stående til det samme tallet endres på intervals.icu. «Hent terskler fra intervals.icu» under Innstillinger tar tallene derfra med en gang.
 - Tersklene byttes aldri av seg selv mens en økt pågår.
 - Mål i prosent følger terskelen. Faste mål, som 200 W, står der de sto.
+- Sonene i øktene er også de samme som der. Står det «Z2» i en løpeøkt, bruker Tråkk grensene du har for sone 2 i løping på intervals.icu, og styrer etter midten av den. Det gjelder watt, tempo og puls, og fargene i planen.
 - Har du satt en egen innendørs-FTP på intervals.icu, er det den som gjelder i Tråkk.
 
 ## Ruter
@@ -200,13 +201,13 @@ npm test                       # alt, tre deler om gangen
 npm test -- tilkobling rulle   # bare noen deler
 ```
 
-Delene er `sykkel`, `ruter`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `soner`, `tyme`, `terskler`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `claude`, `planlegg`, `plansending`, `planer` og `planmobil`.
+Delene er `sykkel`, `ruter`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `soner`, `tyme`, `terskler`, `oktsoner`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `claude`, `planlegg`, `plansending`, `planer` og `planmobil`.
 
 Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. Enhetene oppfører seg som i Chrome: de kan falle ut, henge, svare feil eller tregt, og rulla svarer på hver kommando. Testene kontrollerer at Tråkk kobler til igjen, at ingen gamle verdier blir stående, og at rulla får riktig mål. De kontrollerer også klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, import og statistikk, og at FIT-filene kan leses av Garmins offisielle leser. I tillegg kontrollerer de øktvisningen på nettbrett, stående og liggende: at alt får plass uten rulling, stegpanelet og teksten fra økta.
 
 Planlegg testes mot et liksom-intervals.icu (`tests/icu.js`) med oppdiktede økter. Det leser øktteksten på egen hånd, husker alt som sendes, og kan svikte underveis: tapt svar, brudd, for mange kall, og økter som avvises. En del av testene trykker tilfeldig rundt og kontrollerer at kalenderen etterpå er den samme begge steder. 20 000 tilfeldige økter skrives ut og leses tilbake for å se at de betyr det samme.
 
-Sonene i grafen testes ved å lese bildet av den (`tests/soner.js`): ved 165 slag og terskel 170 skal punktet for pulsen ligge midt i I3. Soneprofilene (`tests/tyme.js`) testes mot det samme liksom-intervals.icu, med reglene nettsiden deres har for dem. Tersklene (`tests/terskler.js`) testes med flere enheter på samme konto: at alle får de samme tallene, at egne tall blir stående, og at ingenting byttes mens en økt pågår eller du skriver i et felt.
+Sonene i grafen testes ved å lese bildet av den (`tests/soner.js`): ved 165 slag og terskel 170 skal punktet for pulsen ligge midt i I3. Soneprofilene (`tests/tyme.js`) testes mot det samme liksom-intervals.icu, med reglene nettsiden deres har for dem. Tersklene (`tests/terskler.js`) testes med flere enheter på samme konto: at alle får de samme tallene, at egne tall blir stående, og at ingenting byttes mens en økt pågår eller du skriver i et felt. Delen `oktsoner` ser at «Z2» gir det samme i øktlista, i økta og i Planlegg.
 
 Ruter testes mot liksomtjenester (`tests/ruter.js`) som kan være trege, opptatt eller borte, og med oppdiktet terreng: bruer, tunneler, ferge, juv og riksgrense.
 

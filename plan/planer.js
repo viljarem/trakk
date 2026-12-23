@@ -140,13 +140,13 @@ function zoneTab(){
 }
 const cssNow=()=>{const a=pz(st.t400||''),b=pz(st.t200||'');return a&&b?K.cssOf(a,b):null};
 const cssTxt=()=>{const c=cssNow();return st.t400&&st.t200?c&&c>=50&&c<300?`<p class="xsum">CSS: <b>${K.mmss(c)} per 100 m</b> <button class="lnk" data-a="cssuse">Bruk</button></p>`:'<p class="hint warn">Sjekk tidene. 400 m skal ta mer enn dobbelt så lang tid som 200 m.</p>':''};
-/* tersklene på intervals.icu. Tallene for sykkel og løp byttes i index.html når de er endret der (pullTh). CSS for svøm følger samme regel her.
+/* tersklene på intervals.icu. Tallene og sonene for sykkel og løp byttes i index.html når de er endret der (pullTh). CSS for svøm følger samme regel her.
    Har du et annet tall selv, vises begge, med «bruk» */
 async function icuZones(){
   const L=await P.req('/sport-settings')||[],Z=P.Z,A={at:Date.now()},get=s=>L.find(x=>(x.types||[]).some(t=>K.sportOf(t)===s&&/^(Ride|Run|Swim)$/.test(t)))||L.find(x=>(x.types||[]).some(t=>K.sportOf(t)===s));
   const r=get('ride'),l=get('run'),s=get('swim');
-  if(r){A.ride={p:r.indoor_ftp||r.ftp||null,h:r.lthr||null};Object.assign(Z.ride,{max:r.max_hr||null,pz:r.power_zones||null,hz:r.hr_zones||null})}
-  if(l){A.run={s:l.threshold_pace||null,h:l.lthr||null,p:l.indoor_ftp||l.ftp||null};Object.assign(Z.run,{max:l.max_hr||null,pz:l.power_zones||null,hz:l.hr_zones||null,sz:l.pace_zones||null})}
+  if(r)A.ride={p:r.indoor_ftp||r.ftp||null,h:r.lthr||null};
+  if(l)A.run={s:l.threshold_pace||null,h:l.lthr||null,p:l.indoor_ftp||l.ftp||null};
   if(s){A.swim={id:s.id,s:s.threshold_pace||null};if(A.swim.s&&A.swim.s!==((Z.icu||{}).swim||{}).s)Z.swim.css=Math.round(1000/A.swim.s)/10}
   Z.icu=A;P.saveZ();return A;
 }

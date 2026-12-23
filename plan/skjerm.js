@@ -13,8 +13,9 @@ const plural=(n,a,b)=>n+' '+(n===1?a:b);
 const CS={swim:'svøm',ride:'sykkel',run:'løp',str:'styrke',other:'annet'};
 
 /* ---------- terskler og soner ----------
-   FTP, terskelfart og terskelpuls er de samme som i resten av Tråkk (S). Resten av det som trengs til planlegging, ligger i Z */
-const th=()=>({ride:{p:S.ftp,h:S.lthrB||null,max:Z.ride.max||null,pz:Z.ride.pz,hz:Z.ride.hz},run:{s:1000/(S.tPace||270),p:S.rFtp,h:S.lthr,max:Z.run.max||null,pz:Z.run.pz,hz:Z.run.hz,sz:Z.run.sz},swim:{s:Z.swim.css?100/Z.swim.css:null,h:Z.swim.h||null}});
+   FTP, terskelfart, terskelpuls og sonegrensene fra intervals.icu (S.zo, i prosent) er de samme som i resten av Tråkk. Resten av det som trengs til planlegging, ligger i Z */
+const zs=(sp,h)=>{const z=S.zo[sp]||{};return {max:z.max||null,pz:z.power||null,sz:z.pace||null,hz:z.hr&&h?z.hr.map(v=>v*h/100):null}};
+const th=()=>({ride:{p:S.ftp,h:S.lthrB||null,...zs('bike',S.lthrB)},run:{s:1000/(S.tPace||270),p:S.rFtp,h:S.lthr,...zs('run',S.lthr)},swim:{s:Z.swim.css?100/Z.swim.css:null,h:Z.swim.h||null}});
 const cfg=()=>Z.cfg,saveZ=()=>C.store.set('zones',Z);
 
 /* ---------- nett ---------- */
@@ -186,7 +187,7 @@ function sidePane(){const L=flt(library()).sort((a,b)=>b.fav-a.fav);return `<asi
 
 root.TraakkPlanDel={st,V,K,U,O,FG,th,cfg,saveZ,req,getEvents,load,loadFolders,keep,edit,undo,evs,find,put1,nm,mates,move,copy,del,bare,canMove,parsed,stepsOf,tagFor,tplEv,library,pickLib,addLib,setFav,isFav,favs,homeF,HOME,paint,mondays,wkLbl,rng,strip,stack,spLine,tagLine,sumOf,calendar,card,libRow,flt,spChips,cache,told,span,today,hc,plural,wide,CS,BASE,HID,stdLib,
   get C(){return C},get S(){return S},get Z(){return Z},get el(){return el},get body(){return body},get edBox(){return edBox},get bar(){return bar},
-  init(ctx){C=ctx;S=ctx.S;el=ctx.root;Z=Object.assign({ride:{},run:{},swim:{},cfg:{},pool:25,at:0},C.store.get('zones',{}));
+  init(ctx){C=ctx;S=ctx.S;el=ctx.root;Z=Object.assign({swim:{},cfg:{},pool:25,at:0},C.store.get('zones',{}));
     el.innerHTML='<div id="plB"></div><div id="plO" hidden></div><div id="plBar" role="region" aria-label="Endringer" hidden></div>';body=el.children[0];edBox=el.children[1];bar=el.children[2];st.mon=K.monday(today())}};
 /* resten av skjermene ligger i ark.js og bruker disse */
 let libTab,planTab,wizard,planEd,zoneTab;

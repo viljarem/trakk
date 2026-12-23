@@ -232,7 +232,7 @@ function pct(t,sport,th){
     let z=m==='h'?T.hz:m==='p'?T.pz:T.sz;
     if(!Array.isArray(z)||z.length<3)z=DZ[m];else if(m==='h')z=T.h?z.map(v=>v/T.h*100):DZ.h;
     const lo=k=>k<=1?z[0]*.8:z[Math.min(k,z.length)-2],hi=k=>{const v=z[Math.min(k,z.length)-1];return v>=200?lo(k)*1.12:v};
-    return t.ramp?[lo(a),hi(b)]:[lo(Math.min(a,b)),hi(Math.max(a,b))];
+    return a<=b?[lo(a),hi(b)]:t.ramp?[hi(a),lo(b)]:[lo(b),hi(a)];
   }
   return null;
 }

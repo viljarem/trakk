@@ -1,11 +1,11 @@
 /* Terskler: med API-nøkkel følger de intervals.icu av seg selv, så de er like på alle enhetene.
+   Sonene i øktene er også de samme som der.
    Alt går mot et liksom-intervals.icu (icu.js), og alle tall er oppdiktet. */
 const {mockDevices,dbGet}=require('./helpers'),icu=require('./icu');
 const DAG='2027-03-01';
 
-module.exports=({ok,txt,settle})=>({
-  async terskler({browser,srv}){
-    console.log('Terskler: hentes av seg selv og er like på alle enhetene');
+module.exports=({ok,txt,settle})=>{
+  const verktoy=({browser,srv})=>{
     const open=async(s,set={})=>{
       const c=await browser.newContext({viewport:{width:1000,height:900},timezoneId:'Europe/Oslo'}),p=await c.newPage();p.errs=[];p.gets=0;p.setDefaultTimeout(8000);
       p.on('pageerror',e=>p.errs.push(e.message));p.on('request',r=>{if(/sport-settings$/.test(r.url())&&r.method()==='GET')p.gets++});
@@ -25,7 +25,13 @@ module.exports=({ok,txt,settle})=>({
     const back=async(p,min)=>{await p.clock.fastForward(min*60000);await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await inne(p)};
     const shut=async(...P)=>{const e=P.flatMap(p=>p.errs);ok(!e.length,'ingen feil i nettleseren',e.join(' | '));for(const p of P)await p.context().close()};
     const prof=(id,code,stream_type,...b)=>({id,type:'ZONES',name:code,visibility:'PRIVATE',index:id,content:{code,stream_type,anchor:'none',zones:[0,1,2,3,4].map(i=>({id:String(i+1),name:'Z'+(i+1),start:i?b[i-1]:0,end:i<4?b[i]:null}))}}),ve=(...b)=>prof(701,'TymeRunVE','tidal_volume_min',...b);
-    const run=s=>s.sport[1],ride=s=>s.sport[0],NY='Nye terskler fra intervals.icu. ';
+    return {open,make,inne,hold,T,toast,rest,again,hjem,velg,inn,skriv,felt,back,shut,prof,ve};
+  };
+  const run=s=>s.sport[1],ride=s=>s.sport[0],dag={start_date_local:DAG+'T00:00:00'};
+  return {
+  async terskler(x0){
+    console.log('Terskler: hentes av seg selv og er like på alle enhetene');
+    const {open,make,inne,hold,T,toast,rest,again,hjem,velg,inn,skriv,felt,back,shut,prof,ve}=verktoy(x0),NY='Nye terskler fra intervals.icu. ';
 
     /* ny enhet: alt hentes når nøkkelen er på plass */
     const s=make();s.items=[ve(58,84,110,130)];
@@ -48,9 +54,9 @@ module.exports=({ok,txt,settle})=>({
     const q=await open(s,{ftp:330,lthrB:150,tPace:300,rFtp:250,lthr:163,veEr:40,ve1r:60,ve2r:80,veTr:100});
     ok(await T(q)==='260 168 280 300 178 60/86/112/132','en annen enhet med samme nøkkel får de samme tallene',await T(q));
 
-    /* appen står åpen: hentes på nytt når du kommer tilbake, men ikke oftere enn hver halvtime, og aldri mens en økt pågår */
-    ride(s).ftp=270;const g0=q.gets;await back(q,20);const g1=q.gets;await back(q,11);
-    ok(g1===g0&&q.gets===g0+1&&(await T(q)).startsWith('270 ')&&await toast(q)===NY+'Sykkel: FTP 270 W','kommer du tilbake etter en halvtime, hentes de på nytt',g0+' → '+g1+' → '+q.gets+' · '+await toast(q));
+    /* appen står åpen: hentes på nytt når du kommer tilbake, men ikke flere ganger på rad, og aldri mens en økt pågår */
+    await back(q,1);ride(s).ftp=270;const g0=q.gets;await back(q,.1);const g1=q.gets;await back(q,.2);
+    ok(g1===g0&&q.gets===g0+1&&(await T(q)).startsWith('270 ')&&await toast(q)===NY+'Sykkel: FTP 270 W','endrer du et tall på intervals.icu og går tilbake til Tråkk, er det der med en gang',g0+' → '+g1+' → '+q.gets+' · '+await toast(q));
     ride(s).ftp=280;let slipp=hold(s);await back(q,31);await velg(q,'bike');await q.click('#bStart');await q.clock.runFor(4000);await slipp(q);const m1=await T(q),g2=q.gets;await back(q,40);
     ok(m1.startsWith('270 ')&&(await T(q)).startsWith('270 ')&&q.gets===g2&&await felt(q,'sFtp')==='270','har du startet en økt når svaret kommer, står tersklene i ro',m1);
     await q.click('#bStop');await q.click('#shOk');await inne(q);await hjem(q);await inne(q);ok((await T(q)).startsWith('280 '),'og byttes når økta er ferdig og du går til forsiden',await T(q));
@@ -70,7 +76,7 @@ module.exports=({ok,txt,settle})=>({
     await shut(p,q);
 
     /* tallene kommer mens du skriver, og mens en økt er valgt */
-    const u=make(),dag={start_date_local:DAG+'T00:00:00'};u.put({...dag,type:'Ride',name:'Faste watt',description:'3x\n- 5m 200w\n- 5m 90%'});u.put({...dag,type:'Run',name:'Kilometer',description:'- 1km 100% Pace'});
+    const u=make();u.put({...dag,type:'Ride',name:'Faste watt',description:'3x\n- 5m 200w\n- 5m 90%'});u.put({...dag,type:'Run',name:'Kilometer',description:'- 1km 100% Pace'});
     slipp=hold(u);p=await open(u,{ftp:200,tPace:300});await inn(p,'bike');await p.fill('#sFtp','24');await slipp(p);const w1=await felt(p,'sFtp','sLthrB');await p.keyboard.type('5');await p.keyboard.press('Tab');
     ok(w1==='24,168'&&(await T(p)).startsWith('245 168 '),'feltet du skriver i, får stå i fred, og ditt tall gjelder',w1+' → '+await T(p));
     ride(u).lthr=166;await p.focus('#sLthrB');await back(p,31);const w2=await felt(p,'sLthrB');await p.keyboard.press('Tab');ok(w2==='168'&&await felt(p,'sLthrB')==='166'&&(await T(p)).startsWith('245 166 '),'har du bare trykket i feltet, kommer det nye tallet når du går ut av det',w2+' → '+await felt(p,'sLthrB'));
@@ -91,7 +97,7 @@ module.exports=({ok,txt,settle})=>({
     ok(e1==='250,,4:30,280,163'&&!e2,'svarer ikke intervals.icu, står tallene som før',e1);
     r.fail.push({m:'GET',path:/custom-item$/,n:1,how:500});r.items=[ve(58,84,110,130)];await velg(p,'run');await hjem(p);await inne(p);const e3=await T(p);await velg(p,'run');await hjem(p);await inne(p);
     ok(e3==='260 168 280 300 172 0/0/0/0'&&await T(p)==='260 168 280 300 172 58/84/110/130','det som feilet, hentes neste gang du er på forsiden',e3+' → '+await T(p));
-    const g3=p.gets;await velg(p,'run');await hjem(p);await inne(p);ok(p.gets===g3,'og så ikke igjen før det har gått en halvtime',g3+' → '+p.gets);
+    const g3=p.gets;await velg(p,'run');await hjem(p);await inne(p);ok(p.gets===g3,'og så ikke igjen med en gang',g3+' → '+p.gets);
     await inn(p,'run');await skriv(p,'sLthr','176');await rest(p);await skriv(p,'sKey','en-annen-nokkel');await inne(p);
     ok((await T(p)).includes(' 172 '),'med ny nøkkel gjelder tallene derfra',await T(p));
     run(r).lthr=180;slipp=hold(r);await skriv(p,'sKey','tredje-nokkel');await skriv(p,'sKey','');await slipp(p);const g4=p.gets;await again(p);
@@ -105,5 +111,38 @@ module.exports=({ok,txt,settle})=>({
     /* rare svar, et oppsett som bare har en variant av idretten, og egen FTP inne */
     const x=make();x.sport=[{id:1,types:['EBikeRide'],ftp:111},{id:2,types:['VirtualRide','Ride'],ftp:222,indoor_ftp:212,lthr:0},{id:3,types:['TrailRun'],lthr:169,threshold_pace:null},{id:4}];x.items=[ve(58,40,110,130),null,{id:5,type:'ZONES'}];p=await open(x,{lthrB:140,ve2r:77});
     ok(await T(p)==='212 140 270 280 169 0/0/77/0','tomme og umulige tall hoppes over, riktig oppsett velges, og innendørs-FTP går foran',await T(p));await shut(p);
+  },
+  /* «Z2» i en økt er den samme sonen som på intervals.icu, i lista, i økta og i Planlegg */
+  async oktsoner(x0){
+    console.log('Soner i øktene: de samme som på intervals.icu');
+    const {open,make,inne,toast,rest,hjem,velg,inn,skriv,back,shut}=verktoy(x0);
+    const y=make(),L='Løp i soner',B='Rulle i soner';Object.assign(run(y),{ftp:320,power_zones:[76,86,98,112,999],pace_zones:[75,86,94.3,100,103.4,111.5,999]});ride(y).power_zones=[50,72,90,105,120,150,999];
+    y.put({...dag,type:'Run',name:L,description:'- 10m ramp Z1-Z2\n- 5m Z2\n- 5m Z4\n- 5m Z5\n- 5m Z2 Pace\n- 5m Z1-Z2 Pace\n- 5m Z2 HR\n- 5m 80% HR\n- 5m ramp Z2-Z1\n- 5m 240w'});
+    y.put({...dag,type:'Ride',name:B,description:'- 10m Z2\n- 5m Z4\n- 5m Z7\n- 5m ramp Z1-Z3'});const p=await open(y);
+    const kortet=n=>p.locator('#wlist .card',{hasText:n}),lastInn=async(sp,n)=>{await velg(p,sp);await kortet(n).locator('[data-go]').click()};
+    /* fra–til i prosent av terskelen og farge for hvert steg i profilen, målene i økta, og områdene i Planlegg */
+    const stolper=async(sp,n)=>{await velg(p,sp);return (await kortet(n).locator('svg polygon').evaluateAll(l=>l.map(e=>{const q=e.getAttribute('points').split(' ').map(x=>Math.round((52-x.split(',')[1])/48*1600)/10);return q[1]+'–'+q[2]+' '+e.getAttribute('fill')}))).join()};
+    const kjør=async()=>{await p.click('#bStart');await p.clock.runFor(7000);await settle(p);const m=Object.values((await dbGet(p,'kv','current')).segMap).map(x=>x.t);await p.click('#bStop');await p.click('#shOk');await inne(p);return m},maal=async(sp,n)=>{await lastInn(sp,n);return kjør()};
+    const plan=async n=>{await hjem(p);await p.click('#bPlan');await p.waitForSelector('#plB .bars');await inne(p);await p.locator('.ev',{hasText:n}).first().click();await p.waitForSelector('#xs:not([hidden])');const r=[...(await p.innerText('#xsB')).matchAll(/(?:rampe|I\d) · (.+)/g)].map(x=>x[1]);await p.keyboard.press('Escape');await inne(p);return r};
+    /* målet i økta skal være midt i området Planlegg viser. Tempo sammenlignes som fart */
+    const tall=t=>/km\/t/.test(t)?+t.match(/([\d.]+) km\/t/)[1]:parseFloat(t),midt=t=>{const v=t.split('–').map(x=>{const m=x.match(/^(\d+):(\d+)/);return m?3600/(m[1]*60+ +m[2]):parseFloat(x)});return (v[0]+v[v.length-1])/2};
+    const like=(m,r)=>m.length===r.length&&m.every((t,i)=>Math.abs(tall(t)-midt(r[i]))<=(/km/.test(t)?.1:1));
+    const nede={m:'GET',path:/./,n:99,how:500};y.fail.push(nede);await p.reload();await inne(p);const p0=await stolper('run',L);nede.n=0;await back(p,1);
+    const p1=await stolper('run',L),p2=await stolper('bike',B);
+    ok(p1==='60.8–86 #8e8e93,81–81 #0a84ff,105–105 #ffd60a,118.7–118.7 #ff9f0a,80.5–80.5 #0a84ff,73–73 #8e8e93,54.7–54.7 #0a84ff,67.9–67.9 #30d158,86–60.8 #8e8e93,75–75 #8e8e93','løp: sonene i en økt har grensene fra intervals.icu, og farge etter sonen',p1);
+    ok(p2==='61–61 #0a84ff,97.5–97.5 #ffd60a,159–159 #ff453a,40–90 #0a84ff','sykkel har sine egne grenser',p2);
+    const m2=await maal('run',L),r2=await plan(L),m3=await maal('bike',B),r3=await plan(B);
+    ok(m2.join()==='235 W,259 W,336 W,380 W,5:48 /km (10.4 km/t),6:24 /km (9.4 km/t),146 bpm,154 bpm,235 W,240 W'&&like(m2,r2),'målet er midt i området Planlegg viser, også for puls i prosent av makspulsen',m2.join()+' · '+r2.join());
+    ok(m3.join()==='159 W,254 W,413 W,169 W'&&like(m3,r3)&&r2[0]==='195–275 W'&&r2[8]==='275–195 W','det samme på sykkel, og en rampe går fra bunn til topp eller motsatt vei',m3.join()+' · '+r3.join());
+    ok(p0===p1,'grensene huskes på enheten, så de gjelder også uten nett',p0);
+    /* bare sonene endres. Økta som er valgt, følger med, og Tråkk sier ingenting om terskler */
+    await lastInn('run',L);await rest(p);run(y).power_zones=[74,84,98,112,999];run(y).hr_zones=[137,151,160,170,175,183,192];await back(p,1);const t4=await toast(p),m4=await kjør();
+    ok(!t4&&m4[1]==='253 W'&&m4[6]==='144 bpm'&&m4[4]===m2[4]&&like(m4,await plan(L)),'endres bare sonene der, følger økta du har valgt med',m4.join());
+    /* egen terskelpuls: sonene flytter seg like mye */
+    await inn(p,'run');await skriv(p,'sLthr','182');const m5=await maal('run',L);ok(m5[6]==='152 bpm'&&m5[7]==='154 bpm'&&m5[1]==='253 W'&&like(m5,await plan(L)),'pulssonene følger terskelpulsen du skriver inn, og makspulsen står',m5.join());
+    for(const o of y.sport.slice(0,2))o.power_zones=o.pace_zones=o.hr_zones=o.max_hr=null;await back(p,1);const m6=await maal('run',L);
+    ok(m6[1]==='208 W'&&m6[4]==='5:39 /km (10.6 km/t)'&&m6[6]==='155 bpm'&&m6[7]==='160 bpm'&&like(m6,await plan(L))&&(await stolper('bike',B)).startsWith('65–65 '),'uten soner der gjelder standarden, den samme i økta og i Planlegg',m6.join());
+    await shut(p);
   }
-});
+};
+};
