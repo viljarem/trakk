@@ -131,7 +131,7 @@ function zoneTab(){
     <p class="zf"><button class="lnk" data-a="open:z:${sp}">${on?'Ferdig':'Endre grensene'}</button>${c[sp]?`<button class="lnk" data-a="zstd:${sp}">Bruk standard</button>`:''}</p>`};
   const pace=v=>K.mmss(v)+' /km',n=v=>v+'';
   return `<div class="znt"><p>I1–I5 er skalaen til Olympiatoppen, lik i alle idretter, med terskelen øverst i I3. Økter merkes ut fra tiden i sonene: <b>lett</b> (I1–I2), <b>moderat</b> (I3) eller <b>hard</b> (I4–I5).</p></div><div class="zg">
-  <section class="card2 s-ride"><h3><span class="ei">${I.ride}</span>Sykkel</h3>${inp('ftp',P.S.ftp,'W','FTP','ride.p',[P.S.ftp,A.ride&&A.ride.p],v=>v+' W')}${inp('rh',Z.ride.h,'slag/min','Terskelpuls','ride.h',[Z.ride.h,A.ride&&A.ride.h],n)}${tab('ride',[['p','Watt'],['h','Puls']])}</section>
+  <section class="card2 s-ride"><h3><span class="ei">${I.ride}</span>Sykkel</h3>${inp('ftp',P.S.ftp,'W','FTP','ride.p',[P.S.ftp,A.ride&&A.ride.p],v=>v+' W')}${inp('rh',P.S.lthrB,'slag/min','Terskelpuls','ride.h',[P.S.lthrB,A.ride&&A.ride.h],n)}${tab('ride',[['p','Watt'],['h','Puls']])}</section>
   <section class="card2 s-run"><h3><span class="ei">${I.run}</span>Løp</h3>${inp('tp',K.mmss(P.S.tPace),'per km','Terskelfart','run.s',[1000/P.S.tPace,A.run&&A.run.s],v=>pace(1000/v))}${inp('lh',P.S.lthr,'slag/min','Terskelpuls','run.h',[P.S.lthr,A.run&&A.run.h],n)}${inp('rp',P.S.rFtp,'W','Terskelwatt (Stryd)','run.p',[P.S.rFtp,A.run&&A.run.p],v=>v+' W')}${tab('run',[['s','Fart'],['h','Puls'],['p','Watt']])}</section>
   <section class="card2 s-swim"><h3><span class="ei">${I.swim}</span>Svøm</h3>${inp('css',Z.swim.css?K.mmss(Z.swim.css):'','per 100 m','CSS (terskelfart)','swim.s',[T.swim.s,A.swim&&A.swim.s],v=>K.mmss(100/v)+' /100 m')}
     <div class="css"><p class="hint">Har du ikke CSS? Svøm 400 m og 200 m så fort du klarer, med god pause mellom, og skriv inn tidene:</p><div class="two"><label class="fl"><span>400 m</span><input data-f="z:t400" value="${st.t400||''}" placeholder="7:20" autocomplete="off"></label><label class="fl"><span>200 m</span><input data-f="z:t200" value="${st.t200||''}" placeholder="3:30" autocomplete="off"></label></div>${cssTxt()}</div>
@@ -144,13 +144,13 @@ const cssTxt=()=>{const c=cssNow();return st.t400&&st.t200?c&&c>=50&&c<300?`<p c
 async function icuZones(){
   const L=await P.req('/sport-settings')||[],Z=P.Z,A={at:Date.now()},get=s=>L.find(x=>(x.types||[]).some(t=>K.sportOf(t)===s&&/^(Ride|Run|Swim)$/.test(t)))||L.find(x=>(x.types||[]).some(t=>K.sportOf(t)===s));
   const r=get('ride'),l=get('run'),s=get('swim');
-  if(r){A.ride={p:r.ftp||null,h:r.lthr||null};Object.assign(Z.ride,{max:r.max_hr||null,pz:r.power_zones||null,hz:r.hr_zones||null});if(!Z.ride.h&&r.lthr)Z.ride.h=r.lthr}
+  if(r){A.ride={p:r.ftp||null,h:r.lthr||null};Object.assign(Z.ride,{max:r.max_hr||null,pz:r.power_zones||null,hz:r.hr_zones||null});if(!P.S.lthrB&&r.lthr){P.S.lthrB=r.lthr;P.C.saveS();P.C.synced()}}
   if(l){A.run={s:l.threshold_pace||null,h:l.lthr||null,p:l.ftp||null};Object.assign(Z.run,{max:l.max_hr||null,pz:l.power_zones||null,hz:l.hr_zones||null,sz:l.pace_zones||null})}
   if(s){A.swim={id:s.id,s:s.threshold_pace||null};if(!Z.swim.css&&s.threshold_pace)Z.swim.css=Math.round(1000/s.threshold_pace)/10}
   Z.icu=A;P.saveZ();return A;
 }
 function zUse(k){const A=P.Z.icu||{},[s,m]=k.split('.'),v=A[s]&&A[s][m];if(!v)return;
-  if(k==='ride.p')P.S.ftp=v;else if(k==='ride.h')P.Z.ride.h=v;else if(k==='run.s')P.S.tPace=Math.round(1000/v);else if(k==='run.h')P.S.lthr=v;else if(k==='run.p')P.S.rFtp=v;else if(k==='swim.s')P.Z.swim.css=Math.round(1000/v)/10;zSaved()}
+  if(k==='ride.p')P.S.ftp=v;else if(k==='ride.h')P.S.lthrB=v;else if(k==='run.s')P.S.tPace=Math.round(1000/v);else if(k==='run.h')P.S.lthr=v;else if(k==='run.p')P.S.rFtp=v;else if(k==='swim.s')P.Z.swim.css=Math.round(1000/v)/10;zSaved()}
 const zSaved=()=>{P.C.saveS();P.saveZ();P.C.synced();P.paint()};
 /* felt i sonefanen. Gir en melding når verdien ikke går */
 function zSet(f,v){
@@ -159,7 +159,7 @@ function zSet(f,v){
   if(f==='ftp'){if(!in2(50,700))return 'Skriv FTP i watt';S.ftp=Math.round(n)}
   else if(f==='rp'){if(!in2(50,700))return 'Skriv terskelwatt';S.rFtp=Math.round(n)}
   else if(f==='lh'){if(!in2(90,220))return 'Skriv terskelpulsen';S.lthr=Math.round(n)}
-  else if(f==='rh'){if(!v.trim())Z.ride.h=null;else if(!in2(90,220))return 'Skriv terskelpulsen';else Z.ride.h=Math.round(n)}
+  else if(f==='rh'){if(!v.trim())S.lthrB=0;else if(!in2(90,220))return 'Skriv terskelpulsen';else S.lthrB=Math.round(n)}
   else if(f==='tp'){const s=pz(v);if(!s||s<140||s>720)return 'Skriv farten som 4:30';S.tPace=s}
   else if(f==='css'){if(!v.trim())Z.swim.css=null;else{const s=pz(v);if(!s||s<50||s>300)return 'Skriv farten per 100 m som 1:50';Z.swim.css=s}}
   zSaved();

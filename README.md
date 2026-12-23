@@ -13,7 +13,7 @@ Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i net
 - Styrke og kjerne: logg settene mens økta går, med pausetid, tidtaker for planke og lignende, hva du løftet sist og forslag til neste vekt
 - Statistikk per øvelse, og import av tidligere styrkeøkter fra tekst
 - Løpemodus for mølle uten Bluetooth: Stryd gir fart, kadens og watt (ellers stiller du farten selv), med tempo, km-tider, løpeøkter fra intervals.icu og tale ved intervallbytte
-- Øktvisning: alt du trenger underveis på én skjerm, også på nettbrett, stående eller liggende. Nedtelling for steget, drag igjen, neste steg og tekst fra økta, avvik fra målet i ringen og graf med egne felt for effekt, puls og pust
+- Øktvisning: alt du trenger underveis på én skjerm, også på nettbrett, stående eller liggende. Nedtelling for steget, drag igjen, neste steg og tekst fra økta, avvik fra målet i ringen, og graf der puls og pust ligger i skraverte soner, så du ser om du er i I3 eller nær VT2
 - Økta lagres underveis og kan hentes fram igjen etter krasj eller omlasting
 - Historikk over alle økter, med oppsummering per drag
 - Ferdige økter lastes automatisk opp til intervals.icu som FIT-fil (med pustedata og runder). Feiler det, prøver Tråkk igjen senere, og filen kan lastes ned
@@ -91,8 +91,11 @@ Når du trykker Start, går Tråkk over i øktvisning: tallene, grafen og knappe
 - Tekst fra økta: beskrivelsen står over grafen (trykk på den for å lese alt), og tekst på steget står i stegpanelet og leses opp. Fra intervals.icu er det beskrivelsen og teksten på stegene, og fra .zwo-filer beskrivelsen og tekstmeldingene.
 - Ringen viser hvor langt du er kommet i draget (eller kilometeren, eller ruta). Tallet skifter farge når du ligger under eller over målet, og linjen under sier hvor mye.
 - Flisene viser snitt og maks underveis.
-- Grafen har planen som flater og det du faktisk gjør som linje. Puls og pust har egne felt under, med hver sin skala. Hold pekeren over grafen for å lese av verdiene på et tidspunkt.
-- Nettbrett har egne oppsett for stående og liggende skjerm. Liggende, der Chrome tar mye av høyden, blir topplinja og knappene mindre så grafen får plass. Fullskjerm, eller Tråkk lagt til på startskjermen, gir mest plass.
+- Grafen har planen som flater og det du faktisk gjør som linje. Under ligger puls og pust i skraverte soner. Hold pekeren over grafen for å lese av verdiene og sonene på et tidspunkt.
+  - Pulsen er den smale linja og leses mot I1–I5, i prosent av terskelpulsen (83, 94, 100 og 106 %). Pusten er den brede linja og leses mot Tyme-sonene, med VT1 og VT2 som stiplede linjer.
+  - De fem sonene er like høye, og terskelpuls og VT2 ligger på samme linje, øverst i sone 3. Skalaen er derfor ikke jevn, men grensene står med tall: bpm til venstre og L/min til høyre. Pulsflisen viser også sonen du er i.
+  - Sykkel og løp har hver sine terskler. Legg dem inn under Innstillinger mens du er i den idretten det gjelder. Terskelpulsen kan hentes fra intervals.icu, og VE-tersklene står i Tymetest-analysen. Uten terskler vises målingen som en vanlig linje uten soner.
+- Nettbrett har egne oppsett for stående og liggende skjerm. Liggende, der Chrome tar mye av høyden, blir topplinja og knappene mindre så grafen får plass, tittelen flyttes opp i topplinja, og planen blir en smal stripe over sonene. Fullskjerm, eller Tråkk lagt til på startskjermen, gir mest plass.
 
 ## Løping på mølle
 
@@ -175,11 +178,13 @@ npm test                       # alt, tre deler om gangen
 npm test -- tilkobling rulle   # bare noen deler
 ```
 
-Delene er `sykkel`, `ruter`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `claude`, `planlegg`, `plansending`, `planer` og `planmobil`.
+Delene er `sykkel`, `ruter`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `soner`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `claude`, `planlegg`, `plansending`, `planer` og `planmobil`.
 
 Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. Enhetene oppfører seg som i Chrome: de kan falle ut, henge, svare feil eller tregt, og rulla svarer på hver kommando. Testene kontrollerer at Tråkk kobler til igjen, at ingen gamle verdier blir stående, og at rulla får riktig mål. De kontrollerer også klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, import og statistikk, og at FIT-filene kan leses av Garmins offisielle leser. I tillegg kontrollerer de øktvisningen på nettbrett, stående og liggende: at alt får plass uten rulling, stegpanelet og teksten fra økta.
 
 Planlegg testes mot et liksom-intervals.icu (`tests/icu.js`) med oppdiktede økter. Det leser øktteksten på egen hånd, husker alt som sendes, og kan svikte underveis: tapt svar, brudd, for mange kall, og økter som avvises. En del av testene trykker tilfeldig rundt og kontrollerer at kalenderen etterpå er den samme begge steder. 20 000 tilfeldige økter skrives ut og leses tilbake for å se at de betyr det samme.
+
+Sonene i grafen testes ved å lese bildet av den (`tests/soner.js`): ved 165 slag og terskel 170 skal punktet for pulsen ligge midt i I3.
 
 Ruter testes mot liksomtjenester (`tests/ruter.js`) som kan være trege, opptatt eller borte, og med oppdiktet terreng: bruer, tunneler, ferge, juv og riksgrense.
 

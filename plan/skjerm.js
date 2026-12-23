@@ -13,8 +13,8 @@ const plural=(n,a,b)=>n+' '+(n===1?a:b);
 const CS={swim:'svøm',ride:'sykkel',run:'løp',str:'styrke',other:'annet'};
 
 /* ---------- terskler og soner ----------
-   FTP og terskelfart er de samme som i resten av Tråkk (S). Resten av det som trengs til planlegging, ligger i Z */
-const th=()=>({ride:{p:S.ftp,h:Z.ride.h||null,max:Z.ride.max||null,pz:Z.ride.pz,hz:Z.ride.hz},run:{s:1000/(S.tPace||270),p:S.rFtp,h:S.lthr,max:Z.run.max||null,pz:Z.run.pz,hz:Z.run.hz,sz:Z.run.sz},swim:{s:Z.swim.css?100/Z.swim.css:null,h:Z.swim.h||null}});
+   FTP, terskelfart og terskelpuls er de samme som i resten av Tråkk (S). Resten av det som trengs til planlegging, ligger i Z */
+const th=()=>({ride:{p:S.ftp,h:S.lthrB||null,max:Z.ride.max||null,pz:Z.ride.pz,hz:Z.ride.hz},run:{s:1000/(S.tPace||270),p:S.rFtp,h:S.lthr,max:Z.run.max||null,pz:Z.run.pz,hz:Z.run.hz,sz:Z.run.sz},swim:{s:Z.swim.css?100/Z.swim.css:null,h:Z.swim.h||null}});
 const cfg=()=>Z.cfg,saveZ=()=>C.store.set('zones',Z);
 
 /* ---------- nett ---------- */

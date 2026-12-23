@@ -303,7 +303,7 @@ const PARTS={
     ok(/mølla 13\.3 km\/t/.test(await txt(t,'vTsub')),'målet viser farten mølla skal stå på',await txt(t,'vTsub'));
     for(const vp of [{width:1280,height:690},{width:1000,height:428}]){
       await t.setViewportSize(vp);await t.waitForTimeout(150);v=await fit(t);
-      ok(v.ok&&v.chart>=(vp.height<500?70:150),'liggende '+vp.width+' × '+vp.height+': alt får plass uten rulling',JSON.stringify(v));
+      ok(v.ok&&v.chart>=(vp.height<500?105:150),'liggende '+vp.width+' × '+vp.height+': alt får plass uten rulling',JSON.stringify(v));
     }
     ok(!t.errs.length,'ingen feil i nettleseren',t.errs.join(' | '));
     await c7.close();
@@ -331,6 +331,7 @@ const PARTS={
     ok(!t.errs.length,'ingen feil i nettleseren',t.errs.join(' | '));
   },
 
+  ...require('./soner')({ok,txt,settle}),
   ...require('./bluetooth')({open,ok,txt,settle}),
   ...require('./importer')({open,ok,txt,settle,waitFor,decodeFit,saveDownload}),
   ...require('./kjerne')({ok}),

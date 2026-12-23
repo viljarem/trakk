@@ -91,8 +91,10 @@ main{max-width:1180px;margin:0 auto;padding:20px;display:grid;gap:20px}
 .t-hr .v,.t-hr .h{color:var(--pink)}
 .t-time .h{color:var(--ink2)}
 .t-vp .v,.t-vp .h{color:var(--indigo)}
-.t-vp.z .v,.t-vp.z .h{color:var(--zc)}
-.vz{margin-left:auto;font-size:12px;font-weight:600;padding:2px 8px;border-radius:9px;background:color-mix(in srgb,var(--zc,var(--indigo)) 18%,transparent)}
+.t-vp.z .v{color:var(--zc)}.t-vp.z .px{display:none}
+.tile .lbl{white-space:nowrap;flex:none}
+.vz{margin-left:auto;font-size:12px;letter-spacing:-.02em;font-weight:600;padding:2px 7px;border-radius:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:18px;margin-block:-2px;color:var(--ink);background:color-mix(in srgb,var(--zc,var(--indigo)) 30%,transparent)}
+.vz i{font-style:normal}
 .zbar{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:3px;height:6px;margin:8px 0 6px}
 .zbar i{border-radius:3px;opacity:.32}.zbar i:nth-child(1){background:#8e8e93}.zbar i:nth-child(2){background:#0a84ff}.zbar i:nth-child(3){background:#30d158}.zbar i:nth-child(4){background:#ff9f0a}.zbar i:nth-child(5){background:#ff453a}
 .zbar b{position:absolute;top:-4px;width:4px;height:14px;border-radius:2px;background:var(--ink);transform:translateX(-50%);transition:left .4s}
@@ -121,11 +123,13 @@ body.run .bikeonly{display:none!important}body:not(.run) .runonly{display:none!i
 .chart .hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 4px 10px;flex-wrap:wrap}
 .chart h2{font:700 20px/1.2 var(--font);letter-spacing:-.02em;margin:0}
 #seginfo{font-size:14px;color:var(--ink2)}
-.wdesc{display:block;max-width:100%;margin:-4px 4px 8px;font-size:14px;color:var(--ink2);text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wdesc{display:block;max-width:100%;padding:0;margin:-4px 4px 8px;font-size:14px;color:var(--ink2);text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lg{display:flex;align-items:center;gap:14px;margin:0 auto 0 8px;font-size:12px;font-weight:600;color:var(--ink2);white-space:nowrap}
 .lg span{display:inline-flex;align-items:center;gap:6px}
 .lg .ln{width:12px;height:2px;border-radius:1px;background:var(--ink)}
+.lg .ln.w{height:5px;border-radius:3px;opacity:.65}
 .lg .bx{width:11px;height:8px;border-radius:2px;background:var(--ink);opacity:.45}
+.lg .bx.o{opacity:1;background:color-mix(in srgb,var(--pink) 18%,transparent);box-shadow:inset 0 0 0 1.5px var(--pink)}
 #chartWrap{height:min(36vh,320px);position:relative}
 #chart{position:absolute;inset:0;touch-action:pan-y;cursor:crosshair}
 #tip{position:absolute;top:4px;z-index:2;pointer-events:none;background:var(--glass);backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);border:.5px solid var(--sep);border-radius:12px;padding:8px 11px;font-size:13px;line-height:1.55;white-space:nowrap;box-shadow:0 6px 22px #0000002e;font-variant-numeric:tabular-nums}
@@ -220,7 +224,13 @@ body.ride .pill small{display:none}
   body.ride .top .in{padding-block:4px}
   body.ride .pill{height:32px}
   body.ride .chart{padding:8px 14px 4px}
-  body.ride .chart .hd{margin-bottom:2px}
+  /* navnet på økta, tegnforklaringen og tida ligger i topplinja, mellom «Tråkk» og sensorene, så grafen får høyden */
+  body.ride .chart .hd{position:absolute;z-index:21;top:0;left:112px;right:492px;height:44px;margin:0;align-items:center;flex-wrap:nowrap}
+  body.ride.run .chart .hd{right:316px}
+  body.ride .chart .hd h2{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.ride .chart .hd .lg,body.ride .chart .hd #seginfo{flex:none}
+  body.ride .t-vp .vz i{display:none}
+  body.ride .vz{padding-block:0}
   body.ride .dock{padding:6px;gap:8px;margin-bottom:8px}
   body.ride .play{width:48px;height:48px}
   body.ride .stopb,body.ride .viewb{width:38px;height:38px}
@@ -229,6 +239,8 @@ body.ride .pill small{display:none}
   body.ride .stepper button{width:34px;height:34px}
   body.ride #adjVal{font-size:19px;min-width:80px}
 }
+/* sykkel har seks sensorer i topplinja. Er skjermen smal i tillegg, viker tida, som også står i flisen */
+@media(min-width:821px) and (max-width:960px) and (min-height:420px) and (max-height:579px){body.ride:not(.run) .chart .hd #seginfo{display:none}}
 /* stående nettbrett: ringen og stegpanelet øverst, flisene i to rader under */
 @media(min-width:560px) and (max-width:820px) and (min-height:700px){
   body.ride main{--u:min(calc(50vw - 26px),34dvh);--tr:clamp(84px,10dvh,124px);--tv:calc(var(--tr)*.4);--ts:clamp(12px,calc(var(--tr)*.13),17px);--tl:clamp(12px,calc(var(--tr)*.13),16px);--cd:calc(var(--u)*.28);--sn:clamp(15px,calc(var(--u)*.07),24px);--pad:calc(var(--tr)*.09)}
@@ -565,9 +577,9 @@ body.live #strBar{display:flex}
 <div class="tiles">
 <div class="tile t-tgt"><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span class="lbl" style="color:inherit">Mål</span></div><div class="v" id="vT">–</div><div class="s" id="vTsub">ERG</div></div>
 <div class="tile t-cad"><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/></svg><span class="lbl" style="color:inherit">Kadens</span></div><div class="v"><span id="vC">–</span><small id="cU">rpm</small></div><div class="s" id="cS">snitt –</div></div>
-<div class="tile t-hr"><div class="h"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg><span class="lbl" style="color:inherit">Puls</span></div><div class="v"><span id="vH">–</span><small>bpm</small></div><div class="s" id="hS">snitt – · maks –</div></div>
+<div class="tile t-hr"><div class="h"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg><span class="lbl" style="color:inherit">Puls</span><span class="vz" id="hVz" hidden></span></div><div class="v"><span id="vH">–</span><small>bpm</small></div><div class="s" id="hS">snitt – · maks –</div></div>
 <div class="tile t-time"><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span class="lbl" style="color:inherit">Tid</span></div><div class="v" id="vTime">0:00</div><div class="s" id="vStats">snitt – W · 0 kJ</div></div>
-<div class="tile t-vp" id="tVp" hidden><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3"/></svg><span class="lbl" style="color:inherit">VE · pust</span><span class="vz" id="vVz" hidden></span></div><div class="v"><span id="vVe">–</span><small>L/min</small></div><div class="zbar" id="zBar" hidden><i></i><i></i><i></i><i></i><i></i><b id="zMark"></b></div><div class="s" id="vBr">RF – /min</div></div>
+<div class="tile t-vp" id="tVp" hidden><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3"/></svg><span class="lbl" style="color:inherit">VE<span class="px"> · pust</span></span><span class="vz" id="vVz" hidden></span></div><div class="v"><span id="vVe">–</span><small>L/min</small></div><div class="zbar" id="zBar" hidden><i></i><i></i><i></i><i></i><i></i><b id="zMark"></b></div><div class="s" id="vBr">RF – /min</div></div>
 <div class="tile t-left" id="tLeft"><div class="tl-a"><div class="h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="lbl" style="color:inherit" id="lblLeft">Tid igjen</span></div><div class="v" id="vLeft">–</div></div><div class="tl-b"><div id="vStep" hidden></div><div class="reps" id="vReps" hidden></div><div id="vCue" hidden></div><div id="vNext">Ingen økt lastet</div></div></div>
 </div>
 </section>
@@ -580,7 +592,7 @@ body.live #strBar{display:flex}
 <section class="chart strhide">
 <div class="hd"><h2 id="chartH">Fri sykling</h2><span class="lg" id="chartLg"></span><span id="seginfo"></span></div>
 <button class="wdesc" id="woDesc" hidden></button>
-<div id="chartWrap"><canvas id="chart" role="img" aria-label="Graf over økta: plan og effekt eller fart, puls og pust"></canvas><div id="tip" hidden></div></div>
+<div id="chartWrap"><canvas id="chart" role="img" aria-label="Graf over økta: plan og effekt eller fart øverst, og puls og pust i soner under"></canvas><div id="tip" hidden></div></div>
 </section>
 
 <div class="segbar"><div class="segc tabs" role="tablist">
@@ -650,9 +662,11 @@ body.live #strBar{display:flex}
 <div class="gh">Utøver</div>
 <div class="group">
 <div class="cell"><label for="sFtp">FTP</label><input id="sFtp" type="number" min="50" max="600" inputmode="numeric"></div>
+<div class="cell"><label for="sLthrB">Terskelpuls (bpm)</label><input id="sLthrB" type="number" min="100" max="220" inputmode="numeric" placeholder="–"></div>
 <div class="cell"><label for="sStep">Steg i ERG (W)</label><input id="sStep" type="number" min="1" max="50" inputmode="numeric"></div>
 <div class="cell"><label for="sSrc">Wattkilde</label><select id="sSrc"><option value="trainer">Rulla</option><option value="pm">Wattmåler</option></select></div>
 </div>
+<div class="gf">Terskelpulsen gir pulssonene I1–I5 i grafen.</div>
 </div>
 <div class="runonly">
 <div class="gh">Løping</div>
@@ -663,7 +677,7 @@ body.live #strBar{display:flex}
 <div class="cell"><label for="sSpdSrc">Fartskilde</label><select id="sSpdSrc"><option value="stryd">Stryd når den er tilkoblet</option><option value="manual">Møllefart (stilles med + / −)</option></select></div>
 <div class="cell"><label for="sSCal">Stryd-kalibrering (%)</label><input id="sSCal" type="number" min="80" max="120" step="0.1" inputmode="decimal"></div>
 </div>
-<div class="gf">Uten Stryd bruker Tråkk farten du stiller inn med + / −, så still den likt med mølla. I en økt med tempomål regner Tråkk med at du løper på målfarten. Puls fra Garmin-klokka virker hvis du slår på «Kringkast puls» på klokka.</div>
+<div class="gf">Uten Stryd bruker Tråkk farten du stiller inn med + / −, så still den likt med mølla. I en økt med tempomål regner Tråkk med at du løper på målfarten. Terskelpulsen gir pulssonene I1–I5 i grafen. Puls fra Garmin-klokka virker hvis du slår på «Kringkast puls» på klokka.</div>
 </div>
 <div class="stronly">
 <div class="gh">Styrke og kjerne</div>
@@ -683,7 +697,7 @@ body.live #strBar{display:flex}
 </div>
 <div class="gf">Nøkkelen finner du under Settings → Developer på intervals.icu. Alt lagres bare i denne nettleseren.</div>
 <div class="strhide">
-<div class="gh">Tymewear-soner (VE)</div>
+<div class="gh">Tymewear-soner (VE), <span class="runonly">løping</span><span class="bikeonly">sykkel</span></div>
 <div class="group">
 <div class="cell"><label for="sVeE">Endurance (L/min)</label><input id="sVeE" type="number" min="0" max="250" step="0.1" inputmode="decimal" placeholder="–"></div>
 <div class="cell"><label for="sVe1">VT1 (L/min)</label><input id="sVe1" type="number" min="0" max="250" step="0.1" inputmode="decimal" placeholder="–"></div>
@@ -691,7 +705,7 @@ body.live #strBar{display:flex}
 <div class="cell"><label for="sVeT">Topp Z4 (L/min)</label><input id="sVeT" type="number" min="0" max="250" step="0.1" inputmode="decimal" placeholder="–"></div>
 <div class="cell"><label for="sVeCal">VE-justering (%)</label><input id="sVeCal" type="number" min="50" max="200" inputmode="numeric"></div>
 </div>
-<div class="gf">Tallene fra Tymetest-analysen i Tyme-appen. Sonene er Z1 under Endurance, Z2 opp til VT1, Z3 opp til VT2, Z4 opp til Topp Z4 og Z5 over. Viser Tråkk en annen VE enn Tyme-appen, juster «VE-justering».</div>
+<div class="gf">Tallene fra Tymetest-analysen i Tyme-appen. <span class="runonly">De gjelder løping. Sykkel har egne tall.</span><span class="bikeonly">De gjelder sykkel. Løping har egne tall.</span> Sonene er Z1 under Endurance, Z2 opp til VT1, Z3 opp til VT2, Z4 opp til Topp Z4 og Z5 over. Viser Tråkk en annen VE enn Tyme-appen, juster «VE-justering».</div>
 </div>
 <div class="gh">Lyd</div>
 <div class="group">
@@ -776,7 +790,7 @@ let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('s
 
 /* ---------- filer som hentes først når de trengs ----------
    Tallet etter fila er en kontrollsum av innholdet, så nettleseren aldri blander gammelt og nytt. «npm run sum» oppdaterer dem, og npm test sjekker at de stemmer. */
-const FILES={'plan/stil.css':'985601a743','plan/figur.js':'658d1c070b','plan/kjerne.js':'0ac4a85496','plan/felles.js':'745df3c8d3','plan/okt.js':'f1f3cf4352','plan/skjerm.js':'b430e2f726','plan/ark.js':'6fa99e4226','plan/planer.js':'604783e5aa','plan/send.js':'08862ffc93','plan/claude.js':'a97af1302c','plan/start.js':'210ea2eeda'};
+const FILES={'plan/stil.css':'985601a743','plan/figur.js':'658d1c070b','plan/kjerne.js':'0ac4a85496','plan/felles.js':'745df3c8d3','plan/okt.js':'f1f3cf4352','plan/skjerm.js':'129e2f6520','plan/ark.js':'6fa99e4226','plan/planer.js':'a842ba4880','plan/send.js':'08862ffc93','plan/claude.js':'a97af1302c','plan/start.js':'210ea2eeda'};
 const got={};
 const hent=f=>got[f]||(got[f]=new Promise((res,rej)=>{
   const css=f.endsWith('.css'),e=document.createElement(css?'link':'script'),u=f+'?v='+FILES[f];
@@ -785,12 +799,15 @@ const hent=f=>got[f]||(got[f]=new Promise((res,rej)=>{
 
 /* ---------- innstillinger ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('trakk.'+k);return v===null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('trakk.'+k,JSON.stringify(v))}catch{}}};
-const S=Object.assign({ftp:250,key:'',ath:'0',src:'trainer',step:10,auto:true,ckW:10,ckP:5,vgear:true,ring:50,cog:18,kg:75,bike:8,feel:100,diUp:'1',sport:'bike',tPace:270,rFtp:280,lthr:170,spdSrc:'stryd',sCal:100,tmSpd:10,veE:0,ve1:0,ve2:0,veT:0,veCal:100,speak:true,restS:90,restC:45,kgStep:2.5},store.get('settings',{}));
+const S=Object.assign({ftp:250,key:'',ath:'0',src:'trainer',step:10,auto:true,ckW:10,ckP:5,vgear:true,ring:50,cog:18,kg:75,bike:8,feel:100,diUp:'1',sport:'bike',tPace:270,rFtp:280,lthr:170,lthrB:0,spdSrc:'stryd',sCal:100,tmSpd:10,veE:0,ve1:0,ve2:0,veT:0,veEr:0,ve1r:0,ve2r:0,veTr:0,veCal:100,speak:true,restS:90,restC:45,kgStep:2.5},store.get('settings',{}));
 if(!S.v){if(S.cog===17)S.cog=18;S.v=1}               // 17 tenner var forslaget i første versjon, men Zwift Cog har 14 eller 18
+const VEK=['veE','ve1','ve2','veT'];
+if(S.v<2){for(const k of VEK)S[k+'r']=S[k];S.lthrB=S.lthrB||(store.get('zones',{}).ride||{}).h||0;S.v=2}   // tersklene for VE var felles, og terskelpulsen på sykkel lå i Planlegg
 const RUN=()=>S.sport==='run',STR=()=>S.sport==='str';
 const saveS=()=>store.set('settings',S);
-$('sFtp').value=S.ftp;$('sKey').value=S.key;$('sAth').value=S.ath;$('sSrc').value=S.src;$('sStep').value=S.step;$('sAuto').checked=S.auto;$('sCkW').value=S.ckW;$('sCkP').value=S.ckP;$('sVg').checked=S.vgear;$('sRing').value=S.ring;$('sCog').value=S.cog;$('sKg').value=S.kg;$('sBike').value=S.bike;$('sFeel').value=S.feel;$('sDiUp').value=S.diUp;
+$('sFtp').value=S.ftp;$('sLthrB').value=S.lthrB||'';$('sKey').value=S.key;$('sAth').value=S.ath;$('sSrc').value=S.src;$('sStep').value=S.step;$('sAuto').checked=S.auto;$('sCkW').value=S.ckW;$('sCkP').value=S.ckP;$('sVg').checked=S.vgear;$('sRing').value=S.ring;$('sCog').value=S.cog;$('sKg').value=S.kg;$('sBike').value=S.bike;$('sFeel').value=S.feel;$('sDiUp').value=S.diUp;
 $('sFtp').addEventListener('change',e=>{S.ftp=+e.target.value||250;saveS();renderList();draw()});
+$('sLthrB').addEventListener('change',e=>{S.lthrB=+e.target.value||0;saveS();paintLive();draw()});
 $('sKey').addEventListener('change',e=>{S.key=e.target.value.trim();saveS();for(const m of hist)if(m.up&&m.up.auth)m.up.auth=false;paintUp();retryPending();
   dropPlans();fetchPlans(true)});
 $('sAth').addEventListener('change',e=>{S.ath=e.target.value.trim()||'0';saveS();dropPlans();fetchPlans(true)});
@@ -807,25 +824,32 @@ const parsePace=t=>{const m=String(t).trim().match(/^(\d{1,2})(?:[:.,](\d{1,2}))
 const fmtPace=kmh=>kmh>0.5?fmt(3600/kmh):'–';
 const thrKmh=()=>3600/(S.tPace||270);
 $('sTp').value=fmt(S.tPace);$('sRftp').value=S.rFtp;$('sLthr').value=S.lthr;$('sSpdSrc').value=S.spdSrc;$('sSCal').value=S.sCal;$('sSpeak').checked=S.speak;
-for(const k of ['veE','ve1','ve2','veT'])$('s'+k[0].toUpperCase()+k.slice(1)).value=S[k]||'';$('sVeCal').value=S.veCal;
+/* VE-feltene viser tallene for idretten du er i. Sykkel har veE, ve1 …, og løping har veEr, ve1r … */
+const veK=(k,sp=S.sport)=>sp==='run'?k+'r':k,veIn=k=>$('s'+k[0].toUpperCase()+k.slice(1)),veForm=()=>{for(const k of VEK)veIn(k).value=S[veK(k)]||''};
+$('sVeCal').value=S.veCal;
 $('sTp').addEventListener('change',e=>{const v=parsePace(e.target.value);if(v&&v>=120&&v<=900){S.tPace=v;saveS();renderList();draw()}else toast('Skriv tempo som 4:30');e.target.value=fmt(S.tPace)});
 $('sRftp').addEventListener('change',e=>{S.rFtp=+e.target.value||280;saveS();renderList()});
-$('sLthr').addEventListener('change',e=>{S.lthr=+e.target.value||170;saveS();renderList()});
+$('sLthr').addEventListener('change',e=>{S.lthr=+e.target.value||170;saveS();renderList();paintLive();draw()});
 $('sSpdSrc').addEventListener('change',e=>{S.spdSrc=e.target.value;saveS();paintTarget()});
 $('sSCal').addEventListener('change',e=>{S.sCal=+e.target.value||100;saveS()});
 $('sSpeak').addEventListener('change',e=>{S.speak=e.target.checked;saveS();if(S.speak){beep();say('Tale er på')}});
-for(const k of ['veE','ve1','ve2','veT'])$('s'+k[0].toUpperCase()+k.slice(1)).addEventListener('change',e=>{S[k]=+e.target.value||0;saveS();paintLive();if(!veSet()&&S.veE&&S.ve1&&S.ve2&&S.veT)toast('Tersklene må stige: Endurance < VT1 < VT2 < Topp Z4')});
+for(const k of VEK)veIn(k).addEventListener('change',e=>{S[veK(k)]=+e.target.value||0;saveS();paintLive();draw();if(!veB()&&VEK.every(x=>S[veK(x)]))toast('Tersklene må stige: Endurance < VT1 < VT2 < Topp Z4')});
 $('sVeCal').addEventListener('change',e=>{S.veCal=+e.target.value||100;saveS()});
 $('sRestS').value=S.restS;$('sRestC').value=S.restC;$('sKgStep').value=String(S.kgStep).replace('.',',');
 $('sRestS').addEventListener('change',e=>{S.restS=Math.max(0,Math.min(600,Math.round(+e.target.value||0)));e.target.value=S.restS;saveS()});
 $('sRestC').addEventListener('change',e=>{S.restC=Math.max(0,Math.min(600,Math.round(+e.target.value||0)));e.target.value=S.restC;saveS()});
 $('sKgStep').addEventListener('change',e=>{const v=+String(e.target.value).replace(',','.');if(v>0&&v<=50){S.kgStep=v;saveS()}else toast('Skriv vektøkningen i kg, for eksempel 2,5');e.target.value=String(S.kgStep).replace('.',',')});
 
-/* ---------- Tymewear-soner ---------- */
-const VZ=['Z1 Restitusjon','Z2 Utholdenhet','Z3 Tempo','Z4 Terskel','Z5 VO2maks'],VZC=['#8e8e93','#0a84ff','#30d158','#ff9f0a','#ff453a'];
-const veSet=()=>S.veE>0&&S.ve1>S.veE&&S.ve2>S.ve1&&S.veT>S.ve2;
-const veZone=v=>v<S.veE?0:v<S.ve1?1:v<S.ve2?2:v<S.veT?3:4;
-const vePos=v=>{const b=[S.veE*.6,S.veE,S.ve1,S.ve2,S.veT,S.veT*1.2],z=veZone(v);return Math.max(0,Math.min(1,(z+Math.max(0,Math.min(1,(v-b[z])/(b[z+1]-b[z]))))/5))};
+/* ---------- soner ----------
+   Pulsen følger I1–I5 (Olympiatoppen) med de samme grensene som i plan/kjerne.js, i prosent av terskelpulsen. Pusten (VE) følger tersklene fra Tymetesten.
+   Begge har fem soner med terskelen øverst i sone 3: terskelpuls og VT2. Sykkel og løp har hver sine tall. */
+const VZ=['Z1 Restitusjon','Z2 Utholdenhet','Z3 Tempo','Z4 Terskel','Z5 VO2maks'],VZC=['#8e8e93','#0a84ff','#30d158','#ff9f0a','#ff453a'],HRB=[83,94,100,106];
+/* de fire grensene mellom sonene, eller null når tersklene mangler. Puls lik grensen hører til sonen under */
+const veB=sp=>{const b=VEK.map(k=>S[veK(k,sp)]);return b[0]>0&&b.every((v,i)=>!i||v>b[i-1])?b:null};
+const hrB=()=>{const t=RUN()?S.lthr:S.lthrB;return t>0?HRB.map(p=>p*t/100+1e-6):null};
+const zoneIn=(b,v)=>{const i=b.findIndex(x=>v<x);return i<0?4:i};
+/* plass på en skala der sonene er like store: 0 er bunnen av sone 1 og 1 er toppen av sone 5 */
+const zAt=(b,v,lo=.3,hi=1.2)=>{const e=[b[0]*lo,...b,b[3]*hi],z=zoneIn(b,v);return (z+Math.max(0,Math.min(1,(v-e[z])/(e[z+1]-e[z]))))/5};
 
 /* ---------- lyd og tale ---------- */
 let actx=null;
@@ -1705,7 +1729,8 @@ $('bFtp').addEventListener('click',async()=>{
       if(rs.ftp){S.rFtp=rs.ftp;$('sRftp').value=rs.ftp;got.push(rs.ftp+' W')}if(rs.lthr){S.lthr=rs.lthr;$('sLthr').value=rs.lthr;got.push('puls '+rs.lthr)}
       saveS();renderList();toast(got.length?'Hentet '+got.join(', '):'Fant ingen terskler for løping');return}
     const ss=(a.sportSettings||[]).find(s=>(s.types||[]).some(t=>/Ride/.test(t)));
-    if(ss?.ftp){S.ftp=ss.ftp;$('sFtp').value=ss.ftp;saveS();renderList();toast('FTP satt til '+ss.ftp+' W')}else toast('Fant ingen FTP for sykling')}
+    if(ss?.lthr){S.lthrB=ss.lthr;$('sLthrB').value=ss.lthr}if(ss?.ftp){S.ftp=ss.ftp;$('sFtp').value=ss.ftp}saveS();renderList();
+    toast(ss?.ftp||ss?.lthr?'Hentet '+[ss.ftp&&'FTP '+ss.ftp+' W',ss.lthr&&'puls '+ss.lthr].filter(Boolean).join(', '):'Fant ingen terskler for sykling')}
   catch(e){toast(e.message)}
 });
 
@@ -1894,7 +1919,7 @@ function setSport(sp,init,quiet){
   const tab=document.querySelector('.tabs .act');if(tab&&(tab.dataset.t==='ruter'&&S.sport!=='bike'||tab.dataset.t==='stat'&&!STR()))showTab('okter');
   $('okH').textContent=STR()?'Styrke':RUN()?'Løp':'Sykkel';
   R.mode='erg';for(const x of $('modeSeg').children)x.classList.toggle('act',x.dataset.m==='erg');
-  renderList();renderStrHome();paintLive();paintTarget();draw();
+  veForm();renderList();renderStrHome();paintLive();paintTarget();draw();
   if(!init){lastSent=null;applyTrainer(true);if(!quiet)toast(STR()?'Styrkemodus':RUN()?'Løpemodus':'Sykkelmodus')}
 }
 
@@ -1926,7 +1951,7 @@ async function openPlan(){
     addTpl(t){tpls.unshift(t);saveTpls();renderStrHome()},
     refresh(){fetchPlans(true)},
     setKey(k){$('sKey').value=k;$('sKey').dispatchEvent(new Event('change'))},
-    synced(){$('sFtp').value=S.ftp;$('sTp').value=fmt(S.tPace);$('sRftp').value=S.rFtp;$('sLthr').value=S.lthr;renderList();draw()}});
+    synced(){$('sFtp').value=S.ftp;$('sLthrB').value=S.lthrB||'';$('sTp').value=fmt(S.tPace);$('sRftp').value=S.rFtp;$('sLthr').value=S.lthr;renderList();paintLive();draw()}});
   document.body.classList.remove('home');document.body.classList.add('plan');$('plan').hidden=false;scrollTo(0,0);PL.show();
 }
 /* starter en økt fra planleggeren: {id, name, type, desc, date, steps (som i workout_doc)} */
@@ -2046,12 +2071,13 @@ function paintLive(){
   $('vW').classList.toggle('long',$('vW').textContent.length>4);
   const st=onTarget();$('ring').className='ring'+(st?' '+st.st:'');$('vDelta').hidden=!st;$('vWsrc').hidden=!!st;if(st)$('vDelta').textContent=st.txt;
   $('vC').textContent=curC()??'–';$('cS').textContent='snitt '+(ag.cn?Math.round(ag.c/ag.cn):'–');
-  $('vH').textContent=curH()??'–';$('hS').textContent='snitt '+(ag.hn?Math.round(ag.h/ag.hn):'–')+' · maks '+(ag.hm||'–');
+  const hr=curH(),hb=hrB(),hz=hr!=null&&hb?zoneIn(hb,hr):-1;$('hVz').hidden=hz<0;if(hz>=0){$('hVz').textContent='I'+(hz+1);$('hVz').style.setProperty('--zc',VZC[hz])}
+  $('vH').textContent=hr??'–';$('hS').textContent='snitt '+(ag.hn?Math.round(ag.h/ag.hn):'–')+' · maks '+(ag.hm||'–');
   $('vTime').textContent=fmt(R.el);
-  const fresh=Date.now()-vp.last<15000,ok=fresh&&L.ve,zs=ok&&veSet();
+  const fresh=Date.now()-vp.last<15000,ok=fresh&&L.ve,vb=veB(),zs=ok&&vb;
   $('vVe').textContent=ok?L.ve.toFixed(0):'–';$('vBr').textContent=ok?'RF '+Math.round(L.br)+' /min · '+L.tv.toFixed(2)+' L/pust':'RF – /min';
-  $('zBar').hidden=!veSet();$('vVz').hidden=!zs;$('tVp').classList.toggle('z',!!zs);
-  if(zs){const z=veZone(L.ve);$('tVp').style.setProperty('--zc',VZC[z]);$('vVz').textContent=VZ[z];$('zMark').style.left=(vePos(L.ve)*100)+'%'}
+  $('zBar').hidden=!vb;$('vVz').hidden=!zs;$('tVp').classList.toggle('z',!!zs);
+  if(zs){const z=zoneIn(vb,L.ve);$('tVp').style.setProperty('--zc',VZC[z]);$('vVz').innerHTML=VZ[z].replace(' ','<i> ')+'</i>';$('zMark').style.left=(zAt(vb,L.ve)*100)+'%'}
   if(RUN()){const ap=R.el&&R.dist>5?fmtPace(R.dist/R.el*3.6):'–';$('vStats').textContent=`snitt ${ap} /km · ${(R.dist/1000).toFixed(2)} km`}
   else $('vStats').textContent=`snitt ${ag.n?Math.round(ag.w/ag.n):'–'} W · ${Math.round(R.kj)} kJ · ${(R.dist/1000).toFixed(1)} km`;
   $('clock').textContent=new Date().toLocaleTimeString('no',{hour:'2-digit',minute:'2-digit'});
@@ -2094,13 +2120,14 @@ function paintTarget(){
 }
 
 /* ---------- graf ----------
-   Felt med felles tidsakse i stedet for flere skalaer oppå hverandre: plan og faktisk effekt
-   (eller fart) øverst, og egne striper for puls og pust når det finnes data. */
+   Felt med felles tidsakse: plan og faktisk effekt (eller fart) øverst, og sonefeltet under. Der er de fem sonene like høye, og
+   puls og pust leses mot samme bånd: I3 for pulsen og VT1 til VT2 for pusten er samme bånd. Grensene står med tall på hver sin side.
+   Mangler tersklene, får målingen en stripe med vanlig skala i stedet. */
 const cv=$('chart'),ctx=cv.getContext('2d'),FF=getComputedStyle(document.body).fontFamily;
 let pal=null,hover=null,lgNow='';
 const probe=document.body.appendChild(Object.assign(document.createElement('i'),{hidden:true}));
 function colors(){
-  if(!pal){pal={};for(const k of ['ink','ink2','card','pink','indigo']){probe.style.color='var(--'+k+')';pal[k]=getComputedStyle(probe).color}}
+  if(!pal){pal={};for(const k of ['ink','ink2','card','pink','indigo']){probe.style.color='var(--'+k+')';pal[k]=getComputedStyle(probe).color}pal.dark=matchMedia('(prefers-color-scheme: dark)').matches}
   return pal;
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{pal=null;draw()});
@@ -2125,14 +2152,18 @@ function draw(){
   const vis=R.samples.filter(s=>s.e>t0&&s.e<=t1),hs=vis.filter(s=>s.h),vs=vis.filter(s=>s.ve);
   const hrPlan=wo?wo.segs.some(s=>!s.free&&s.kind==='hr'):false;
 
-  /* oppsett: hovedfelt øverst, så striper, nederst tidsaksen */
-  const x0=38,x1=W-8,pw=x1-x0,axH=18,gap=10,mainT=6;
-  const strips=[];
-  if(hs.length>1||hrPlan||curH()!=null)strips.push('h');
-  if(vs.length>1||Date.now()-vp.last<15000)strips.push('v');
+  /* oppsett: hovedfelt øverst, så sonefeltet, så striper for det som mangler terskler, og nederst tidsaksen.
+     På lave skjermer får sonene plassen, og planen blir en smal stripe øverst */
+  const ser=[];
+  if(vs.length>1||Date.now()-vp.last<15000)ser.push({id:'v',a:vs,f:s=>s.ve,col:C.indigo,b:veB(),lo:.3,hi:1.2});
+  if(hs.length>1||hrPlan||curH()!=null)ser.push({id:'h',a:hs,f:s=>s.h,col:C.pink,b:hrB(),lo:.6,hi:1.1});
+  const zs=ser.filter(q=>q.b),strips=ser.filter(q=>!q.b).reverse(),zv=zs.find(q=>q.id==='v'),zh=zs.find(q=>q.id==='h');
+  const x0=38,x1=W-(zv?54:8),pw=x1-x0,axH=18,gap=10,mainT=6,bot=H-axH;
   const sh=Math.max(30,Math.min(96,Math.round(H*.17)));
-  while(strips.length&&H-axH-mainT-strips.length*(sh+gap)<64)strips.pop();
-  const mainB=H-axH-strips.length*(sh+gap),bot=H-axH;
+  while(strips.length&&bot-mainT-strips.length*(sh+gap)<(zs.length?140:64))strips.pop();
+  const room=bot-mainT-strips.length*(sh+gap),low=zs.length>0&&room<110,mini=low&&wo?14:0;
+  const zoneH=!zs.length?0:low?room-(mini?mini+4:0):Math.min(300,Math.round((room-gap)*.58)),zoneB=mainT+room,zoneT=zoneB-zoneH;
+  const mainB=low?mainT+mini:zoneH?zoneT-gap:zoneB;
   const X=t=>x0+(t-t0)/(t1-t0)*pw;
   const font=(w,px)=>{ctx.font=w+' '+px+'px '+FF};
   const hair=(y,a=.1)=>{const yy=Math.round(y)+.5;ctx.globalAlpha=a;ctx.strokeStyle=C.ink;ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(x0,yy);ctx.lineTo(x1,yy);ctx.stroke();ctx.globalAlpha=1};
@@ -2144,7 +2175,7 @@ function draw(){
     for(const p of parts){
       if(p.m==='line'){ctx.strokeStyle=p.c;ctx.lineWidth=2;ctx.lineCap='round';ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(px+1,y);ctx.lineTo(px+11,y);ctx.stroke()}
       ctx.fillStyle=C.ink2;ctx.fillText(p.t,px+(p.m?16:0),y+.5);px+=p.w+12}};
-  const path=(pts,Y,col,gapMax)=>{if(pts.length<2)return;ctx.strokeStyle=col;ctx.lineWidth=2;ctx.lineJoin=ctx.lineCap='round';ctx.setLineDash([]);ctx.beginPath();
+  const path=(pts,Y,col,gapMax,lw=2)=>{if(pts.length<2)return;ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.lineJoin=ctx.lineCap='round';ctx.setLineDash([]);ctx.beginPath();
     let pe=null;for(const [e,v] of pts){if(pe==null||e-pe>gapMax)ctx.moveTo(X(e),Y(v));else ctx.lineTo(X(e),Y(v));pe=e}ctx.stroke()};
 
   /* hovedfelt: plan som flater fra null, det du faktisk gjør som linje */
@@ -2157,26 +2188,51 @@ function draw(){
   for(const p of pts)ymax=Math.max(ymax,p[1]);
   ymax=Math.max(ymax*1.16,ref*.5);
   const Y=v=>mainB-v/ymax*(mainB-mainT);
-  const st=niceStep(ymax,mainB-mainT>150?4:3);hair(mainB,.2);ytick(mainB,'0');
-  for(let v=st;v<ymax*.97;v+=st){hair(Y(v));ytick(Y(v),Math.round(v*10)/10)}
+  if(!low){const st=niceStep(ymax,mainB-mainT>150?4:mainB-mainT>70?3:2);hair(mainB,.2);ytick(mainB,'0');
+    for(let v=st;v<ymax*.97;v+=st){hair(Y(v));ytick(Y(v),Math.round(v*10)/10)}}
   const block=(xa,xb,va,vb,col,al)=>{const w=xb-xa-(xb-xa>6?1:0);ctx.fillStyle=col;ctx.globalAlpha=al;ctx.beginPath();
     if(va===vb){const y=Y(va),r=Math.max(0,Math.min(3,w/2,(mainB-y)/2));ctx.roundRect(xa,y,w,mainB-y,[r,r,0,0])}
     else{ctx.moveTo(xa,mainB);ctx.lineTo(xa,Y(va));ctx.lineTo(xa+w,Y(vb));ctx.lineTo(xa+w,mainB)}
     ctx.fill();ctx.globalAlpha=1};
   if(wo){let a=t0;for(const s of wo.segs){const xa=X(a),xb=X(a+=s.dur);
     if(mine(s))block(xa,xb,sv(s.lo),sv(s.hi),segColor(s),.42);else{const v=Math.min(ref*.5,ymax*.4);block(xa,xb,v,v,'#8e8e93',.18)}}}
-  else{let i=0;while(i<vis.length){const s=vis[i];if(s.tg==null){i++;continue}let j=i;while(j+1<vis.length&&vis[j+1].tg===s.tg)j++;
+  else if(!low){let i=0;while(i<vis.length){const s=vis[i];if(s.tg==null){i++;continue}let j=i;while(j+1<vis.length&&vis[j+1].tg===s.tg)j++;
     const f=s.tg/ref,xa=Math.round(X(s.e-1)*dpr)/dpr,xb=Math.round(X(vis[j].e)*dpr)/dpr;
     ctx.fillStyle=run?segColor({kind:'pace',lo:f,hi:f}):zoneColor(f);ctx.globalAlpha=.36;ctx.fillRect(xa,Y(s.tg),xb-xa,mainB-Y(s.tg));ctx.globalAlpha=1;i=j+1}}
-  if(ref<ymax*.97){const y=Math.round(Y(ref))+.5;ctx.strokeStyle=C.ink2;ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.setLineDash([]);
+  if(!low&&ref<ymax*.97){const y=Math.round(Y(ref))+.5;ctx.strokeStyle=C.ink2;ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.setLineDash([]);
     label(x1-2,y-12<mainT+9?y+12:y-12,[{t:kind==='s'?'Terskel '+fmt(S.tPace)+' /km':(run?'Terskel ':'FTP ')+ref+' W'}],true)}
-  path(pts,Y,C.ink,stride+5);
-  const lg='<span><i class="ln"></i>'+(kind==='s'?'Fart · km/t':'Effekt · W')+'</span>'+(plan?'<span><i class="bx"></i>Plan</span>':'');if(lg!==lgNow)$('chartLg').innerHTML=lgNow=lg;
+  if(!low)path(pts,Y,C.ink,stride+5);
+  const lk=(c,t)=>'<span><i class="ln"'+(c?' style="background:var(--'+c+')"':'')+'></i>'+t+'</span>';
+  const lg=(low?'':lk('',kind==='s'?'Fart · km/t':'Effekt · W'))+(plan&&(!low||mini)?'<span><i class="bx"></i>Plan</span>':'')+(zh?lk('pink','Puls')+(hrPlan?'<span><i class="bx o"></i>Pulsmål</span>':''):'')+(zv?lk('indigo','VE').replace('class="ln"','class="ln w"'):'');if(lg!==lgNow)$('chartLg').innerHTML=lgNow=lg;
 
-  /* striper for puls og pust, hver med sin egen skala */
-  const probeY=[];let top=mainB+gap;
-  for(const id of strips){
-    const b=top+sh,a=id==='h'?hs:vs,f=id==='h'?s=>s.h:s=>s.ve,col=id==='h'?C.pink:C.indigo;
+  /* sonefeltet: fem like høye bånd, grensene som tall (puls til venstre, VE til høyre), og én linje for hver måling.
+     Pusten er en bred, myk linje og pulsen en smal, skarp, så begge synes når de ligger likt */
+  const probeY=[],dots=[];
+  if(zoneH){
+    const bh=zoneH/5,yz=p=>zoneB-p*zoneH,small=bh<12.5,txt=(s,x,y,al)=>{ctx.textAlign=al;ctx.textBaseline='middle';ctx.fillText(s,x,y+.5)};
+    for(let i=0;i<5;i++){ctx.fillStyle=VZC[i];ctx.globalAlpha=C.dark?.27:.22;ctx.fillRect(x0,zoneB-(i+1)*bh,pw,bh)}
+    for(let i=1;i<5;i++){const y=yz(i/5),vt=zv&&(i===2||i===3);
+      ctx.strokeStyle=vt?C.ink:C.card;ctx.globalAlpha=vt?.6:1;ctx.lineWidth=vt?1.5:1;ctx.setLineDash(vt?[5,4]:[]);ctx.beginPath();ctx.moveTo(x0,Math.round(y)+.5);ctx.lineTo(x1,Math.round(y)+.5);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+      if(small&&!(i===2||i===3))continue;
+      if(zh)ytick(y,Math.round(zh.b[i-1]));
+      if(zv){font(500,11);ctx.fillStyle=C.ink2;txt(['','','VT1 ','VT2 ',''][i]+Math.round(zv.b[i-1]),x1+6,y,'left')}}
+    if(bh>=17){font(500,10);ctx.fillStyle=C.ink2;if(zh)txt('bpm',x0-7,yz(.93),'right');if(zv)txt('L/min',x1+6,yz(.93),'left')}
+    if(zh&&hrPlan){const Yq=v=>yz(zAt(zh.b,v,zh.lo,zh.hi));let t=t0;ctx.fillStyle=ctx.strokeStyle=C.pink;ctx.lineWidth=1.5;for(const s of wo.segs){const xa=X(t),xb=X(t+=s.dur);
+      if(!s.free&&s.kind==='hr'){const ya=Yq(Math.max(s.lo,s.hi)*S.lthr+2),yb=Yq(Math.min(s.lo,s.hi)*S.lthr-2);ctx.beginPath();ctx.roundRect(xa+1,ya,Math.max(1,xb-xa-2),Math.max(3,yb-ya),3);ctx.globalAlpha=.16;ctx.fill();ctx.globalAlpha=.75;ctx.stroke()}}ctx.globalAlpha=1}
+    for(const q of zs){const v=q===zv,Yq=x=>yz(zAt(q.b,x,q.lo,q.hi)),pq=smooth(q.a,q.f,5,Math.max(1,Math.floor(q.a.length/pw))),e=pq[pq.length-1];
+      if(v){ctx.globalAlpha=.85;path(pq,Yq,C.card,stride+5,7);ctx.globalAlpha=C.dark?.75:.6;path(pq,Yq,q.col,stride+5,5);ctx.globalAlpha=1}else path(pq,Yq,q.col,stride+5,2.25);
+      if(e&&R.el-e[0]<5)dots.push([X(e[0]),Yq(e[1]),q.col,v?7.5:4.5]);
+      probeY.push({f:q.f,Ys:Yq,col:q.col})}
+    /* navnene på sonene ligger øverst, så linjene aldri dekker dem */
+    font(700,Math.max(9,Math.min(13,Math.round(bh*.5))));ctx.lineWidth=3;ctx.lineJoin='round';
+    for(let i=small?2:0;i<(small?3:5);i++){const s=(zh?'I':'Z')+(i+1),y=yz((i+.5)/5);ctx.globalAlpha=.7;ctx.strokeStyle=C.card;ctx.textAlign='left';ctx.textBaseline='middle';ctx.strokeText(s,x0+7,y+.5);ctx.globalAlpha=.75;ctx.fillStyle=C.ink;txt(s,x0+7,y,'left')}
+    ctx.globalAlpha=1;
+  }
+
+  /* striper for puls og pust uten terskler, hver med sin egen skala */
+  let top=zoneB+gap;
+  for(const {id,a,f,col} of strips){
+    const b=top+sh;
     let lo=Infinity,hi=-Infinity;for(const s of a){const v=f(s);if(v<lo)lo=v;if(v>hi)hi=v}
     if(id==='h'&&hrPlan)for(const s of wo.segs)if(!s.free&&s.kind==='hr'){lo=Math.min(lo,s.lo*S.lthr-3,s.hi*S.lthr-3);hi=Math.max(hi,s.lo*S.lthr+3,s.hi*S.lthr+3)}
     if(lo>hi){lo=id==='h'?100:20;hi=id==='h'?160:80}
@@ -2187,9 +2243,6 @@ function draw(){
     for(let v=Math.ceil(lo/s2)*s2;v<hi;v+=s2){const y=Ys(v);if(y<top+7||y>b-5)continue;hair(y);ytick(y,Math.round(v))}
     if(id==='h'&&hrPlan){let t=t0;ctx.fillStyle=col;ctx.globalAlpha=.2;for(const s of wo.segs){const xa=X(t),xb=X(t+=s.dur);
       if(!s.free&&s.kind==='hr'){const ya=Ys(Math.max(s.lo,s.hi)*S.lthr+3),yb=Ys(Math.min(s.lo,s.hi)*S.lthr-3);ctx.fillRect(xa,ya,xb-xa-(xb-xa>6?1:0),yb-ya)}}ctx.globalAlpha=1}
-    if(id==='v'&&veSet())for(const [key,nm] of [['veE','Utholdenhet'],['ve1','VT1'],['ve2','VT2'],['veT','Topp Z4']]){const v=S[key];if(v<=lo||v>=hi)continue;const y=Math.round(Ys(v))+.5;
-      ctx.strokeStyle=C.ink2;ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.setLineDash([]);
-      if(y-top>14){font(500,10);ctx.fillStyle=C.ink2;ctx.textAlign='right';ctx.textBaseline='alphabetic';ctx.fillText(nm+' '+v,x1-3,y-3)}}
     path(smooth(a,f,1,Math.max(1,Math.floor(a.length/pw))),Ys,col,stride+5);
     label(x0+4,top+9,[{m:'line',c:col,t:id==='h'?'Puls · bpm':'VE · L/min'}]);
     probeY.push({f,Ys,col});top=b+gap;
@@ -2197,6 +2250,7 @@ function draw(){
 
   /* her er du nå */
   if(wo&&R.el>t0){const x=Math.round(X(Math.min(R.el,t1)))+.5;ctx.strokeStyle=C.ink;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,mainT);ctx.lineTo(x,bot);ctx.stroke()}
+  for(const [x,y,c,r] of dots){ctx.fillStyle=c;ctx.strokeStyle=C.card;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();ctx.fill()}
 
   /* tidsakse */
   const base=wo?t0:0,maxN=Math.max(2,Math.floor(pw/64)),xs=[60,120,300,600,900,1200,1800,3600,7200].find(v=>(t1-t0)/v<=maxN)||7200;
@@ -2215,13 +2269,14 @@ function draw(){
   const dot=(y,col)=>{ctx.fillStyle=col;ctx.strokeStyle=C.card;ctx.lineWidth=2;ctx.beginPath();ctx.arc(hx,y,4.5,0,7);ctx.fill();ctx.stroke()};
   const row=(col,n,v)=>'<div class="tr"><i style="background:'+col+'"></i><span>'+n+'</span><b>'+v+'</b></div>',no='transparent';
   let h='<div class="th">'+fmt((s?s.e:th)-base)+(g?' · '+esc(g.s.label||(g.s.free?'Fritt':segValTxt(g.s))):'')+'</div>';
-  if(s){let mv=0,n=0;for(let i=Math.max(0,si-k+1);i<=si;i++){mv+=val(vis[i])||0;n++}mv/=n;dot(Y(mv),C.ink);
+  const hb=hrB(),vb=veB();
+  if(s){let mv=0,n=0;for(let i=Math.max(0,si-k+1);i<=si;i++){mv+=val(vis[i])||0;n++}mv/=n;if(!low)dot(Y(mv),C.ink);
     if(kind==='w'){h+=row(C.ink,'Effekt, '+k+' s',Math.round(mv)+' W');if(run&&s.s)h+=row(no,'Fart',s.s.toFixed(1)+' km/t · '+fmtPace(s.s)+' /km')}
     else{h+=row(C.ink,'Fart',mv.toFixed(1)+' km/t · '+fmtPace(mv)+' /km');if(s.w)h+=row(no,'Effekt',Math.round(s.w)+' W')}
     if(s.tg!=null)h+=row(no,'Mål',run?fmtPace(s.tg)+' /km':s.tg+' W');
     for(const p of probeY){const v=p.f(s);if(v)dot(p.Ys(v),p.col)}
-    if(s.h)h+=row(C.pink,'Puls',s.h+' bpm');
-    if(s.ve)h+=row(C.indigo,'VE',s.ve.toFixed(0)+' L/min'+(s.br?' · RF '+Math.round(s.br):''));
+    if(s.h)h+=row(C.pink,'Puls',s.h+' bpm'+(hb?' · I'+(zoneIn(hb,s.h)+1):''));
+    if(s.ve)h+=row(C.indigo,'VE',s.ve.toFixed(0)+' L/min'+(vb?' · Z'+(zoneIn(vb,s.ve)+1):'')+(s.br?' · RF '+Math.round(s.br):''));
     if(s.c)h+=row(no,'Kadens',s.c+(run?' spm':' rpm'))}
   else h+=row(no,'Plan',esc(segValTxt(g.s))+(g.s.free?'':' i '+fmt(g.s.dur)));
   tip.innerHTML=h;tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=Math.max(0,hx+14+tw>W?hx-14-tw:hx+14)+'px';
@@ -2309,7 +2364,8 @@ function showRide(){
     :[['Tid',fmt(d.dur)],['Snittwatt',d.avgW+' W'],['Maks',d.maxW+' W'],['Snittpuls',d.avgH||'–'],['Arbeid',Math.round(d.kj)+' kJ'],['Distanse',(d.dist/1000).toFixed(1)+' km']];
   $('doneGrid').innerHTML=cells.map(([k,v])=>`<div>${k}<b>${esc(v)}</b></div>`).join('');
   const ves=a.filter(x=>x.ve);
-  if(ves.length&&veSet()){const n=[0,0,0,0,0];for(const x of ves)n[veZone(x.ve)]++;
+  const vb=veB(run?'run':'bike');
+  if(ves.length&&vb){const n=[0,0,0,0,0];for(const x of ves)n[zoneIn(vb,x.ve)]++;
     $('doneVe').innerHTML='<div class="zsum"><h4 style="margin:0 0 8px;font-size:15px">Tid i Tyme-soner</h4><div class="bar">'+n.map((c,i)=>c?`<span style="flex:${c};background:${VZC[i]}"></span>`:'').join('')+'</div><div class="leg">'+n.map((c,i)=>`<span><i style="background:${VZC[i]}"></i>${VZ[i]} ${fmt(c)}</span>`).join('')+'</div></div>'}
   else $('doneVe').innerHTML=ves.length?'<p class="zsum" style="color:var(--ink2);font-size:14px">Snitt-VE '+d.avgVe.toFixed(0)+' L/min. Legg inn Tyme-tersklene under Innstillinger for å se tid i soner.</p>':'';
   const laps=lapsOf(d),hasVe=ves.length>0;
