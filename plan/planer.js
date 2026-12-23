@@ -31,7 +31,7 @@ const newLib=()=>ark({id:'nl',title:'Ny økt i biblioteket',html:()=>`<div class
 const place0=p=>K.placePlan(p,BASE,uid);
 function sums(p){const E=place0(p),o=Array.from({length:p.weeks},(_,i)=>K.weekSum(E,[],K.addDays(BASE,7*i)));return {E,W:o,sec:o.reduce((a,w)=>a+w.sec,0),n:o.reduce((a,w)=>a+w.n,0),plan:K.SPORTS.concat('other').reduce((r,k)=>(r[k]=o.reduce((a,w)=>a+w.plan[k],0),r),{})}}
 const memo=new WeakMap(),psum=f=>{let r=memo.get(f);if(!r){r=sums(K.planFromIcu(f));memo.set(f,r)}return r};
-function planRow(f,k){const s=psum(f),w=K.planFromIcu(f).weeks;return `<button class="pr" data-a="popen:${k}"><span class="et"><b>${esc(f.name)}</b><small>${[plural(w,'uke','uker'),s.sec?K.nf(s.sec/w/3600,1)+' t i uka':plural(s.n,'økt','økter'),f.by?'av '+esc(f.by):''].filter(Boolean).join(' · ')}</small>${P.stack(s.plan)}</span>${I.right}</button>`}
+function planRow(f,k){const s=psum(f),w=K.planFromIcu(f).weeks;return `<div class="prw"><button class="pr" data-a="popen:${k}"><span class="et"><b>${esc(f.name)}</b><small>${[plural(w,'uke','uker'),s.sec?K.nf(s.sec/w/3600,1)+' t i uka':plural(s.n,'økt','økter'),f.by?'av '+esc(f.by):''].filter(Boolean).join(' · ')}</small>${P.stack(s.plan)}</span></button><button class="prd" data-a="pcopy:${k}" aria-label="Dupliser ${esc(f.name)}">Dupliser</button></div>`}
 function planTab(){
   P.loadFolders();const F=(st.fold||[]).filter(f=>f.type==='PLAN'&&f.children.length),q=st.q.trim().toLowerCase(),hit=f=>!q||f.name.toLowerCase().includes(q),own=F.filter(f=>f.own&&hit(f)&&!draftOn(f.id)),sh=F.filter(f=>!f.own&&hit(f)),D=st.D.plans||{};
   return `<div class="card2 pnew"><div><h3>Lag en plan</h3><p>Fra målet og bakover, med svøm, sykkel, løp og styrke. Du ser hver uke før noe legges i kalenderen.</p></div><button class="btn" data-a="wiz">Start</button></div>
@@ -225,5 +225,5 @@ function cssSend(){
 }
 
 P.tabs({libTab,planTab,wizard,planEd,zoneTab});
-Object.assign(P,{libItem,newLib,openPlan,openOwn,openIcu,dupPlan,whole,chgTxt,draftTxt,outPlan,refold,loose,keepEd,closeSheet,savePlan,placeSheet,wzNew,wzPlan,wzWeek,icuZones,zUse,zSet,zBound,cssSend,cssNow});
+Object.assign(P,{libItem,newLib,openPlan,openOwn,openIcu,dupPlan,whole,chgTxt,draftTxt,outPlan,refold,loose,keepEd,closeSheet,savePlan,sig,placeSheet,wzNew,wzPlan,wzWeek,icuZones,zUse,zSet,zBound,cssSend,cssNow});
 })(self);

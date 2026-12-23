@@ -181,6 +181,14 @@ module.exports=({ok,start})=>{
     const [P1]=await T.plans(),E1=await dbGet(p,'kv','planE');ok(!P1.on&&P1.items.length===n0-1&&!E1.on&&Object.keys(E1.D.add).length===n0-1&&/^11 uker/.test(await T.hint()),'med en ny nøkkel beholdes planen som din egen',await T.hint());
     ok(!clean(h),'ingen feil, og ingen kall ble avvist',clean(h));await h.c.close();
 
+    // rett fra lista
+    const l=await start(browser,srv.url),Y=tools(l);await l.a('tab:plan');await l.p.waitForSelector('.pr');const nb=await l.p.locator('.prd').count(),np=await l.p.locator('.pr').count();await l.a('pcopy:3');
+    ok(nb===np&&np===2&&await Y.name()==='Klubbens vinterplan (kopi)'&&(await Y.plans()).length===1&&(await Y.plans())[0].items.filter(x=>x.cat==='WORKOUT').every(x=>x.tags.length===1),'«Dupliser» står ved hver plan i lista også');
+    // en plan som sto åpen da appen ble oppdatert, og som ikke er endret, skal ikke se endret ut
+    await l.a('pclose');await l.a('popen:3');await l.w(100);await l.p.evaluate(()=>new Promise(r=>{const o=indexedDB.open('trakk',1);o.onsuccess=()=>{const s=o.result.transaction('kv','readwrite').objectStore('kv');s.get('planE').onsuccess=q=>{const e=q.target.result;delete e.by;for(const x of Object.values(e.D.add))if(x.cat==='NOTE'){x.cat='WORKOUT';x.type='NOTE'}
+      let h=5381;for(const c of JSON.stringify([e.p.name,e.p.weeks,e.D.add]))h=(Math.imul(h,33)^c.charCodeAt(0))>>>0;e.sig=h;s.put(e,'planE').onsuccess=()=>{o.result.close();r()}}}}));
+    await l.p.reload();await l.w(300);await l.p.click('#bPlan');await l.p.waitForSelector('.prd');await l.a('popen:3');ok(/Dupliser/.test(await Y.head()),'en delt plan som sto åpen ved oppdateringen, kan også dupliseres',await Y.head());await l.c.close();
+
     // smal telefon: knappene øverst står på én linje og innenfor skjermen
     const v=await start(browser,srv.url,{vp:{width:320,height:640},touch:true}),V=tools(v);await v.a('tab:plan');await v.p.waitForSelector('.pr');await V.open('Klubbens vinterplan');
     const hb=await v.p.$$eval('.ped button',l=>l.map(b=>{const r=document.createRange();r.selectNodeContents(b);const q=[...r.getClientRects()].filter(x=>x.width);return {t:b.innerText,one:new Set(q.map(x=>Math.round(x.top))).size===1,in:b.getBoundingClientRect().right<=innerWidth}}));

@@ -256,6 +256,8 @@ body #plO.drag{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .bn{display:flex;flex-direction:column;line-height:1.2;font-size:14px;white-space:nowrap}#plBar .btn{white-space:nowrap}.bn small{color:var(--ink2);font-size:12px}
 
 /* veiviser og soner */
+.prw{position:relative}.prw .pr{padding-right:112px}
+.prd{position:absolute;right:10px;top:calc(50% - 4px);transform:translateY(-50%);height:36px;padding:0 14px;border-radius:18px;background:var(--card2);color:var(--blue);font:600 14px var(--font);touch-action:manipulation}
 .ped .btn{height:38px}
 .ped button{white-space:nowrap}.ped .pn{display:none}
 @media(max-width:359px){.ped .pw{display:none}.ped .pn{display:inline}}

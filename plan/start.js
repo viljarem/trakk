@@ -19,7 +19,7 @@ const ACT={
   tab,go,wk:d=>step(+d),now:()=>go(K.monday(P.today())),side:()=>{st.side=!st.side;P.C.store.set('planSide',st.side);if(st.side)P.loadFolders();P.paint()},load:()=>P.load(),folders:()=>P.loadFolders(true),wm:m=>P.weekSheet(m),key:()=>P.keySheet(),claude:()=>P.claudeSheet(),
   plus:d=>P.plusSheet(d),ev:k=>P.evSheet(k),lib:id=>P.libItem(id),sp:k=>{st.sp=k;P.paint()},undo:()=>P.undo(),review:()=>P.review(),newlib:()=>P.newLib(),
   open:k=>{const d=k.startsWith('b:')&&/^b:(Favoritter|Mine økter|Styrkemaler|Standardøkter)$/.test(k);st.open[k]=!(st.open[k]??d);P.paint()},
-  popen:id=>{const f=(st.fold||[]).find(x=>String(x.id)===id);if(f)P.openIcu(f)},pdup:()=>P.dupPlan(P.outPlan()),pdraft:k=>{const p=st.D.plans[k];if(p)draftSheet(k,p)},
+  popen:id=>{const f=(st.fold||[]).find(x=>String(x.id)===id);if(f)P.openIcu(f)},pdup:()=>P.dupPlan(P.outPlan()),pcopy:id=>{const f=(st.fold||[]).find(x=>String(x.id)===id);if(f)P.dupPlan(K.planFromIcu(f))},pdraft:k=>{const p=st.D.plans[k];if(p)draftSheet(k,p)},
   wiz:()=>{st.wz=P.wzNew();P.paint();scrollTo(0,0)},wzx:()=>{st.wz=null;P.paint()},wzok:()=>{const w=st.wz,p=P.wzPlan(w);if(p){P.C.store.set('mal',w.goal);P.openPlan(p,{start:w.start})}},wzstd:()=>{st.wz.week=null;P.paint()},
   wn:v=>{const [f,d]=v.split(':'),w=st.wz;if(f==='weeks')w.weeks=K.clamp(w.weeks+ +d,2,52);else{w[f]=K.clamp(w[f]+d*.5,1,30);if(w.h1<w.h0)w[f==='h0'?'h1':'h0']=w[f]}P.paint()},
   wv:m=>{st.wz.view=Math.max(0,Math.round(K.diffDays(m,st.wz.start)/7));P.paint()},
@@ -94,7 +94,9 @@ async function restore(){
   seen=me;if(w!==me)DB.put('kv',me,'planWho').catch(()=>{});
   if(P.S.key&&c&&c.base){st.base=c.base;st.acts=c.acts||[];st.at=c.at||0}
   if(P.S.key&&f&&f.fold){st.fold=f.fold;st.fAt=f.at||0}
-  if(e&&e.p){st.ed={base:[],...e,undo:[]};fix(Object.values(e.D.add));st.tab='plan';
+  /* en plan som sto åpen fra før «Dupliser» fantes, og som ikke er endret, åpnes heller på nytt fra lista */
+  const old=e&&e.p&&e.src&&!('by' in e)&&P.sig(e)===e.sig;if(old){st.tab='plan';DB.put('kv',null,'planE').catch(()=>{})}
+  if(e&&e.p&&!old){st.ed={base:[],...e,undo:[]};fix(Object.values(e.D.add));st.tab='plan';
     if(Object.keys(e.D.lib||{}).length){st.D.lib={...e.D.lib,...st.D.lib};e.D.lib={};P.keep();P.keepEd()}}                                             // før havnet økter til biblioteket i planen, og ble aldri sendt
   P.C.store.set('planN',K.count(st.D));
 }
