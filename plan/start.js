@@ -16,7 +16,7 @@ const tab=t=>{st.tab=t;st.wz=null;st.q='';P.paint();scrollTo(0,0)};
 const go=m=>{const v=P.V();v.mon=m;P.paint()};
 const step=d=>{const v=P.V(),M=P.mondays(P.evs()),i=M.indexOf(v.mon)+d;if(M[i])go(M[i])};
 const ACT={
-  tab,go,wk:d=>step(+d),now:()=>go(K.monday(P.today())),side:()=>{st.side=!st.side;P.C.store.set('planSide',st.side);if(st.side)P.loadFolders();P.paint()},load:()=>P.load(),wm:m=>P.weekSheet(m),key:()=>P.keySheet(),
+  tab,go,wk:d=>step(+d),now:()=>go(K.monday(P.today())),side:()=>{st.side=!st.side;P.C.store.set('planSide',st.side);if(st.side)P.loadFolders();P.paint()},load:()=>P.load(),wm:m=>P.weekSheet(m),key:()=>P.keySheet(),claude:()=>P.claudeSheet(),
   plus:d=>P.plusSheet(d),ev:k=>P.evSheet(k),lib:id=>P.libItem(id),sp:k=>{st.sp=k;P.paint()},undo:()=>P.undo(),review:()=>P.review(),newlib:()=>P.newLib(),
   open:k=>{const d=k.startsWith('b:')&&/^b:(Favoritter|Mine økter|Styrkemaler|Standardøkter)$/.test(k);st.open[k]=!(st.open[k]??d);P.paint()},
   popen:id=>{const f=(st.fold||[]).find(x=>String(x.id)===id);if(f)P.openPlan(K.planFromIcu(f),{src:f.name})},pdraft:k=>{const p=st.D.plans[k];if(p)draftSheet(k,p)},

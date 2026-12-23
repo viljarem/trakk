@@ -108,7 +108,7 @@ const TABS=[['kal','Kalender'],['bib','Bibliotek'],['plan','Planer'],['soner','S
 function paint(){
   if(!el)return;
   const over=O.isOpen();edBox.hidden=!over;body.hidden=over;
-  if(!over)put(body,st.ed?planEd():st.wz?wizard():`<div class="plh"><h2>Planlegg</h2><div class="segc tabs2" role="tablist">${TABS.map(([k,t])=>`<button role="tab" data-a="tab:${k}" aria-selected="${st.tab===k}"${st.tab===k?' class="act"':''}>${t}</button>`).join('')}</div></div>${st.tab==='kal'?calendar():st.tab==='bib'?libTab():st.tab==='plan'?planTab():zoneTab()}`);
+  if(!over)put(body,st.ed?planEd():st.wz?wizard():`<div class="plh"><div class="plt"><h2>Planlegg</h2><button class="tb" data-a="claude">${I.chat}<span>Spør Claude</span></button></div><div class="segc tabs2" role="tablist">${TABS.map(([k,t])=>`<button role="tab" data-a="tab:${k}" aria-selected="${st.tab===k}"${st.tab===k?' class="act"':''}>${t}</button>`).join('')}</div></div>${st.tab==='kal'?calendar():st.tab==='bib'?libTab():st.tab==='plan'?planTab():zoneTab()}`);
   const n=st.ed?0:K.count(st.D),v=V(),show=!over&&!st.wz&&(st.ed?v.undo.length>0:n>0||v.undo.length>0&&st.tab==='kal');
   bar.hidden=!show;
   if(show)put(bar,`<button class="ub" data-a="undo"${v.undo.length?'':' disabled'}>${I.undo}<span>Angre</span></button>${st.ed||!n?'':`<span class="bn"><b>${plural(n,'endring','endringer')}</b><small>${S.key?'ikke sendt':'bare på denne enheten'}</small></span><button class="btn" data-a="review">Se over${S.key?'<span> og send</span>':''}</button>`}`);

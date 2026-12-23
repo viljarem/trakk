@@ -30,8 +30,9 @@ body.plan{padding-bottom:140px}
 /* topp og faner */
 .plh{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin:4px 2px 16px}
 .plh h2{font:700 32px/1.1 var(--font);letter-spacing:-.03em}
+.plt{display:flex;align-items:center;gap:14px}
 .tabs2 button{height:34px;padding:0 16px;font-size:14px}
-@media(max-width:560px){.tabs2{width:100%}.tabs2 button{flex:1;padding:0 2px}}
+@media(max-width:560px){.plt{width:100%;justify-content:space-between}.tabs2{width:100%}.tabs2 button{flex:1;padding:0 2px}}
 
 /* lett, moderat, hard: søylene kan leses uten farge */
 .tgi{display:inline-flex;align-items:flex-end;gap:2px;height:13px;flex:none;vertical-align:-1px}
@@ -278,3 +279,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
 @media(max-width:430px){#plBar{gap:10px;padding-left:12px}.ub:not(:only-child) span,#plBar .btn span{display:none}#plBar .btn{padding:0 22px}.zt{font-size:12.5px;letter-spacing:-.02em}.zt td,.zt th{padding-left:4px}.zt label span{display:none}}
 @media(max-width:350px){.zt{font-size:11.5px}.zt td small{display:none}.zt td i{margin-right:4px}.zt td,.zt th{padding-left:2px}}
 @media(max-width:380px){.plh h2{font-size:28px}.stb{padding-right:10px}#plan .stp3 input{width:74px}.exv{padding-left:8px}}
+/* spør Claude */
+.qtx{margin:12px 0;padding:12px 14px;border-radius:14px;background:var(--card2);font-size:15px;line-height:1.45;-webkit-user-select:text;user-select:text}
+.nbx{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:4px 14px;border-radius:14px;background:color-mix(in srgb,var(--orange) 14%,var(--card))}.nbx p{flex:1;margin:8px 0;font-size:14px;line-height:1.4}.nbx .lnk{flex:none}
+#xs a.btn{display:grid;place-items:center;font-weight:600;text-decoration:none}#xs .ask{display:grid;grid-template-columns:1fr 1fr}#xs .ask button{padding:0 6px}#xs .hint a{color:var(--blue)}

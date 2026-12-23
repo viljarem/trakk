@@ -9,7 +9,7 @@ Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i net
 - Ruter tegnet i kart, med motstand etter terreng og virtuelle gir (Click eller Di2)
 - Tymewear VitalPro: VE og pustefrekvens live, med Tyme-soner og tid i sone
 - Forside med sykkel, løp og styrke, med neste planlagte økt for hver, og «Planlegg»
-- Planlegg: kalender, øktbygger for sykkel, løp, svøm og styrke, bibliotek, treningsplaner og konkurransedag. Sendes til intervals.icu, og derfra til klokka
+- Planlegg: kalender, øktbygger for sykkel, løp, svøm og styrke, bibliotek, treningsplaner og konkurransedag. Sendes til intervals.icu, og derfra til klokka. «Spør Claude» gir deg et ferdig spørsmål om planen
 - Styrke og kjerne: logg settene mens økta går, med pausetid, tidtaker for planke og lignende, hva du løftet sist og forslag til neste vekt
 - Statistikk per øvelse, og import av tidligere styrkeøkter fra tekst
 - Løpemodus for mølle uten Bluetooth: Stryd gir fart, kadens og watt (ellers stiller du farten selv), med tempo, km-tider, løpeøkter fra intervals.icu og tale ved intervallbytte
@@ -59,6 +59,7 @@ Kalenderen viser det som er planlagt og det som er gjort, uke for uke, med tid p
 - **Konkurransedag:** mål per etappe, bytter, tid underveis og en ernæringsplan med tidspunkt for drikke og gel.
 - **Soner:** I1–I5 (skalaen til Olympiatoppen) med egen terskel for hver idrett. Verdiene fra intervals.icu vises ved siden av, og brukes når du velger det. CSS for svøm kan regnes ut fra 400 og 200 meter.
 - **Merker:** øktene merkes lett, moderat eller hard ut fra tiden i sonene. Du kan velge merket selv. Det lagres som en tag på intervals.icu.
+- **Spør Claude:** velg om Claude skal se over planen, justere den etter formen, fylle ledige dager eller se på de siste sju dagene. Tråkk skriver spørsmålet, kopierer det og åpner Claude. Der må intervals.icu være koblet til, for Claude henter tallene derfra selv. Send derfor endringene dine først.
 
 For å få øktene på en Garmin-klokke, må Garmin Connect være koblet til på intervals.icu, med planlagte økter slått på. Svømmeøkter med målfart krever at terskelfarten (CSS) er lagt inn der. Den kan lagres fra Soner i Tråkk.
 
@@ -71,6 +72,15 @@ Planlegg øktene i Tråkk eller på intervals.icu. Når API-nøkkelen er lagt in
 - Tråkk husker planen på enheten, så den finnes også uten nett.
 - En planlagt økt du har gjort i Tråkk, merkes «gjort» og kobles til planen når den lastes opp.
 - Sykkel- og løpeøkter må ha steg, fra Planlegg eller økteditoren på intervals.icu. Styrkeøkter leses fra beskrivelsen, med én øvelse per linje.
+
+## Ruter
+
+Klikk i kartet, så legges ruten langs veiene mellom punktene. Slår du av «Følg veier», blir det rette streker. Du kan også importere en GPX-fil.
+
+- Høydene i Norge er Kartverkets terrengmodell. Den viser bakken under en bru og over en tunnel, så der retter Tråkk høydene etter veien.
+- Utenfor Norge er høydene grovere. Der blir profilen best med en GPX-fil som har egne høyder. De brukes som de er.
+- Rutetjenesten drives av foreningen FOSSGIS og er gratis. Den kan være opptatt eller borte en stund. Da prøver Tråkk noen ganger, og sier fra hvis det ikke går.
+- FOSSGIS krever at den som driver siden, står med e-postadresse i appen. Lager du din egen utgave, bytter du den i `index.html` (søk etter `.mail`).
 
 ## Øktvisning
 
@@ -149,7 +159,9 @@ Tråkk har ingen egen server, ingen innlogging og ingen sporing. Alt lagres bare
 Data sendes bare hit:
 
 - **intervals.icu**, når Tråkk henter kalenderen, planene og sonene dine, laster opp en økt, eller når du sender noe fra Planlegg. Da sendes API-nøkkelen og økta. Uten API-nøkkel kontakter Tråkk ikke intervals.icu, og fjerner du nøkkelen, slettes det som er hentet derfra.
-- **OpenStreetMap, BRouter og Open-Meteo**, når du bruker Ruter. Da sendes kartutsnittet og punktene i ruten, og hvilket nettsted kallet kommer fra (OpenStreetMap krever det for å vise kart).
+- **OpenStreetMap, FOSSGIS og Kartverket**, når du bruker Ruter. OpenStreetMap får kartutsnittet, FOSSGIS får punktene du setter, og Kartverket får punkter langs ruten for å finne høydene. De ser også hvilket nettsted kallet kommer fra. OpenStreetMap og FOSSGIS krever det.
+
+«Spør Claude» åpner claude.ai med teksten du ser i arket. Tråkk legger ikke ved økter, tall eller nøkkel.
 
 Siden laster ingen skrifttyper eller skript fra andre nettsteder, og en innholdsregel (CSP) i siden sperrer all annen kontakt. Under Innstillinger kan du slette alle data på enheten.
 
@@ -163,19 +175,21 @@ npm test                       # alt, tre deler om gangen
 npm test -- tilkobling rulle   # bare noen deler
 ```
 
-Delene er `sykkel`, `ruter`, `lop`, `styrke`, `iphone`, `nettbrett`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `planlegg`, `plansending`, `planer` og `planmobil`.
+Delene er `sykkel`, `ruter`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `claude`, `planlegg`, `plansending`, `planer` og `planmobil`.
 
 Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. Enhetene oppfører seg som i Chrome: de kan falle ut, henge, svare feil eller tregt, og rulla svarer på hver kommando. Testene kontrollerer at Tråkk kobler til igjen, at ingen gamle verdier blir stående, og at rulla får riktig mål. De kontrollerer også klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, import og statistikk, og at FIT-filene kan leses av Garmins offisielle leser. I tillegg kontrollerer de øktvisningen på nettbrett, stående og liggende: at alt får plass uten rulling, stegpanelet og teksten fra økta.
 
 Planlegg testes mot et liksom-intervals.icu (`tests/icu.js`) med oppdiktede økter. Det leser øktteksten på egen hånd, husker alt som sendes, og kan svikte underveis: tapt svar, brudd, for mange kall, og økter som avvises. En del av testene trykker tilfeldig rundt og kontrollerer at kalenderen etterpå er den samme begge steder. 20 000 tilfeldige økter skrives ut og leses tilbake for å se at de betyr det samme.
 
+Ruter testes mot liksomtjenester (`tests/ruter.js`) som kan være trege, opptatt eller borte, og med oppdiktet terreng: bruer, tunneler, ferge, juv og riksgrense.
+
 Filene i `plan/` lastes først når Planlegg åpnes, med en kontrollsum i adressen så nettleseren ikke blander gammelt og nytt. Kjør `npm run sum` etter endringer der. Testene sier fra hvis det er glemt.
 
-Testene bruker ikke ekte utstyr, og ikke den ekte tjenesten. Endringer i Bluetooth-delen må også prøves med sensorene.
+Testene bruker ikke ekte utstyr, og ikke de ekte tjenestene. Endringer i Bluetooth-delen må også prøves med sensorene.
 
 ## Takk
 
 Zwift Click-protokollen er basert på det åpne prosjektet SwiftControl/BikeControl av Jonas Bark.
 Tymewear-protokollen er basert på det åpne prosjektet Tyme4All.
-Kartet bruker Leaflet (BSD-lisens), som ligger i `vendor/leaflet`, med kart fra OpenStreetMap. Rutene beregnes av BRouter, og høyder som mangler, kommer fra Open-Meteo (Copernicus DEM, CC BY 4.0).
+Kartet bruker Leaflet (BSD-lisens), som ligger i `vendor/leaflet`, med kart fra OpenStreetMap. Rutene beregnes av Valhalla hos FOSSGIS e.V. Høydene i Norge er fra Kartverket (CC BY 4.0), og ellers fra høydemodellen i Valhalla.
 Muskelfiguren bygger på react-native-body-highlighter av ELABBASSI Hicham (MIT-lisens). Lisensteksten står i `plan/figur.js`.

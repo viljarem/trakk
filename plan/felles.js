@@ -32,6 +32,7 @@ const I={
   grip:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.700"/><circle cx="15" cy="6" r="1.700"/><circle cx="9" cy="12" r="1.700"/><circle cx="15" cy="12" r="1.700"/><circle cx="9" cy="18" r="1.700"/><circle cx="15" cy="18" r="1.700"/></svg>',
   x:ic('<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>',2.4),
   warn:ic('<path d="M12 4 2.800 19.500h18.400zM12 10v4.500M12 17.200v.1"/>'),
+  chat:ic('<path d="M5.500 4.500h13A2.500 2.500 0 0 1 21 7v7.500a2.500 2.500 0 0 1-2.500 2.500H12l-4.500 3.500V17h-2A2.500 2.500 0 0 1 3 14.500V7a2.500 2.500 0 0 1 2.500-2.500z"/>'),
   book:ic('<path d="M5 4.500h4.500v15H5zM9.500 4.500H14v15H9.500zM14.500 5.500l4-1 3 14.500-4 1z"/>'),
   play:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.500v15a1 1 0 0 0 1.500.86l12.500-7.500a1 1 0 0 0 0-1.720L8.500 3.640A1 1 0 0 0 7 4.500z"/></svg>'
 };
