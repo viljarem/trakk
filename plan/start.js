@@ -6,8 +6,8 @@ let inited=false,seen='';
 const isShown=()=>!!P.el&&!P.el.hidden;
 /* hvem kalenderen hører til, uten å lagre nøkkelen en gang til */
 const who=()=>{let h=2166136261;for(const c of (P.S.key||'')+'|'+(P.S.ath||'0'))h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0).toString(36)};
-/* ny nøkkel eller annen utøver: det som er hentet, og endringer på økter som ligger der, gjelder ikke lenger. Nye økter beholdes */
-function fresh(){st.base=[];st.acts=P.S.key?[]:local();st.fold=null;st.fAt=0;st.at=0;st.err='';st.undo=[];Object.assign(st.D,{mod:{},del:{},was:{},clash:{}});for(const k in st.D.lib)if(st.D.lib[k].wid)delete st.D.lib[k];P.keep();seen=who();P.C.DB.put('kv',seen,'planWho').catch(()=>{});delete P.Z.icu;P.saveZ()}
+/* ny nøkkel eller annen utøver: det som er hentet, og endringer på økter som ligger der, gjelder ikke lenger. Nye økter beholdes, og en plan du har endret, blir en ny plan */
+function fresh(){st.base=[];st.acts=P.S.key?[]:local();st.fold=null;st.fAt=st.fBad=0;st.at=0;st.err='';st.undo=[];Object.assign(st.D,{mod:{},del:{},was:{},clash:{}});for(const k in st.D.lib)if(st.D.lib[k].wid)delete st.D.lib[k];for(const k in st.D.plans)st.D.plans[k]=P.whole(st.D.plans[k]);if(st.ed&&st.ed.on){P.loose(st.ed);P.keepEd()}P.keep();seen=who();P.C.DB.put('kv',seen,'planWho').catch(()=>{});delete P.Z.icu;P.saveZ()}
 /* uten nøkkel er det øktene på enheten som teller som gjort */
 const local=()=>P.C.hist().map(m=>{const d=new Date(m.start),p=n=>String(n).padStart(2,'0');return {id:m.id,date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),time:p(d.getHours())+':'+p(d.getMinutes())+':00',type:m.sport==='run'?'Run':m.sport==='str'?'WeightTraining':'VirtualRide',name:m.name||'',sec:m.dur||0,dist:m.dist||0,load:0,ev:null}});
 
@@ -16,23 +16,26 @@ const tab=t=>{st.tab=t;st.wz=null;st.q='';P.paint();scrollTo(0,0)};
 const go=m=>{const v=P.V();v.mon=m;P.paint()};
 const step=d=>{const v=P.V(),M=P.mondays(P.evs()),i=M.indexOf(v.mon)+d;if(M[i])go(M[i])};
 const ACT={
-  tab,go,wk:d=>step(+d),now:()=>go(K.monday(P.today())),side:()=>{st.side=!st.side;P.C.store.set('planSide',st.side);if(st.side)P.loadFolders();P.paint()},load:()=>P.load(),wm:m=>P.weekSheet(m),key:()=>P.keySheet(),claude:()=>P.claudeSheet(),
+  tab,go,wk:d=>step(+d),now:()=>go(K.monday(P.today())),side:()=>{st.side=!st.side;P.C.store.set('planSide',st.side);if(st.side)P.loadFolders();P.paint()},load:()=>P.load(),folders:()=>P.loadFolders(true),wm:m=>P.weekSheet(m),key:()=>P.keySheet(),claude:()=>P.claudeSheet(),
   plus:d=>P.plusSheet(d),ev:k=>P.evSheet(k),lib:id=>P.libItem(id),sp:k=>{st.sp=k;P.paint()},undo:()=>P.undo(),review:()=>P.review(),newlib:()=>P.newLib(),
   open:k=>{const d=k.startsWith('b:')&&/^b:(Favoritter|Mine økter|Styrkemaler|Standardøkter)$/.test(k);st.open[k]=!(st.open[k]??d);P.paint()},
-  popen:id=>{const f=(st.fold||[]).find(x=>String(x.id)===id);if(f)P.openPlan(K.planFromIcu(f),{src:f.name})},pdraft:k=>{const p=st.D.plans[k];if(p)draftSheet(k,p)},
+  popen:id=>{const f=(st.fold||[]).find(x=>String(x.id)===id);if(f)P.openIcu(f)},pdup:()=>P.dupPlan(P.outPlan()),pdraft:k=>{const p=st.D.plans[k];if(p)draftSheet(k,p)},
   wiz:()=>{st.wz=P.wzNew();P.paint();scrollTo(0,0)},wzx:()=>{st.wz=null;P.paint()},wzok:()=>{const w=st.wz,p=P.wzPlan(w);if(p){P.C.store.set('mal',w.goal);P.openPlan(p,{start:w.start})}},wzstd:()=>{st.wz.week=null;P.paint()},
   wn:v=>{const [f,d]=v.split(':'),w=st.wz;if(f==='weeks')w.weeks=K.clamp(w.weeks+ +d,2,52);else{w[f]=K.clamp(w[f]+d*.5,1,30);if(w.h1<w.h0)w[f==='h0'?'h1':'h0']=w[f]}P.paint()},
   wv:m=>{st.wz.view=Math.max(0,Math.round(K.diffDays(m,st.wz.start)/7));P.paint()},
   pclose:()=>P.closeSheet(),psave:()=>P.savePlan(),pplace:()=>P.placeSheet(),addwk:()=>P.edit(D=>{st.ed.p.weeks++},'La til en uke på slutten'),
   zuse:k=>P.zUse(k),zstd:s=>{delete P.Z.cfg[s];P.saveZ();P.paint()},cssuse:()=>{const c=P.cssNow();if(c){P.Z.swim.css=Math.round(c);st.t400=st.t200='';P.saveZ();P.paint()}},csssend:()=>P.cssSend()
 };
-function draftSheet(k,p){P.ark({id:'dr',title:p.name,html:()=>`<p class="xsum">${P.plural(p.weeks,'uke','uker')}, ${P.plural(p.items.filter(K.isW).length,'økt','økter')}.</p><div class="mis">${P.mi('del','Fjern planen','red')}</div>`,foot:()=>'<button class="btn" data-x="open">Åpne</button>',on:{open:()=>{P.shut();P.openPlan(p,{draft:k})},del:()=>{P.shut();P.edit(D=>{delete D.plans[k]},'Planen er fjernet',st)}}})}
+function draftSheet(k,p){
+  P.ark({id:'dr',title:p.name,html:()=>`<p class="xsum">${p.on?'Endret, men ikke sendt: '+P.chgTxt(p):P.draftTxt(p)}.</p><div class="mis">${P.mi('dup','Dupliser')}${P.mi('del',p.on?'Forkast endringene':'Fjern planen','red')}</div>`,foot:()=>'<button class="btn" data-x="open">Åpne</button>',
+    on:{open:()=>{P.shut();if(p.on)P.openOwn(p,k);else P.openPlan(p,{draft:k})},dup:()=>{P.shut();P.dupPlan(P.whole(p))},del:()=>{P.shut();P.edit(D=>{delete D.plans[k]},p.on?'Planen er som før':'Planen er fjernet',st)}}});
+}
 let mute=false;
 function onClick(e){
   if(mute){mute=false;e.stopPropagation();e.preventDefault();return}
   const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const s=b.dataset.a,i=s.indexOf(':'),f=ACT[i<0?s:s.slice(0,i)];if(f)f(i<0?'':s.slice(i+1));
 }
-function onInput(e){const f=e.target.dataset.f;if(f==='q'){st.q=e.target.value;P.paint()}else if(f==='pname'){st.ed.p.name=e.target.value;P.keepEd()}}
+function onInput(e){const f=e.target.dataset.f;if(f==='q'){st.q=e.target.value;P.paint()}else if(f==='pname'){st.ed.p.name=e.target.value;st.ed.named=true;P.keepEd();P.paint()}}
 function onChange(e){
   const el=e.target,f=el.dataset.f||'',[a,b,c,d]=f.split(':'),w=st.wz;let bad='';
   if(a==='w'){if(b==='brick')w.brick=el.checked;else{w[b]=el.value;if(b==='goal'){w.week=null;w.view=0}}P.paint()}
@@ -84,12 +87,15 @@ function moveP(e){
 /* ---------- oppstart ---------- */
 async function restore(){
   const DB=P.C.DB,get=k=>DB.get('kv',k).catch(()=>null),[c,d,f,e,w]=await Promise.all(['planCal','planD','planFold','planE','planWho'].map(get)),me=who();
-  if(d)st.D=Object.assign(K.EMPTY(),d);
+  /* notater fra planer på intervals.icu ble tidligere tatt for å være økter */
+  const fix=L=>{for(const x of L)if(x.cat==='WORKOUT'&&K.isNote(x)){x.cat='NOTE';x.type=''}};
+  if(d){st.D=Object.assign(K.EMPTY(),d);fix(Object.values(st.D.add));for(const p of Object.values(st.D.plans))if(p.items)fix(p.items)}
   if(w&&w!==me){fresh();return}
   seen=me;if(w!==me)DB.put('kv',me,'planWho').catch(()=>{});
   if(P.S.key&&c&&c.base){st.base=c.base;st.acts=c.acts||[];st.at=c.at||0}
   if(P.S.key&&f&&f.fold){st.fold=f.fold;st.fAt=f.at||0}
-  if(e&&e.p){st.ed={...e,base:[],undo:[]};st.tab='plan'}
+  if(e&&e.p){st.ed={base:[],...e,undo:[]};fix(Object.values(e.D.add));st.tab='plan';
+    if(Object.keys(e.D.lib||{}).length){st.D.lib={...e.D.lib,...st.D.lib};e.D.lib={};P.keep();P.keepEd()}}                                             // før havnet økter til biblioteket i planen, og ble aldri sendt
   P.C.store.set('planN',K.count(st.D));
 }
 async function show(){

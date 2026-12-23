@@ -34,6 +34,7 @@ const T={
   long:'- 2h30m 65-75%',easy:'- 45m 65-73% Pace',rl:'- 1h20m 78-86% Pace',
   ri:'Warmup\n- 15m 65-73% Pace\n\n6x\n- 6m 93-98% Pace\n- 1m 50-73% Pace intensity=rest\n\nCooldown\n- 10m 65-73% Pace',
   sw:'Pool length: 25m\n\nWarmup\n- 400mtr 78-83% Pace\n\nHoveddel\n\n10x\n- Crawl 100mtr 96-99% Pace\n- Hvile 20s intensity=rest\n\nCooldown\n- 200mtr 78-83% Pace',
+  kl:'Start rolig, og hold igjen på det første draget.\n30S hardt, så 4M rolig\n`- - - -\nLaget av klubben (https://example.com/klubb)\n\n- - - -\n- Warm up 15m 55-70%  \n\n3x\n- Raskt 30s 115-130%  \n- Rolig 4m 50-60%  90-100rpm\n\n- Ut 10m 50-55%  \n\n//////////\nklubbId=1001',
   se:'Pool length: 25m\n\n- 1500mtr 80-88% Pace',st:'- Knebøy 3x8 60 kg\n- Rumensk markløft 3x10 40 kg\n- Planke 3x40s'
 };
 const WK=[[0,'Swim','Rolig svøm','se'],[1,'Ride','5 × 5 min I4','vo'],[2,'Run','Rolig 45 min','easy'],[2,'WeightTraining','Styrke bein','st'],[3,'Swim','10 × 100 m I3','sw'],[5,'Ride','Langtur 2 t 30 min','long'],[6,'Run','Langtur 1 t 20 min','rl']];
@@ -54,10 +55,13 @@ function make(today){
   put({start_date_local:add(m0,35)+'T00:00:00',category:'NOTE',name:'Rolig uke',type:null,for_week:true,description:'Sov godt'});
   put({start_date_local:add(m0,16)+'T00:00:00',category:'NOTE',name:'Husk ny kjede',type:null,description:'Før helga'});
   put({start_date_local:add(m0,22)+'T00:00:00',type:'Ride',name:'Låst økt',description:T.z2,athlete_cannot_edit:true});
-  const wo=(day,type,name,k,x={})=>({id:++s.id,day,days:1,type,name,description:T[k]||k||'',moving_time:3600,icu_training_load:50,tags:null,indoor:false,...x});
-  s.fold=[{id:1,type:'FOLDER',name:'Mine rulleøkter',children:[wo(null,'Ride','Sweetspot 3 × 12','- 15m 60%\n\n3x\n- 12m 90%\n- 4m 50%\n\n- 10m 55%'),wo(null,'Swim','Teknikk med fri tekst','300 rolig, 6x50 teknikk, 4x200 jevnt')]},
-    {id:2,type:'PLAN',name:'Åtte uker mot halvmaraton',description:'Egen plan',duration_weeks:8,children:Array.from({length:8},(_,w)=>[wo(7*w+1,'Run','Rolig','easy'),wo(7*w+3,'Run','Terskel','ri'),wo(7*w+6,'Run','Langtur','rl')]).flat().concat([wo(0,'Note','Husk å sove','',{moving_time:0})])},
-    {id:3,type:'PLAN',name:'Klubbens vinterplan',description:'',duration_weeks:4,canEdit:false,owner:{id:'i99',name:'Klubben'},children:Array.from({length:4},(_,w)=>[wo(7*w+1,'Ride','FTP-bygger','th'),wo(7*w+5,'Ride','Lang','long')]).flat()}];
+  /* øktene i mapper og planer er nummerert per person, så de delte har samme numre som noen av dine. Notater har typen NOTE. Bare delte mapper har «owner» */
+  let own=700,cl=700;const wo=(day,type,name,k,x={})=>{const d=T[k]||k||'',e={id:++own,athlete_id:'i1',day,days:null,type,name,description:d,moving_time:3600,icu_training_load:50,tags:null,indoor:false,target:'AUTO',color:null,time:null,for_week:false,carbs_per_hour:null,...x};if(type!=='NOTE')e.workout_doc={steps:doc(d)};return e};
+  const no=(day,name,x={})=>wo(day,'NOTE',name,'',{moving_time:null,icu_training_load:null,...x}),sh=e=>{own--;return {...e,id:++cl,athlete_id:'i99'}},K={athlete_id:'i99',canEdit:false,owner:{id:'i99',name:'Klubben'}},M={athlete_id:'i1',canEdit:true,owner:null};
+  s.fold=[{id:1,...M,type:'FOLDER',name:'Mine rulleøkter',children:[wo(null,'Ride','Sweetspot 3 × 12','- 15m 60%\n\n3x\n- 12m 90%\n- 4m 50%\n\n- 10m 55%'),wo(null,'Swim','Teknikk med fri tekst','300 rolig, 6x50 teknikk, 4x200 jevnt'),no(null,'Husk håndkle')]},
+    {id:2,...M,type:'PLAN',name:'Åtte uker mot halvmaraton',description:'Egen plan',duration_weeks:8,children:Array.from({length:8},(_,w)=>[wo(7*w+1,'Run','Rolig','easy'),wo(7*w+3,'Run','Terskel','ri'),wo(7*w+6,'Run','Langtur','rl')]).flat().concat([no(0,'Husk å sove')])},
+    {id:3,...K,type:'PLAN',name:'Klubbens vinterplan',description:'',duration_weeks:4,children:Array.from({length:4},(_,w)=>[sh(wo(7*w+1,'Ride','FTP-bygger','th')),sh(wo(7*w+5,'Ride','Lang',w?'long':'kl'))]).flat().concat([sh(no(0,'Byggeperiode',{days:28})),sh(no(3,'Hviledag')),sh(no(7,'Mål for uka',{for_week:true}))])},
+    {id:4,...K,type:'FOLDER',name:'Klubbens økter',children:Array.from({length:3},(_,i)=>{cl=[700,701,790][i];return sh(wo(null,'Ride',['Klubbens bakkedrag','Klubbens langtur','Klubbens spurter'][i],['vo','long','kl'][i]))})}];
   s.sport=[{id:11,types:['Ride','VirtualRide'],ftp:260,lthr:168,max_hr:190,power_zones:[55,75,90,105,120,150,999],hr_zones:[136,150,156,166,171,178,190],warmup_time:600},{id:12,types:['Run'],ftp:300,lthr:172,max_hr:192,threshold_pace:3.846,pace_zones:[77.5,87.7,94.3,100,103.4,111.5,999],hr_zones:[139,153,160,170,175,183,192]},{id:13,types:['Swim'],threshold_pace:null,lthr:null,custom_field:{a:1}}];
   return s;
 }
@@ -79,7 +83,7 @@ async function mount(p,s){
     if(!q.headers().authorization)return no(401,'mangler nøkkel');if(B&&!/json/.test(q.headers()['content-type']||''))return no(415,'feil innholdstype');
     const f=s.fail.find(f=>f.m===m&&f.path.test(path)&&f.n>0);if(f){f.n--;if(f.how==='net')return r.abort();if(f.how!=='after')return ok({error:f.error||'feil'},f.how)}
     const end=async(b,st)=>f&&f.how==='after'?r.abort():ok(b,st);                                                 // kom fram, men svaret forsvant
-    const cut=['workout_doc','id','icu_training_load'];if(B)for(const x of [].concat(B))for(const k of cut)if(!/bulk-delete|sport-settings/.test(path)&&k in x&&!(k==='icu_training_load'&&x.type!=='Note'&&!doc(x.description).length))s.bad.push('sendte '+k);   // belastning skal bare med når teksten ikke har steg
+    const cut=['workout_doc','id','icu_training_load'];if(B)for(const x of [].concat(B))for(const k of cut)if(!/bulk-delete|sport-settings/.test(path)&&k in x&&!(k==='icu_training_load'&&x.type!=='NOTE'&&!doc(x.description).length))s.bad.push('sendte '+k);   // belastning skal bare med når teksten ikke har steg
     if(m==='GET'&&path==='/events'){const a=u.searchParams.get('oldest'),b=u.searchParams.get('newest');return ok(s.ev.filter(e=>(e.end_date_local||e.start_date_local).slice(0,10)>=a&&e.start_date_local.slice(0,10)<=b))}
     if(m==='GET'&&path==='/activities')return ok(s.act);
     if(m==='GET'&&path==='/folders')return ok(s.fold);
@@ -95,13 +99,23 @@ async function mount(p,s){
       const o=B.map(b=>{if(!b.start_date_local||!b.category)s.bad.push('mangler dato eller slag');const old=u.searchParams.get('upsertOnUid')==='true'&&b.uid&&s.ev.find(e=>e.uid===b.uid);if(old)s.ev.splice(s.ev.indexOf(old),1);const e=put1(s,b);if(old)e.id=old.id;return e});return end(o);
     }
     if(m==='PUT'&&path==='/events/bulk-delete'){const ids=B.map(b=>b.id);s.ev=s.ev.filter(e=>!ids.includes(e.id));return end({eventsDeleted:ids.length})}
-    if(x=path.match(/^\/events\/(\d+)$/)){const o=s.ev.find(e=>e.id===+x[1]);if(!o)return no(404,'finnes ikke');if(m==='PUT'){if(o.athlete_cannot_edit)return no(403,'låst');const n={...o,...B,updated:'2027-02-01T00:00:00'};if('description' in B||'moving_time' in B){s.ev.splice(s.ev.indexOf(o),1);const e=put1(s,{...n,workout_doc:undefined});e.id=o.id;return end(e)}Object.assign(o,n);return end(o)}}
-    if(m==='POST'&&path==='/folders'){const o={id:++s.id,children:[],...B};s.fold.push(o);return end(o)}
+    if(x=path.match(/^\/events\/(\d+)$/)){const o=s.ev.find(e=>e.id===+x[1]);if(!o)return no(404,'finnes ikke');if(m==='PUT'){if(o.athlete_cannot_edit)return no(403,'låst');const n={...patch({...o},B),updated:'2027-02-01T00:00:00'};if('description' in B||'moving_time' in B){s.ev.splice(s.ev.indexOf(o),1);const e=put1(s,{...n,workout_doc:undefined});e.id=o.id;return end(e)}Object.assign(o,n);return end(o)}}
+    if(m==='POST'&&path==='/folders'){const o={id:++s.id,athlete_id:'i1',canEdit:true,owner:null,children:[],...B};s.fold.push(o);return end(o)}
+    const mine=F=>F&&!F.owner,odd=b=>{const k=Object.keys(b).find(k=>!WF.includes(k));if(k)s.bad.push('ukjent felt på økta: '+k);if(b.type==='Note')s.bad.push('et notat har typen NOTE')};
+    if(x=path.match(/^\/folders\/(\d+)$/)){const o=s.fold.find(z=>z.id===+x[1]);if(!o)return no(404,'finnes ikke');if(!mine(o))return no(403,'planen er delt');if(m==='PUT'){patch(o,B);return end({...o,children:undefined})}}
     if(x=path.match(/^\/folders\/(\d+)\/workouts$/)){const o=s.fold.find(z=>z.id===+x[1]);return o?ok(o.children):no(404,'finnes ikke')}
-    if(m==='POST'&&path==='/workouts/bulk'){const o=B.map(b=>{const F=s.fold.find(z=>z.id===b.folder_id);if(!F){s.bad.push('ukjent mappe');return null}const w={...b,id:++s.id};F.children.push(w);return w});return end(o)}
-    if(x=path.match(/^\/workouts\/(\d+)$/)){for(const F of s.fold){const i=F.children.findIndex(c=>c.id===+x[1]);if(i>=0){if(m==='DELETE'){F.children.splice(i,1);return end(undefined)}Object.assign(F.children[i],B);return end(F.children[i])}}return no(404,'finnes ikke')}
+    if(m==='POST'&&path==='/workouts/bulk'){if(B.some(b=>!mine(s.fold.find(z=>z.id===b.folder_id))))return no(403,'ukjent eller delt mappe');const o=B.map(b=>{odd(b);const w={days:null,tags:null,indoor:false,target:'AUTO',color:null,time:null,for_week:false,carbs_per_hour:null,moving_time:null,...b,athlete_id:'i1',id:++s.id};read(w);s.fold.find(z=>z.id===b.folder_id).children.push(w);return w});return end(o)}
+    if(x=path.match(/^\/workouts\/(\d+)$/)){                                                                  // finner bare dine egne, som på intervals.icu
+      const F=s.fold.find(F=>mine(F)&&F.children.some(c=>c.id===+x[1])),c=F&&F.children.find(c=>c.id===+x[1]);if(!c)return no(404,'finnes ikke');
+      if(m==='DELETE'){F.children.splice(F.children.indexOf(c),1);return end([c.id])}odd(B);patch(c,B);if('description' in B&&!s.stale)read(c);return end(c)}
     return no(404,'ukjent adresse');
   });
 }
 const put1=(s,b)=>s.put({...b,tags:b.tags||null});
+/* null betyr «uendret», og -1 tar bort karbohydrat */
+const patch=(o,B)=>{for(const k in B)if(B[k]!==null)o[k]=k==='carbs_per_hour'&&B[k]<0?null:B[k];return o};
+/* feltene en økt i en mappe eller plan kan ha */
+const WF=['folder_id','name','description','type','day','days','moving_time','distance','tags','indoor','target','carbs_per_hour','time','color','for_week','icu_training_load'];
+/* teksten bestemmer steg, tid og belastning */
+const read=w=>{if(w.type==='NOTE')return;const st=doc(w.description);w.workout_doc={steps:st};if(st.length&&!total(st,'distance')){w.moving_time=total(st,'duration');w.icu_training_load=Math.round(w.moving_time/60*.9)}};
 module.exports={make,mount,doc,add,mon};

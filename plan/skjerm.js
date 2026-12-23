@@ -4,7 +4,7 @@
 'use strict';
 const K=root.TraakkKjerne,U=root.TraakkFelles,O=root.TraakkOkt,FG=root.TraakkFigur,{esc,cap,I,SI,tagI,put,uid}=U;
 let C=null,S=null,Z=null,el=null,body=null,edBox=null,bar=null;
-const st={gen:0,tab:'kal',mon:null,base:[],acts:[],D:K.EMPTY(),undo:[],from:null,to:null,at:0,busy:null,err:'',ready:false,ed:null,wz:null,fold:null,fAt:0,fBusy:null,fErr:'',q:'',sp:'',side:false,open:{},note:''};
+const st={gen:0,tab:'kal',mon:null,base:[],acts:[],D:K.EMPTY(),undo:[],from:null,to:null,at:0,busy:null,err:'',ready:false,ed:null,wz:null,fold:null,fAt:0,fBusy:null,fErr:'',fBad:0,q:'',sp:'',side:false,open:{},note:''};
 const BASE='2001-01-01';                               // en mandag. Planer uten datoer legges ut herfra mens de endres
 const pad=n=>String(n).padStart(2,'0'),today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const V=()=>st.ed||st,mq=w=>matchMedia('(min-width:'+w+'px)').matches,wide=()=>mq(760);
@@ -47,29 +47,32 @@ function load(){
   })();
   paint();return st.busy;
 }
-const told=r=>{if(r.gone.length)C.toast((r.gone.length===1?'«'+r.gone[0]+'» finnes':r.gone.length+' økter du hadde endret, finnes')+' ikke lenger på intervals.icu, så endringen er tatt bort')};
-/* mapper, øktbibliotek og planer hentes først når du åpner Bibliotek eller Planer. Bare det som trengs, tas vare på */
-const slim=f=>({id:f.id,type:f.type,name:f.name||'Uten navn',description:f.description||'',duration_weeks:f.duration_weeks||0,own:!f.owner||!!f.canEdit,by:f.owner&&f.owner.name||'',children:(f.children||[]).map(c=>({id:c.id,day:c.day,days:c.days,type:c.type,name:c.name,description:c.description,moving_time:c.moving_time,distance:c.distance,icu_training_load:c.icu_training_load,tags:c.tags,indoor:c.indoor,target:c.target,carbs_per_hour:c.carbs_per_hour,color:c.color,for_week:c.for_week,time:c.time}))});
-function loadFolders(force){
-  if(!S.key||st.fBusy||!force&&st.fold&&Date.now()-st.fAt<30*60000)return st.fBusy||Promise.resolve();
+const told=r=>{if(r.lost&&r.lost.length)C.toast('«'+r.lost[0]+'» finnes ikke lenger på intervals.icu. Det du har, ligger klart som en ny plan');else if(r.gone.length)C.toast((r.gone.length===1?'«'+r.gone[0]+'» finnes':r.gone.length+' økter du hadde endret, finnes')+' ikke lenger på intervals.icu, så endringen er tatt bort')};
+/* mapper, øktbibliotek og planer hentes først når du åpner Bibliotek eller Planer. Bare det som trengs, tas vare på. «own» er det som er ditt; det andre har delt, endres aldri herfra */
+const slim=f=>({id:f.id,type:f.type,name:f.name||'Uten navn',description:f.description||'',duration_weeks:f.duration_weeks||0,own:!f.owner,by:f.owner&&f.owner.name||'',children:(f.children||[]).map(c=>({id:c.id,day:c.day,days:c.days,type:c.type,name:c.name,description:c.description,moving_time:c.moving_time,distance:c.distance,icu_training_load:c.icu_training_load,tags:c.tags,indoor:c.indoor,target:c.target,carbs_per_hour:c.carbs_per_hour,color:c.color,for_week:c.for_week,time:c.time}))});
+function loadFolders(force,quiet){                      // quiet: den som ber om det, viser selv hva som er blitt annerledes
+  /* kalles hver gang skjermen tegnes. Gikk det galt, går det et halvt minutt før den prøver av seg selv */
+  const P=root.TraakkPlanDel;if(!S.key||!force&&(st.fBusy||st.fold&&Date.now()-st.fAt<30*60000||Date.now()-st.fBad<30000))return st.fBusy||Promise.resolve();
+  if(st.fBusy)return st.fNext=st.fNext||st.fBusy.then(()=>{st.fNext=null;return loadFolders(true,quiet)});      // det som er på vei, kan være eldre enn det som nettopp ble sendt
   st.fBusy=(async()=>{
-    try{st.fold=(await req('/folders')||[]).filter(f=>f&&f.id).map(slim);st.fAt=Date.now();st.fErr='';C.DB.put('kv',{fold:st.fold,at:st.fAt,ath:S.ath},'planFold').catch(()=>{})}
-    catch(e){st.fErr=e.message}
-    st.fBusy=null;paint();
+    let r=null;
+    try{st.fold=(await req('/folders')||[]).filter(f=>f&&f.id).map(slim);st.fAt=Date.now();st.fErr='';st.fBad=0;C.DB.put('kv',{fold:st.fold,at:st.fAt,ath:S.ath},'planFold').catch(()=>{});r=P.refold()}
+    catch(e){st.fErr=e.message;st.fBad=Date.now()}
+    st.fBusy=null;if(r&&!quiet&&!P.fetched(r))told(r);paint();return r;
   })();
   paint();return st.fBusy;
 }
 
 /* ---------- endringer ---------- */
 function keep(){C.DB.put('kv',st.D,'planD').catch(e=>C.log('Utkast: '+e.message));C.store.set('planN',K.count(st.D))}
-const fit=e=>{const w=K.view([],e.D).reduce((m,x)=>Math.max(m,Math.floor(K.diffDays(K.isW(x)?x.end:x.date,BASE)/7)+1),1);if(w>e.p.weeks)e.p.weeks=w;e.D.weeks=e.p.weeks};   // planen vokser når noe legges etter siste uke
+const fit=e=>{e.p.weeks=Math.max(e.p.weeks,K.planWeeks(K.view(e.base,e.D),BASE));e.D.weeks=e.p.weeks};   // planen vokser når noe legges etter siste uke
 const saved=v=>v===st?keep():root.TraakkPlanDel.keepEd();
 function edit(fn,msg,v=V()){v.undo.push(JSON.stringify(v.D));if(v.undo.length>50)v.undo.shift();fn(v.D,v.base||[]);if(v!==st)fit(v);saved(v);paint();if(msg)C.toast(msg)}
 function undo(){const v=V(),s=v.undo.pop();if(!s)return;v.D=JSON.parse(s);if(v!==st&&v.D.weeks)v.p.weeks=v.D.weeks;saved(v);paint()}
-const evs=()=>{const v=V();return st.ed?K.view([],v.D).map(e=>({...e,isNew:false,done:null})):K.pair(K.view(st.base,st.D),st.acts)};
+const evs=()=>{const v=V();return st.ed?K.view(v.base,v.D).map(e=>({...e,isNew:!!v.on&&e.isNew,done:null})):K.pair(K.view(st.base,st.D),st.acts)};      // i en plan er bare det som skiller seg fra intervals.icu, nytt
 const find=k=>evs().find(e=>e.key===k);
 const put1=(D,x)=>{const u=uid(),e={cat:'WORKOUT',type:'',name:'',desc:'',sec:0,dist:0,load:null,tags:[],indoor:false,target:'AUTO',carbs:null,time:'00:00:00',end:x.date,...x,uid:u,key:'n'+u};delete e.id;delete e.doc;delete e.upd;delete e.err;delete e.done;delete e.mod;delete e.isNew;D.add[e.key]=e;return e};
-const nm=d=>st.ed?'uke '+(Math.floor(K.diffDays(d,BASE)/7)+1)+', '+K.DAGER[K.wday(d)]:K.dLong(d);
+const pn=d=>'uke '+(Math.floor(K.diffDays(d,BASE)/7)+1)+', '+K.DAGER[K.wday(d)],nm=d=>st.ed?pn(d):K.dLong(d);
 /* de to delene av en brick flyttes sammen */
 const mates=(E,e)=>(e.tags||[]).includes('brick')?E.filter(x=>x!==e&&x.date===e.date&&(x.tags||[]).includes('brick')&&!x.done&&!x.lock):[];
 function move(key,date){
@@ -93,16 +96,19 @@ const favs=()=>C.store.get('fav',[]),isFav=id=>favs().includes(id);
 function setFav(id,on){const L=favs().filter(x=>x!==id);if(on)L.push(id);C.store.set('fav',L)}
 const HOME='Tråkk';                                    // mappa på intervals.icu der egne økter lagres, så de finnes på alle enhetene dine
 const homeF=()=>(st.fold||[]).find(f=>f.type==='FOLDER'&&f.name===HOME&&f.own);
-const fromW=(c,f)=>({cat:'WORKOUT',type:c.type||'Workout',name:c.name||'Økt',desc:c.description||'',sec:c.moving_time||0,dist:c.distance||0,load:c.icu_training_load??null,tags:c.tags||[],indoor:!!c.indoor,target:c.target||'AUTO',carbs:c.carbs_per_hour||null,id:'w'+c.id,wid:c.id,src:f===homeF()?'mine':'icu',folder:f.name,sport:K.sportOf(c.type)});
+/* øktene er nummerert per person på intervals.icu, så en delt økt kan ha samme nummer som en av dine */
+const wId=(c,f)=>f.own?'w'+c.id:'w'+f.id+'-'+c.id;
+const fromW=(c,f)=>({cat:'WORKOUT',type:c.type||'Workout',name:c.name||'Økt',desc:c.description||'',sec:c.moving_time||0,dist:c.distance||0,load:c.icu_training_load??null,tags:c.tags||[],indoor:!!c.indoor,target:c.target||'AUTO',carbs:c.carbs_per_hour||null,id:wId(c,f),wid:c.id,src:f===homeF()?'mine':'icu',folder:f.name,sport:K.sportOf(c.type)});
 function library(){
   const D=st.D.lib||{},o=[];
   for(const k in D)if(!D[k].del&&!D[k].wid)o.push({...D[k],id:k,src:'mine',fresh:true,sport:K.sportOf(D[k].type)});
-  for(const f of st.fold||[])if(f.type==='FOLDER')for(const c of f.children)if(c.type!=='Note'){const x=fromW(c,f);if(!(D[x.id]&&D[x.id].del))o.push(x)}
+  for(const f of st.fold||[])if(f.type==='FOLDER')for(const c of f.children)if(!K.isNote(c)){const x=fromW(c,f);if(!(D[x.id]&&D[x.id].del))o.push(x)}
   for(const t of C.tpls())o.push({...tplEv(t),id:'m-'+t.id,src:'mal',sport:'str'});
   return [...o,...stdLib()].map(x=>({...x,fav:isFav(x.id)}));
 }
 const pickLib=x=>({cat:'WORKOUT',type:x.type,name:x.name,desc:x.desc,sec:x.sec,dist:x.dist,load:x.load,tags:x.tags||[],indoor:!!x.indoor,target:x.target||'AUTO',carbs:x.carbs||null});
-function addLib(p){const k='l'+uid();edit(D=>{D.lib[k]={type:p.type,name:p.name,desc:p.desc,sec:p.sec,dist:p.dist,load:p.load,tags:p.tags,indoor:p.indoor,target:p.target,carbs:p.carbs}});setFav(k,true);C.toast(S.key?'Lagret i biblioteket. Den sendes til intervals.icu sammen med resten.':'Lagret i biblioteket')}
+/* biblioteket er felles, også når økta lagres fra en plan du holder på med */
+function addLib(p){const k='l'+uid();edit(D=>{D.lib[k]={type:p.type,name:p.name,desc:p.desc,sec:p.sec,dist:p.dist,load:p.load,tags:p.tags,indoor:p.indoor,target:p.target,carbs:p.carbs}},'',st);setFav(k,true);C.toast(S.key?'Lagret i biblioteket. Den sendes til intervals.icu sammen med resten.':'Lagret i biblioteket')}
 
 /* ---------- skjermen ---------- */
 const TABS=[['kal','Kalender'],['bib','Bibliotek'],['plan','Planer'],['soner','Soner']];
@@ -185,7 +191,7 @@ const spChips=(a='a')=>`<div class="chips spc" role="group" aria-label="Idrett">
 /* biblioteket ved siden av kalenderen på stor skjerm. Øktene dras rett inn på en dag */
 function sidePane(){const L=flt(library()).sort((a,b)=>b.fav-a.fav);return `<aside class="card2 sidep" aria-label="Bibliotek"><p class="hint">Dra en økt til en dag.</p>${spChips('a')}<div class="lrs">${L.slice(0,80).map(x=>libRow(x,'lib')).join('')||'<p class="hint">Ingen økter.</p>'}</div></aside>`}
 
-root.TraakkPlanDel={st,V,K,U,O,FG,th,cfg,saveZ,req,getEvents,load,loadFolders,keep,edit,undo,evs,find,put1,nm,mates,move,copy,del,bare,canMove,parsed,stepsOf,tagFor,tplEv,library,pickLib,addLib,setFav,isFav,favs,homeF,HOME,paint,mondays,wkLbl,rng,strip,stack,spLine,tagLine,sumOf,calendar,card,libRow,flt,spChips,cache,told,span,today,hc,plural,wide,CS,BASE,HID,stdLib,
+root.TraakkPlanDel={st,V,K,U,O,FG,th,cfg,saveZ,req,getEvents,load,loadFolders,keep,edit,undo,evs,find,put1,nm,pn,wId,mates,move,copy,del,bare,canMove,parsed,stepsOf,tagFor,tplEv,library,pickLib,addLib,setFav,isFav,favs,homeF,HOME,paint,mondays,wkLbl,rng,strip,stack,spLine,tagLine,sumOf,calendar,card,libRow,flt,spChips,cache,told,span,today,hc,plural,wide,CS,BASE,HID,stdLib,
   get C(){return C},get S(){return S},get Z(){return Z},get el(){return el},get body(){return body},get edBox(){return edBox},get bar(){return bar},
   init(ctx){C=ctx;S=ctx.S;el=ctx.root;Z=Object.assign({swim:{},cfg:{},pool:25,at:0},C.store.get('zones',{}));
     el.innerHTML='<div id="plB"></div><div id="plO" hidden></div><div id="plBar" role="region" aria-label="Endringer" hidden></div>';body=el.children[0];edBox=el.children[1];bar=el.children[2];st.mon=K.monday(today())}};

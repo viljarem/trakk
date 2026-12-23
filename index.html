@@ -806,7 +806,7 @@ let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('s
 
 /* ---------- filer som hentes først når de trengs ----------
    Tallet etter fila er en kontrollsum av innholdet, så nettleseren aldri blander gammelt og nytt. «npm run sum» oppdaterer dem, og npm test sjekker at de stemmer. */
-const FILES={'plan/stil.css':'985601a743','plan/figur.js':'658d1c070b','plan/kjerne.js':'a74c805e4c','plan/felles.js':'745df3c8d3','plan/okt.js':'f1f3cf4352','plan/skjerm.js':'f034a079a1','plan/ark.js':'6fa99e4226','plan/planer.js':'70b4023498','plan/send.js':'08862ffc93','plan/claude.js':'a97af1302c','plan/start.js':'a6966039ce','plan/tyme.js':'9d78485bda'};
+const FILES={'plan/stil.css':'7be29c7e8e','plan/figur.js':'658d1c070b','plan/kjerne.js':'cabeff280d','plan/felles.js':'745df3c8d3','plan/okt.js':'f1f3cf4352','plan/skjerm.js':'67f8653c1e','plan/ark.js':'e13b0145b4','plan/planer.js':'a9db07a61f','plan/send.js':'b8924f8d82','plan/claude.js':'a97af1302c','plan/start.js':'13012344ad','plan/tyme.js':'9d78485bda'};
 const got={};
 const hent=f=>got[f]||(got[f]=new Promise((res,rej)=>{
   const css=f.endsWith('.css'),e=document.createElement(css?'link':'script'),u=f+'?v='+FILES[f];

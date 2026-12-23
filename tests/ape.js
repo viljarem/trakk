@@ -54,9 +54,11 @@ async function builder({sport,seed,n}){
 }
 
 /* n tilfeldige trykk hvor som helst, og så lukkes alt som er åpent */
-async function anywhere({seed,n}){
+async function anywhere({seed,n,plan}){
   const {one,all,shown,w,say,look,press,type,log,bad}=self.__ape,P=TraakkPlanDel,K=TraakkKjerne,st=P.st,R=self.__ape.rnd(seed),pick=a=>a[Math.floor(R()*a.length)];bad.length=0;log.length=0;
   const val=f=>f.tagName==='SELECT'?pick([...f.options]).value:f.type==='date'?pick(['2027-01-20','2027-02-14','2027-03-29','','2027-05-01']):/^(name|note|desc)$/.test(f.dataset.f)?pick(['Tur','','Med «æøå»']):pick(['4:30','90','2','0','','x','1:50','25,5','1:15:00','165']);
+  /* begynn i en av dine egne planer. Der trykkes det bare på det som endrer planen */
+  if(plan){one('[data-a="tab:plan"]').click();for(let i=0;i<60&&!one('[data-a^="popen:"]');i++)await w(20);const f=(st.fold||[]).find(f=>f.type==='PLAN'&&f.own),b=f&&one('[data-a="popen:'+f.id+'"]');if(b){b.click();await w(30)}}
   for(let i=0;i<n;i++){
     if(!one('#sheet').hidden){const b=pick(all('#sheet button').filter(b=>!b.hidden));log.push('spm:'+b.textContent);b.click()}
     else if(!one('#xs').hidden){
@@ -66,7 +68,7 @@ async function anywhere({seed,n}){
       const r=R();if(r<.4){log.push(r<.32?'lagre':'avbryt');one(r<.32?'[data-a="save"]':'[data-a="cancel"]').click();await w(8);if(r<.32&&one('#plan .ob')&&one('#sheet').hidden)one('[data-a="cancel"]').click()}
       else press(pick(all('#plan .ob [data-a]:not(:disabled)').filter(b=>!/^(save|cancel|exadd|mktpl)$/.test(b.dataset.a))));
     }else{
-      const F=all('#plan [data-f]').filter(shown),B=all('#plan [data-a]:not(:disabled)').filter(b=>shown(b)&&!/^(key|csssend|load|side)$/.test(b.dataset.a)&&!(/^(undo|go:|tab:)/.test(b.dataset.a)&&R()<.55));
+      const F=all('#plan [data-f]').filter(shown),B=all('#plan [data-a]:not(:disabled)').filter(b=>shown(b)&&!/^(key|csssend|load|side)$/.test(b.dataset.a)&&!(plan&&st.ed&&/^(pclose|psave|pplace|pdup)$/.test(b.dataset.a))&&!(/^(undo|go:|tab:)/.test(b.dataset.a)&&R()<.55));
       if(F.length&&R()<.2){const f=pick(F);type(f,val(f))}else press(pick(B));
     }
     await w(i%5?0:10);look();
@@ -81,7 +83,7 @@ async function anywhere({seed,n}){
   return {bad:[...bad]};
 }
 /* det kalenderen viser akkurat nå, én linje per oppføring */
-const view=()=>{const P=TraakkPlanDel,K=TraakkKjerne,D=P.st.D;return {ev:K.view(P.st.base,D).map(e=>[e.date,e.end,e.cat,e.type||'',(e.name||'').trim(),(e.desc||'').trim(),(e.tags||[]).slice().sort().join(),e.indoor?1:0,e.week?1:0].join('|')).sort(),plans:Object.values(D.plans).map(p=>[p.name,p.items.length]),n:K.count(D)}};
+const view=()=>{const P=TraakkPlanDel,K=TraakkKjerne,D=P.st.D;return {ev:K.view(P.st.base,D).map(e=>[e.date,e.end,e.cat,e.type||'',(e.name||'').trim(),(e.desc||'').trim(),(e.tags||[]).slice().sort().join(),e.indoor?1:0,e.week?1:0].join('|')).sort(),plans:Object.values(D.plans).map(p=>[p.name,p.on?K.view(p.base,p.D).length:p.items.length,p.on||0]),n:K.count(D)}};
 const minus=(a,b)=>{const m=new Map();for(const x of b)m.set(x,(m.get(x)||0)+1);return a.filter(x=>{const k=m.get(x)||0;if(k)m.set(x,k-1);return !k})};
 /* det som kan gå galt på veien: tapt svar, brudd, for mange kall, serverfeil og avvist */
 const FAIL=[['POST',/events\/bulk$/,'after'],['POST',/events\/bulk$/,'net'],['POST',/events\/bulk$/,429],['POST',/events\/bulk$/,422],['PUT',/events\/\d+$/,'after'],['PUT',/events\/\d+$/,500],['PUT',/events\/\d+$/,403],['PUT',/bulk-delete$/,'after'],['PUT',/bulk-delete$/,'net'],['POST',/workouts\/bulk$/,'after'],['POST',/workouts\/bulk$/,422],['POST',/folders$/,'after'],['POST',/folders$/,503]];
@@ -96,20 +98,21 @@ module.exports=({ok,start})=>({
       ok(!r.bad.length&&r.same===r.saved&&r.saved>4&&r.undone===3&&!h.p.errs.length,{ride:'sykkel',run:'løp',swim:'svøm',str:'styrke'}[sport]+': '+r.acts+' tilfeldige trykk i byggeren gir økter som er like når de åpnes igjen',[...r.bad,...h.p.errs].join(' | ').slice(0,900)||r.saved+' økter');
       await h.c.close();
     }));
-    const h=await start(browser,srv.url),{p,s,w}=h,R=rnd(2027),pick=a=>a[Math.floor(R()*a.length)],bad=[];let sent=0,tries=0;await p.evaluate(tools);
+    const h=await start(browser,srv.url),{p,s,w}=h,R=rnd(2027),pick=a=>a[Math.floor(R()*a.length)],bad=[];const J=JSON.stringify,shared=J(s.fold.filter(f=>f.owner));let sent=0,tries=0,own=0;await p.evaluate(tools);
     for(let r=0;r<12;r++){
-      bad.push(...(await p.evaluate(anywhere,{seed:Math.floor(R()*2**31),n:30})).bad);
-      const want=await p.evaluate(view);if(!want.n||r%2===0)continue;sent++;
+      bad.push(...(await p.evaluate(anywhere,{seed:Math.floor(R()*2**31),n:30,plan:r%4===1})).bad);
+      const want=await p.evaluate(view);if(!want.n||r%2===0)continue;sent++;own+=want.plans.filter(p=>p[2]).length;
       const plans0=s.fold.filter(f=>f.type==='PLAN').length;for(let k=Math.floor(R()*4);k--;){const [m,path,how]=pick(FAIL);s.fail.push({m,path,how,n:1})}
       await p.evaluate(()=>TraakkPlanDel.review());
       for(let i=0;i<10&&await p.locator('#xs [data-x="send"]').count();i++){tries++;await p.click('#xs [data-x="send"]');await p.waitForFunction(()=>!TraakkPlanDel.sending(),null,{timeout:12000});await w(20)}
       s.fail.length=0;await h.close();await p.evaluate(()=>TraakkPlanDel.load());
       const now=await p.evaluate(view),gone=minus(want.ev,now.ev),extra=minus(now.ev,want.ev),uid=s.ev.map(e=>e.uid).filter(Boolean);
       if(now.n)bad.push('ble ikke ferdig sendt');if(gone.length||extra.length)bad.push('etter sending mangler '+gone.length+' og er '+extra.length+' for mye: '+JSON.stringify([gone[0],extra[0]]));if(new Set(uid).size!==uid.length)bad.push('dobbel økt');
-      if(s.fold.filter(f=>f.type==='PLAN').length!==plans0+want.plans.length)bad.push('feil antall planer');
-      for(const [name,n] of want.plans)if(!s.fold.some(f=>f.type==='PLAN'&&f.name===name&&f.children.length===n))bad.push('planen «'+name+'» er ikke hel');
+      if(s.fold.filter(f=>f.type==='PLAN').length!==plans0+want.plans.filter(p=>!p[2]).length)bad.push('feil antall planer');
+      for(const [name,n,on] of want.plans)if(!s.fold.some(f=>f.type==='PLAN'&&(!on||f.id===on)&&f.name===name&&f.children.length===n))bad.push('planen «'+name+'» er ikke hel');
     }
+    if(J(s.fold.filter(f=>f.owner))!==shared)bad.push('en delt plan er endret');
     bad.push(...s.bad.filter(x=>!/^(PUT|POST|DELETE)/.test(x)),...p.errs);
-    ok(!bad.length&&sent>2,'og etter '+sent+' sendinger, med feil underveis, er kalenderen på intervals.icu den samme som i Tråkk',bad.slice(0,3).join(' | ').slice(0,1200)||tries+' forsøk');
+    ok(!bad.length&&sent>2&&own>0,'og etter '+sent+' sendinger, med feil underveis, er kalenderen på intervals.icu den samme som i Tråkk',bad.slice(0,3).join(' | ').slice(0,1200)||tries+' forsøk, '+own+' egne planer endret');
   }
 });

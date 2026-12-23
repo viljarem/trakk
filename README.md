@@ -56,7 +56,7 @@ Kalenderen viser det som er planlagt og det som er gjort, uke for uke, med tid p
 - **Brick:** sykkel og løp rett etter hverandre. De to flyttes sammen.
 - **Kalenderen:** dra økter mellom dager (hold inne på berøringsskjerm), eller bruk «Flytt til …». En hviledag skyver øktene til første ledige dag, og ved ferie eller sykdom velger du om øktene skal flyttes, tas bort eller bli stående. Tråkk sier fra om to harde dager på rad, tung beinstyrke dagen før en hard økt, og uker som øker for mye.
 - **Bibliotek:** egne økter, favoritter, styrkemaler, standardøkter og øktene fra mappene dine på intervals.icu. Dra dem inn i kalenderen.
-- **Planer:** velg mål og dato, så regnes planen bakover i grunntrening, bygging og nedtrapping. Planer du har på intervals.icu, åpnes som en kopi, så originalen aldri endres. Uker kan kopieres, settes inn og tas ut. Planen legges i kalenderen fra uka du velger, eller slik at den slutter på en bestemt dato.
+- **Planer:** velg mål og dato, så regnes planen bakover i grunntrening, bygging og nedtrapping. «Dupliser» gir deg en egen kopi av en plan, også en som er delt med deg, og den kan du bygge videre på. En delt plan endres aldri. Dine egne planer kan også endres der de ligger: bare det du har endret, sendes, og først når du har sett over. Uker kan kopieres, settes inn og tas ut. Planen legges i kalenderen fra uka du velger, eller slik at den slutter på en bestemt dato.
 - **Konkurransedag:** mål per etappe, bytter, tid underveis og en ernæringsplan med tidspunkt for drikke og gel.
 - **Soner:** I1–I5 (skalaen til Olympiatoppen) med egen terskel for hver idrett. Tersklene følger intervals.icu (se «Terskler»). Har du skrevet inn et annet tall selv, vises begge, og du velger. CSS for svøm kan regnes ut fra 400 og 200 meter.
 - **Merker:** øktene merkes lett, moderat eller hard ut fra tiden i sonene. Du kan velge merket selv. Det lagres som en tag på intervals.icu.
@@ -201,7 +201,7 @@ npm test                       # alt, tre deler om gangen
 npm test -- tilkobling rulle   # bare noen deler
 ```
 
-Delene er `sykkel`, `ruter`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `soner`, `tyme`, `terskler`, `oktsoner`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `claude`, `planlegg`, `plansending`, `planer` og `planmobil`.
+Delene er `sykkel`, `ruter`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `soner`, `tyme`, `terskler`, `oktsoner`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `claude`, `planlegg`, `plansending`, `planer`, `dupliser`, `egenplan` og `planmobil`.
 
 Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. Enhetene oppfører seg som i Chrome: de kan falle ut, henge, svare feil eller tregt, og rulla svarer på hver kommando. Testene kontrollerer at Tråkk kobler til igjen, at ingen gamle verdier blir stående, og at rulla får riktig mål. De kontrollerer også klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, import og statistikk, og at FIT-filene kan leses av Garmins offisielle leser. I tillegg kontrollerer de øktvisningen på nettbrett, stående og liggende: at alt får plass uten rulling, stegpanelet og teksten fra økta.
 

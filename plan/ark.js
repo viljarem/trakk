@@ -57,7 +57,7 @@ function raceHtml(r,f){
 }
 function evSheet(key){
   const e=find(key);if(!e)return;const s=K.sportOf(e.type),w=K.isW(e),race=K.isRace(e),off=K.isOff(e),dn=e.done,mv=!e.lock,items=P.stepsOf(e),can=w&&!inPlan()&&!dn&&(s==='str'&&/^\s*-/m.test(e.desc)||(s==='ride'||s==='run')&&K.hasSteps(items));
-  const R=race?K.raceRead(e.desc):null,D=!e.isNew&&st.D.mod[e.id];
+  const R=race?K.raceRead(e.desc):null,D=!e.isNew&&P.V().D.mod[e.id];
   const pd=dn?`<table class="rt pd"><thead><tr><th></th><th>Planlagt</th><th>Gjort</th></tr></thead><tbody><tr><td>Tid</td><td>${e.sec?K.hm(K.round(e.sec,60)):'–'}</td><td>${dn.sec?K.hm(K.round(dn.sec,60)):'–'}</td></tr>${e.dist||dn.dist?`<tr><td>Distanse</td><td>${e.dist?K.kmTxt(K.round(e.dist,s==='swim'?25:100),s):'–'}</td><td>${dn.dist?K.kmTxt(K.round(dn.dist,s==='swim'?25:100),s):'–'}</td></tr>`:''}<tr><td>Belastning</td><td>${e.load||'–'}</td><td>${dn.load||'–'}</td></tr></tbody></table>`:'';
   ark({id:'ev',title:e.name||(w?K.SPORT[s].n:'Notat'),html:()=>`<p class="xsum">${e.week?P.wkLbl(K.monday(e.date))+', hele uka':inPlan()?cap(nm(e.date)):cap(K.dLong(e.date))+(e.end>e.date?' til '+K.dLong(e.end):'')}${w&&!race?' · '+K.SPORT[s].n.toLowerCase():''}${e.indoor?' · inne':''}${race?' · konkurranse '+(e.cat.slice(-1)):''}</p>
     ${e.isNew||e.mod?`<p class="hint">${P.S.key?'Ikke sendt til intervals.icu ennå.':''}${D?' Endret: '+Object.keys(D).filter(k=>k!=='end').map(k=>({date:'dato',name:'navn',desc:'innhold',sec:'varighet',dist:'distanse',tags:'merke',load:'belastning'}[k]||'')).filter(Boolean).join(', ')+'.':''}</p>`:''}
@@ -187,16 +187,18 @@ function weekSheet(m){
   const E=evs(),L=E.filter(e=>K.isW(e)&&e.date>=m&&e.date<=K.addDays(m,6)),own=L.filter(e=>!e.lock&&!e.done),bare=own.filter(P.tagFor),pl=inPlan(),n=pl?K.diffDays(m,BASE)/7:0;
   const cp=to=>{shut();show(to);edit(D=>{for(const e of L)put1(D,{...P.bare(e),seq:e.seq,date:K.addDays(e.date,K.diffDays(to,m))})},plural(L.length,'økt','økter')+' kopiert til '+P.wkLbl(to).toLowerCase())};
   /* i en plan kan hele uker settes inn og tas ut. Det som ligger etter, følger med */
-  const shift=(from,d)=>D=>{for(const k in D.add){const e=D.add[k];if(e.date>=from)Object.assign(e,K.moveTo(e,K.addDays(e.date,d)));else if(e.end>=from)e.end=K.addDays(e.end,d)}};
+  const shift=(from,d)=>(D,b)=>{for(const e of K.view(b,D))if(e.date>=from)K.change(D,b,e.key,K.moveTo(e,K.addDays(e.date,d)));else if(e.end>=from)K.change(D,b,e.key,{end:K.addDays(e.end,d)})};
   ark({id:'week',title:P.wkLbl(m)+(pl?'':', '+P.rng(m)),html:()=>`<div class="mis">${L.length?mi('copy','Kopier uka til neste uke')+(pl?'':mi('to','Kopier uka til …')):''}${pl?mi('ins','Sett inn en tom uke før denne')+mi('end','Legg til en uke på slutten')+(st.ed.p.weeks>1?mi('cut','Ta bort uka','red'):''):mi('off','Ferie eller syk')}${bare.length?mi('tag','Merk '+plural(bare.length,'økt','økter')+' lett, moderat eller hard'):''}${own.length?mi('clr','Tøm uka for økter','red'):''}</div>`,
     on:{copy:()=>cp(K.addDays(m,7)),to:()=>pickDay('Kopier uka til','Velg en dag i uka den skal til.',K.addDays(m,7),d=>cp(K.monday(d)),()=>weekSheet(m)),off:()=>offForm(m<P.today()?P.today():m),
       tag:()=>{shut();edit((D,b)=>{for(const e of bare)K.change(D,b,e.key,{tags:K.withTag(e.tags,P.tagFor(e))})},plural(bare.length,'økt','økter')+' merket ut fra tiden i sonene')},
       clr:()=>{shut();edit((D,b)=>{for(const e of own)K.remove(D,e.key,b)},plural(own.length,'økt','økter')+' tatt ut')},
       ins:()=>{shut();weeks(1,shift(m,7))},end:()=>{shut();weeks(1,()=>{});st.ed.mon=K.addDays(BASE,7*Math.max(0,st.ed.p.weeks-(P.wide()?4:1)));P.paint()},
-      cut:()=>{shut();weeks(-1,D=>{const z=K.addDays(m,6);for(const k in D.add){const e=D.add[k];if(e.date>=m&&e.end<=z)delete D.add[k];else if(e.date>=m&&e.date<=z)e.date=m;else if(e.date<m&&e.end>=m&&e.end<=z)e.end=K.addDays(m,-1)}shift(K.addDays(m,7),-7)(D);for(const k in D.add){const e=D.add[k];if(e.end<e.date)delete D.add[k]}})}}});
+      cut:()=>{shut();weeks(-1,(D,b)=>{const z=K.addDays(m,6);
+        for(const e of K.view(b,D))if(e.date>=m&&e.end<=z)K.remove(D,e.key,b);else if(e.date>=m&&e.date<=z)K.change(D,b,e.key,{date:m});else if(e.date<m&&e.end>=m&&e.end<=z)K.change(D,b,e.key,{end:K.addDays(m,-1)});
+        shift(K.addDays(m,7),-7)(D,b);for(const e of K.view(b,D))if(e.end<e.date)K.remove(D,e.key,b)})}}});
 }
 /* antall uker følger med når du angrer */
-function weeks(d,fn){edit(D=>{fn(D);st.ed.p.weeks=Math.max(1,st.ed.p.weeks+d);D.weeks=st.ed.p.weeks})}
+function weeks(d,fn){edit((D,b)=>{fn(D,b);st.ed.p.weeks=Math.max(1,st.ed.p.weeks+d);D.weeks=st.ed.p.weeks})}
 
 Object.assign(P,{ark,shut,arkId,mi,xseg,step,fld,dIn,show,openB,newW,editW,run,listHtml,details,evSheet,pickDay,moveSheet,plusSheet,libSheet,restSheet,offForm,noteForm,raceForm,weekSheet,secIn,numIn,goalOf});
 })(self);

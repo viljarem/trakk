@@ -257,6 +257,8 @@ body #plO.drag{user-select:none;-webkit-user-select:none;cursor:grabbing}
 
 /* veiviser og soner */
 .ped .btn{height:38px}
+.ped button{white-space:nowrap}.ped .pn{display:none}
+@media(max-width:359px){.ped .pw{display:none}.ped .pn{display:inline}}
 .wz h3{font:700 18px var(--font);letter-spacing:-.02em;margin-bottom:6px!important}
 .wd{display:flex;align-items:center;gap:10px;min-height:46px;border-top:.5px solid var(--sep)}.wd:first-of-type{border-top:0}.wd b{width:72px;font-weight:500;font-size:15px;flex:none}.wd span{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:1}.wd select{height:38px;border:0;border-radius:10px;background:var(--card2);padding:0 2px 0 8px;width:100%;text-overflow:ellipsis}
 @media(max-width:430px){.wd b{width:26px;font-size:0}.wd b::before{content:attr(data-s);font-size:15px}}

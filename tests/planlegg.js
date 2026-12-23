@@ -15,7 +15,7 @@ module.exports=({ok})=>{
     h.plus=async d=>{await p.locator('[data-a="plus:'+d+'"]').first().click();await p.waitForSelector('#xs .adg')};
     h.x=async a=>{await p.locator('#xs [data-x="'+a+'"]').first().click();await w(60)};
     h.a=async a=>{await p.locator('#plan [data-a="'+a+'"]').first().click();await w(60)};
-    h.ny=async(d,sp,q)=>{await h.plus(d);await h.x('w:'+sp);await p.waitForSelector('.obhd');if(q){await p.fill('#obQ',q);await h.a('quick')}};
+    h.ny=async(d,sp,q)=>{await h.plus(d);await h.x('w:'+sp);await p.waitForSelector('#plan .ob');if(q){await p.fill('#obQ',q);await h.a('quick')}};
     h.save=()=>h.a('save');
     h.ev=(d,n)=>p.locator('[data-d="'+d+'"] .ev').filter({hasText:n}).first();
     h.names=d=>p.$$eval('[data-d="'+d+'"] .ev .et b',l=>l.map(x=>x.textContent));
@@ -37,6 +37,7 @@ module.exports=({ok})=>{
   return {
   ...require('./ape')({ok,start}),
   ...require('./claude')({ok,start}),
+  ...require('./planer')({ok,start}),
   async planlegg({browser,srv}){
     console.log('15. Planlegg: kalender og enkeltøkter');
     const h=await start(browser,srv.url,{open:false}),{p,s,w}=h;await w(250);
@@ -286,28 +287,27 @@ module.exports=({ok})=>{
   async planer({browser,srv}){
     console.log('17. Planlegg: planer, bibliotek og soner');
     const h=await start(browser,srv.url),{p,s,w}=h;
-    // en plan fra intervals.icu åpnes som kopi
+    // en plan fra intervals.icu, lagt i kalenderen med en endring som bare gjelder der. Resten om planer er i planer.js
     await h.a('tab:plan');await p.waitForSelector('.pr');const F=s.fold.find(f=>f.id===2),orig=J(F);
     ok(/Åtte uker mot halvmaraton\s+8 uker · 3 t i uka/.test(await p.innerText('#plB'))&&/Delt med meg/.test(await p.innerText('#plB')),'planene på intervals.icu vises, egne og delte');
     await h.a('popen:2');
-    ok(/8 uker · 24 økter/.test(await p.innerText('.ped ~ .hint'))&&/Dette er en kopi/.test(await p.innerText('.ped ~ .hint')),'planen åpnes som en kopi',await p.innerText('.ped ~ .hint'));
-    const e0=Object.values((await dbGet(p,'kv','planE')).D.add);
-    ok(e0.filter(e=>e.cat==='WORKOUT').every(e=>e.tags.length===1)&&e0.filter(e=>e.tags.includes('moderat')).length===8,'øktene i kopien merkes ut fra tiden i sonene');
+    ok(/8 uker · 24 økter/.test(await p.innerText('.ped ~ .hint')),'planen åpnes med øktene, uten å telle notatet',await p.innerText('.ped ~ .hint'));
     await p.locator('.cgw:nth-child(2) .ev',{hasText:'Terskel'}).click();await w(80);await h.x('move');await p.locator('#xs [data-x^="d:"]').nth(4).click();await w(80);
-    await p.fill('[data-f="pname"]','Min vårplan');await h.a('pplace');
-    await p.selectOption('#xs [data-f="start"]','2027-01-25');await w(60);const pt=(await p.innerText('#xsB')).replace(/\s+/g,' ');await h.x('ok');await w(120);
+    await p.fill('[data-f="pname"]','Min vårplan');await h.a('pplace');await p.uncheck('#xs [data-f="save"]');
+    await p.selectOption('#xs [data-f="start"]','2027-01-25');await w(60);const pt=(await p.innerText('#xsB')).replace(/\s+/g,' ');await h.x('ok');await w(120);const e0=Object.values((await h.draft()).add);
+    ok(e0.filter(e=>e.cat==='WORKOUT').every(e=>e.tags.length===1)&&e0.filter(e=>e.tags.includes('moderat')).length===8,'øktene merkes ut fra tiden i sonene når planen legges inn');
     ok(/8 uker, til søndag 21\. mars/.test(pt)&&/planlagte økter og 1 periode/.test(pt)&&(await h.names('2027-01-29')).includes('Terskel')&&!(await h.names('2027-01-28')).includes('Terskel'),'planen legges i kalenderen fra valgt uke, med endringene',pt.slice(0,220));
     await h.a('review');ok((await p.$$('#xs .rg')).length===1&&/Min vårplan\s+24 nye økter/.test(await p.innerText('#xs .rg')),'hele planen vises samlet i oversikten',(await p.innerText('#xs .rg')).replace(/\s+/g,' '));
     const n0=s.ev.length;await h.x('send');await h.sent();await h.x('ok');
     ok(s.ev.length===n0+25&&J(F)===orig&&s.log.length===1,'24 økter og ett notat sendes i ett kall, og originalen er uendret',s.ev.length-n0);
 
     // en plan til: etter sluttdato, som utkast, og hentet fram etter omlasting
-    await h.a('tab:plan');await h.a('popen:3');await h.a('pclose');const quiet=await p.isHidden('#sheet')&&await p.isVisible('.pr');await h.a('popen:3');ok(quiet&&/av Klubben/.test(await p.innerText('#plB'))===false&&/4 uker · 8 økter/.test(await p.innerText('.ped ~ .hint')),'en delt plan åpnes som kopi, og lukkes uten spørsmål når den ikke er endret',await p.innerText('.ped ~ .hint'));
+    await h.a('tab:plan');await h.a('popen:3');await h.a('pclose');const quiet=await p.isHidden('#sheet')&&await p.isVisible('.pr');await h.a('popen:3');ok(quiet&&/4 uker · 8 økter/.test(await p.innerText('.ped ~ .hint')),'en delt plan åpnes som kopi, og lukkes uten spørsmål når den ikke er endret',await p.innerText('.ped ~ .hint'));
     await h.plus('2001-01-03');await h.x('note');await p.fill('#xs [data-f="name"]','Reiseuke');await h.x('ok');await w(400);
-    await p.reload();await w(300);await h.open();ok(await p.inputValue('[data-f="pname"]')==='Klubbens vinterplan'&&/Reiseuke/.test(await p.innerText('#plB')),'planen du holder på med, er der etter omlasting');
+    await p.reload();await w(300);await h.open();ok(await p.inputValue('[data-f="pname"]')==='Klubbens vinterplan (kopi)'&&/Reiseuke/.test(await p.innerText('#plB')),'planen du holder på med, er der etter omlasting');
     await h.a('pclose');const ps=await p.isVisible('#sheet');await p.click('#shOk');await w(80);await p.locator('[data-a^="pdraft:"]').first().click();await w(60);await h.x('open');await h.a('pplace');
     await p.fill('#xs [data-f="end"]','2027-06-27');await w(80);const pe=(await p.innerText('#xs .xsum')).trim(),sv=await p.inputValue('#xs [data-f="start"]');await h.x('ok');await w(120);
-    ok(ps&&sv==='2027-05-31'&&/til søndag 27\. juni/.test(pe)&&(await h.names('2027-06-02')).includes('Reiseuke')&&(await h.names('2027-06-01')).includes('FTP-bygger')&&!Object.keys((await h.draft()).plans).length,'et utkast kan åpnes igjen og legges inn etter sluttdato',sv+' · '+pe);
+    ok(ps&&sv==='2027-05-31'&&/til søndag 27\. juni/.test(pe)&&(await h.names('2027-06-02')).includes('Reiseuke')&&(await h.names('2027-06-01')).includes('FTP-bygger')&&Object.keys((await h.draft()).plans).length===1,'et utkast kan åpnes igjen og legges inn etter sluttdato',sv+' · '+pe);
     for(let i=0;i<3&&await h.count();i++)await p.keyboard.press('Control+z');ok(await h.count()===0||await h.count()===1,'og hele innleggingen angres i ett trykk',await h.count());
     for(let i=0;i<20&&await h.count();i++){await p.keyboard.press('Control+z');await w(40)}
 
@@ -324,7 +324,7 @@ module.exports=({ok})=>{
     await h.a('psave');await w(100);await h.a('review');await h.x('send');await p.waitForSelector('#xs .tip.w');
     s.fail.push({m:'POST',path:/workouts\/bulk$/,n:1,how:'after'});await h.x('send');await p.waitForFunction(()=>/Prøv igjen/.test(document.querySelector('#xsF').textContent));await w(100);await h.x('send');await h.sent();await h.x('ok');
     const N=s.fold.filter(f=>f.name==='Halvmaraton'),kids=N[0]?N[0].children:[];
-    ok(N.length===1&&N[0].type==='PLAN'&&N[0].duration_weeks===13&&kids.filter(k=>k.type!=='Note').length>50&&new Set(kids.map(k=>k.day+k.name)).size===kids.length&&kids.every(k=>k.day>=0&&k.day<91),'planen lagres som ny plan på intervals.icu, uten dobler etter to brudd',N.length+' plan, '+kids.length+' oppføringer');
+    ok(N.length===1&&N[0].type==='PLAN'&&N[0].duration_weeks===13&&kids.filter(k=>k.type!=='NOTE').length>50&&kids.filter(k=>k.type==='NOTE').length===3&&new Set(kids.map(k=>k.day+k.name)).size===kids.length&&kids.every(k=>k.day>=0&&k.day<91),'planen lagres som ny plan på intervals.icu, uten dobler etter to brudd',N.length+' plan, '+kids.length+' oppføringer');
 
     // bibliotek
     await h.a('tab:bib');await p.fill('[data-f="q"]','sweet');await w(80);

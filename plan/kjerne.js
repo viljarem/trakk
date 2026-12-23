@@ -476,15 +476,15 @@ function fromIcu(x){
 const endOut=e=>{const end=e.end||e.date;
   if(e.er)return addDays(e.er.slice(0,10),diffDays(end,e.e0))+e.er.slice(10);
   return end>e.date||isOff(e)?addDays(end,1)+'T00:00:00':null};
-/* bare feltene som er endret, sendes. date og time blir til ett felt */
+/* bare feltene som er endret, sendes. date og time blir til ett felt. null betyr «uendret» på intervals.icu, så karbohydrat tas bort med -1 */
 const FIELD={type:'type',name:'name',desc:'description',sec:'moving_time',dist:'distance',tags:'tags',indoor:'indoor',target:'target',carbs:'carbs_per_hour',cat:'category',avail:'training_availability',color:'color'};
-const isoT=(d,t)=>d+'T'+((t||'00:00:00')+':00').slice(0,8);
+const isoT=(d,t)=>d+'T'+((t||'00:00:00')+':00').slice(0,8),toApi=(k,v)=>k==='carbs'&&v==null?-1:v??null;
 function toIcu(e,only){
   const has=k=>!only||k in only,b={};
   if(has('date')||has('time'))b.start_date_local=isoT(e.date,e.time);
   if(has('date')||has('end')){const end=endOut(e);if(end)b.end_date_local=end}
   for(const k in FIELD)if(has(k)){let v=e[k];
-    if(only){b[FIELD[k]]=v??null;continue}
+    if(only){b[FIELD[k]]=toApi(k,v);continue}
     if(v==null||v===''||k==='sec'&&!v||k==='dist'&&!v||k==='indoor'&&!v||k==='tags'&&!v.length||k==='target'&&v==='AUTO')continue;
     b[FIELD[k]]=v}
   if(!only){if(e.uid)b.uid=e.uid;b.category=e.cat;if(e.week)b.for_week=true;if(e.load&&loose(e))b.icu_training_load=Math.round(e.load)}
@@ -690,10 +690,10 @@ function session(items,sport,o={},x={}){
   return {cat:'WORKOUT',type:x.type||SPORT[sport].type,name:autoName(items,sport,o.th,o.cfg),desc:write({pool:sport==='swim'?o.pool||25:null,note:o.note||'',items},{sport,css}),
     sec:M.sec,dist:sport==='ride'?0:M.m,load:M.load,tags:[tagOf(M.z)],target:m==='h'?'HR':m==='s'?'PACE':m==='p'?'POWER':'AUTO',...x};
 }
-/* en plan eller mappe fra intervals.icu → åpnes som en egen kopi */
+/* en plan fra intervals.icu. Notatene der har typen NOTE. De er ikke økter */
+const isNote=c=>/^note$/i.test(c.type||''),dayKids=f=>(f.children||[]).filter(c=>c.day!=null&&c.day>=0).sort((a,b)=>a.day-b.day);
 function planFromIcu(f){
-  const items=(f.children||[]).filter(c=>c.day!=null&&c.day>=0).map(c=>({day:c.day,cat:c.type==='Note'||!c.type&&!c.workout_doc?'NOTE':'WORKOUT',type:c.type&&c.type!=='Note'?c.type:'',name:c.name||'',desc:c.description||'',sec:c.moving_time||0,dist:c.distance||0,load:c.icu_training_load??null,tags:c.tags||[],indoor:!!c.indoor,target:c.target||'AUTO',carbs:c.carbs_per_hour||null,color:c.color||null,days:c.days||1,week:!!c.for_week,time:c.time||null}));
-  items.sort((a,b)=>a.day-b.day);items.forEach((x,i)=>x.seq=i);
+  const items=dayKids(f).map((c,seq)=>{const n=isNote(c)||!c.type&&!c.workout_doc;return {day:c.day,cat:n?'NOTE':'WORKOUT',type:n?'':c.type||'',name:c.name||'',desc:c.description||'',sec:c.moving_time||0,dist:c.distance||0,load:c.icu_training_load??null,tags:c.tags||[],indoor:!!c.indoor,target:c.target||'AUTO',carbs:c.carbs_per_hour||null,color:c.color||null,days:c.days||1,week:!!c.for_week,time:c.time||null,seq}});
   const w=Math.max(1,f.duration_weeks||0,...items.map(x=>Math.floor(x.day/7)+1));
   return {id:'k'+f.id,name:f.name||'Plan',note:f.description||'',weeks:w,blocks:[],items,race:null,src:f.id};
 }
@@ -701,9 +701,29 @@ function planFromIcu(f){
 const placePlan=(p,start,uid)=>p.items.map(({day,days,...x})=>{const date=addDays(start,day),u=uid();return {...x,key:'n'+u,uid:u,date,end:addDays(date,Math.max(1,days||1)-1),time:x.time?(x.time+':00').slice(0,8):'00:00:00',tags:x.tags||[],desc:x.desc||'',grp:p.name}});
 const toPlan=(evs,start,p)=>{const items=evs.map(({key,id,uid,date,end,time,grp,isNew,mod,done,doc,upd,err,lock,...x})=>({...x,day:diffDays(date,start),days:diffDays(end||date,date)+1,...(time&&time!=='00:00:00'?{time:time.slice(0,5)}:{})})).sort((a,b)=>a.day-b.day||(a.seq||0)-(b.seq||0));
   return {...p,items,weeks:Math.max(p.weeks||1,...items.map(x=>Math.floor((x.day+(x.cat==='NOTE'?0:x.days-1))/7)+1))}};
+/* din egen plan på intervals.icu endres på stedet. Den legges ut fra en mandag med numrene øktene har der, og endringene ligger i et lag over, som i kalenderen.
+   Et utkast er {on: planens nummer, was: {name, weeks} slik de er der, name, note, weeks, base, D} */
+const planBase=(f,start)=>{const L=dayKids(f);return placePlan(planFromIcu(f),start,()=>null).map(({grp,...e},i)=>({...e,id:L[i].id,key:'e'+L[i].id}))};
+const planWeeks=(evs,start)=>evs.reduce((m,x)=>Math.max(m,Math.floor(diffDays(isW(x)?x.end:x.date,start)/7)+1),1);
+const planN=p=>count(p.D)+(p.name!==p.was.name)+(p.weeks!==p.was.weeks);
+/* planen er hentet på nytt. En ny økt som alt er kommet fram, for eksempel før et brudd, sendes ikke en gang til. Gir det samme som rebase */
+function rebasePlan(p,f,start){
+  const base=planBase(f,start),old=new Set(p.base.map(e=>e.id)),k=e=>[e.date,wName(e),(e.desc||'').trim()].join('|'),came=base.filter(e=>!old.has(e.id)).map(k),now={name:f.name||'Plan',weeks:planFromIcu(f).weeks};
+  for(const a in p.D.add){const i=came.indexOf(k(p.D.add[a]));if(i>=0){came.splice(i,1);delete p.D.add[a]}}
+  const r=rebase(base,p.D);if(p.name===p.was.name)p.name=now.name;if(p.weeks===p.was.weeks)p.weeks=now.weeks;
+  p.weeks=Math.max(p.weeks,planWeeks(view(base,p.D),start));p.was=now;p.base=base;return r;
+}
 /* perioder i planen eller kalenderen: notater over minst en uke */
 const blocksOf=evs=>evs.filter(e=>e.cat==='NOTE'&&!e.week&&diffDays(e.end||e.date,e.date)>=6).map(e=>({name:e.name,from:e.date,to:e.end}));
-const toWorkout=(x,folder)=>{const b={folder_id:folder,name:x.name||'Økt',description:x.desc||'',type:x.type||'Workout'};if(x.day!=null)b.day=x.day;if(x.sec)b.moving_time=x.sec;if(x.dist)b.distance=x.dist;if(x.tags&&x.tags.length)b.tags=x.tags;if(x.indoor)b.indoor=true;if(x.target&&x.target!=='AUTO')b.target=x.target;if(x.carbs)b.carbs_per_hour=x.carbs;if(x.days>1)b.days=x.days;if(x.time)b.time=x.time;if(x.color)b.color=x.color;if(x.week)b.for_week=true;if(x.load&&loose({...x,cat:x.cat||'WORKOUT'}))b.icu_training_load=Math.round(x.load);if(x.cat==='NOTE'){b.type='Note';delete b.moving_time}return b};
+const wName=x=>x.name||(x.cat==='NOTE'?'Notat':'Økt');
+const toWorkout=(x,folder)=>{const b={folder_id:folder,name:wName(x),description:x.desc||'',type:x.type||'Workout'};if(x.day!=null)b.day=x.day;if(x.sec)b.moving_time=x.sec;if(x.dist)b.distance=x.dist;if(x.tags&&x.tags.length)b.tags=x.tags;if(x.indoor)b.indoor=true;if(x.target&&x.target!=='AUTO')b.target=x.target;if(x.carbs)b.carbs_per_hour=x.carbs;if(x.days>1)b.days=x.days;if(x.time)b.time=x.time;if(x.color)b.color=x.color;if(x.week)b.for_week=true;if(x.load&&loose({...x,cat:x.cat||'WORKOUT'}))b.icu_training_load=Math.round(x.load);if(x.cat==='NOTE'){b.type='NOTE';delete b.moving_time}return b};
+/* det som er endret på en økt i en plan. o = økta slik den ligger der, only = feltene som er endret */
+function workoutMod(o,only,start){
+  const e={...o,...only},b={},n=x=>diffDays(x.end||x.date,x.date)+1;
+  for(const k of ['type','name','desc','sec','dist','tags','indoor','target','carbs'])if(k in only)b[FIELD[k]]=toApi(k,only[k]);
+  if('date' in only)b.day=diffDays(e.date,start);if(('date' in only||'end' in only)&&n(e)!==n(o))b.days=n(e);if('load' in only&&e.load&&loose(e))b.icu_training_load=Math.round(e.load);
+  return b;
+}
 
 /* ---------- konkurranse og ernæring ----------
    etapper: {sport, m, goal: sekunder per 100 m (svøm) eller per km (løp), eller km/t (sykkel)}, bytter: t1 og t2 i sekunder.
@@ -757,17 +777,17 @@ const cssOf=(t400,t200)=>t400>t200&&t200>0?(t400-t200)/2:null;
 
 /* ---------- se over og kontroller ---------- */
 const NAMES={date:'Dato',end:'Siste dag',time:'Klokkeslett',name:'Navn',desc:'Innhold',sec:'Varighet',dist:'Distanse',tags:'Merke',type:'Type',indoor:'Inne',target:'Mål',carbs:'Karbohydrat i timen',avail:'Trening',cat:'Slag',color:'Farge'};
-/* linjene i oversikten: {k:'add'|'mod'|'del', key, date, name, type, cat, what:[…]} */
-function review(base,D){
+/* linjene i oversikten: {k:'add'|'mod'|'del', key, date, name, type, cat, what:[…]}. dt skriver en dato */
+function review(base,D,dt=dShort){
   const o=[],by=new Map(base.map(e=>[String(e.id),e]));
   for(const k in D.add){const e=D.add[k];o.push({k:'add',key:k,date:e.date,end:e.end,name:e.name,type:e.type,cat:e.cat,grp:e.grp||'',what:[[e.sec?hm(e.sec):'',e.dist&&sportOf(e.type)==='swim'?kmTxt(e.dist,'swim'):''].filter(Boolean).join(' · ')].filter(Boolean)})}
   for(const id in D.mod){const e=by.get(id),m=D.mod[id];if(!e)continue;const w=[];
-    if(m.date)w.push('Flyttes fra '+dShort(e.date)+' til '+dShort(m.date));
+    if(m.date)w.push('Flyttes fra '+dt(e.date)+' til '+dt(m.date));
     if('name' in m)w.push('Navn: «'+e.name+'» → «'+m.name+'»');
     if('sec' in m)w.push('Varighet: '+(e.sec?hm(e.sec):'ingen')+' → '+(m.sec?hm(m.sec):'ingen'));
     if('desc' in m)w.push('Innholdet er endret');
     if('tags' in m){const a=evTag(e),b=evTag({tags:m.tags});w.push(a!==b?'Merke: '+(a||'ingen')+' → '+(b||'ingen'):'Merkene er endret')}
-    for(const q of ['time','type','indoor','carbs','end','avail','cat'])if(q in m&&!(q==='end'&&m.date))w.push(NAMES[q]+(q==='indoor'?': '+(m.indoor?'ja':'nei'):q==='end'?': '+dShort(m.end):q==='time'?': '+(m.time.slice(0,5)==='00:00'?'ingen':m.time.slice(0,5)):' er endret'));
+    for(const q of ['time','type','indoor','carbs','end','avail','cat'])if(q in m&&!(q==='end'&&m.date))w.push(NAMES[q]+(q==='indoor'?': '+(m.indoor?'ja':'nei'):q==='end'?': '+dt(m.end):q==='time'?': '+(m.time.slice(0,5)==='00:00'?'ingen':m.time.slice(0,5)):' er endret'));
     o.push({k:'mod',key:'e'+id,date:m.date||e.date,name:m.name??e.name,type:m.type||e.type,cat:e.cat,what:w})}
   for(const id in D.del){const e=by.get(id);if(e)o.push({k:'del',key:'e'+id,date:e.date,name:e.name,type:e.type,cat:e.cat,what:[]})}
   for(const r of o){const id=r.key.slice(1);r.clash=r.k!=='add'&&D.clash&&D.clash[id]?'Er også endret på intervals.icu'+(r.k==='mod'?' ('+D.clash[id].map(k=>(NAMES[k]||k).toLowerCase()).join(', ')+')':'')+'. Sender du, er det dette som gjelder.':''}
@@ -780,16 +800,18 @@ function check(e,got,o={}){
   if((got.name||'')!==(e.name||''))out.push('navnet ble «'+(got.name||'')+'»');
   if(e.type&&got.type&&got.type!==e.type)out.push('typen ble '+got.type);
   if(!isW(e)||'desc' in (o.only||{desc:1})===false)return out;
-  const P=parse(e.desc),sport=sportOf(e.type);if(sport==='str'||sport==='other'||!hasSteps(P.items))return out;
-  const A=flat(P.items),B=docFlat(got.workout_doc&&got.workout_doc.steps);
-  if(!B.length)out.push('stegene ble ikke lest, så økta kommer ikke som steg på klokka');
-  else if(A.length!==B.length)out.push('intervals.icu leste '+B.length+' steg, ikke '+A.length);
-  else{const d=docDiff(P.items,got.workout_doc);if(d.length)out.push(d[0])}
-  return out;
+  return [...out,...readBack(e,got.workout_doc)];
+}
+/* leste intervals.icu de samme stegene som vi skrev? */
+function readBack(e,doc){
+  const P=parse(e.desc),sport=sportOf(e.type);if(sport==='str'||sport==='other'||!hasSteps(P.items))return [];
+  const A=flat(P.items),B=docFlat(doc&&doc.steps);
+  if(!B.length)return ['stegene ble ikke lest, så økta kommer ikke som steg på klokka'];
+  return A.length!==B.length?['intervals.icu leste '+B.length+' steg, ikke '+A.length]:docDiff(P.items,doc).slice(0,1);
 }
 
 return {toDay,fromDay,addDays,diffDays,wday,monday,isoWeek,dShort,dLong,isDate,DAGER,DAG2,MND,SPORT,SPORTS,sportOf,round,clamp,nf,mmss,hm,kmTxt,readDur,readDist,durTxt,distTxt,targetTxt,parseStep,parse,write,stepTxt,steps,touch,hasSteps,flat,cleanCue,
   BND,AIM,MAIN,INAME,okBnd,bounds,zoneOf,aim,pct,effort,speed,measure,TAGS,tagOf,evTag,withTag,live,autoName,quick,docFlat,docDiff,hx,tidy,toDoc,strLine,strParse,strWrite,strSec,mk,standard,
   isW,isRace,isOff,fromIcu,toIcu,EMPTY,view,sortEv,change,remove,drop,rebase,moveTo,count,weekSum,pair,heavyLegs,isHard,warnings,restDay,timeOff,
-  GOAL,WEEK,buildPlan,session,planFromIcu,placePlan,toPlan,blocksOf,toWorkout,legSec,race,carbAim,fuel,raceText,raceRead,goalTxt,cssOf,review,check};
+  GOAL,WEEK,buildPlan,session,isNote,planFromIcu,placePlan,toPlan,planBase,planWeeks,planN,rebasePlan,blocksOf,toWorkout,workoutMod,legSec,race,carbAim,fuel,raceText,raceRead,goalTxt,cssOf,review,check,readBack};
 });
