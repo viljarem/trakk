@@ -54,7 +54,7 @@ const exs=()=>B.rows.filter(r=>r.txt==null);
 const autoN=()=>B.sport==='str'?'Styrke':K.hasSteps(B.items)?K.autoName(B.items,B.sport,th(),cfg()):K.SPORT[B.sport].n;
 const autoT=()=>B.sport!=='str'&&K.hasSteps(B.items)?K.tagOf(meas().z):null;
 const tagNow=()=>B.tagOwn?B.tag:autoT();
-const nameNow=()=>B.named&&B.name.trim()?B.name.trim():autoN();
+const nameNow=()=>B.named&&B.name.trim()?K.tidy(B.name,B.e.name):autoN();
 const lenNow=()=>B.sport==='str'?(B.secOwn?B.sec:K.strSec(B.rows)):K.hasSteps(B.items)?meas().sec:B.sec;
 /* steget på en plass: 'i' er rad i, 'i.j' er steg j i en gjentakelse */
 const at=p=>{const [i,j]=String(p).split('.').map(Number),x=B.items[i];return x&&!isNaN(j)?x.steps&&x.steps[j]:x};
@@ -63,7 +63,7 @@ const poke=s=>{K.touch(s);edited()};
 /* oppføringen som skal lagres. Tid, distanse og belastning røres ikke når innholdet er det samme */
 function result(){
   const e=B.e,d=desc(),same=d===(e.desc||'')&&!B.o.fresh,o={type:B.type,name:nameNow(),desc:d,tags:tagNow()===K.evTag(e)?e.tags||[]:K.withTag(e.tags,tagNow()),indoor:B.indoor,carbs:B.carbs||null,...(B.date&&(B.o.fresh||B.date!==e.date)?K.moveTo(e,B.date):{})};
-  if(B.sport==='str'||!K.hasSteps(B.items))return {...o,sec:lenNow(),dist:B.sport==='str'?0:B.dist,load:same?e.load:null};
+  if(B.sport==='str'||!K.hasSteps(B.items))return {...o,sec:lenNow(),dist:B.sport==='str'?0:B.dist,load:same||B.sport==='str'||!K.hasSteps(K.parse(e.desc||'').items)?e.load??null:null};     // belastning satt for hånd blir stående
   if(same)return {...o,sec:e.sec,dist:e.dist,load:e.load,target:e.target};
   const s=K.session(B.items,B.sport,{th:th(),cfg:cfg(),pool:B.pool},{type:B.type}),main={p:'POWER',h:'HR',s:'PACE'}[K.MAIN[B.sport]];
   return {...o,sec:s.sec,dist:s.dist,load:s.load,target:!B.o.fresh&&(e.target||'AUTO')==='AUTO'&&s.target===main?'AUTO':s.target};
@@ -78,7 +78,7 @@ function html(){
   const str=B.sport==='str',e=B.e,has=K.hasSteps(B.items);
   return `<div class="ob"><div class="obhd"><button class="lnk" data-a="cancel">Avbryt</button><span class="obt">${esc(B.o.title||(B.o.fresh?'Ny ':'Endre ')+NAVN[B.sport])}</span><button class="lnk obu" data-a="undo" aria-label="Angre"${B.undo.length?'':' disabled'}>${I.undo}</button><button class="btn" data-a="save">${B.o.fresh?'Legg til':'Ferdig'}</button></div>
   <div class="obn s-${B.sport}"><span class="sp">${SI(B.sport)}</span><input data-f="name" value="${esc(B.named?B.name:nameNow())}" aria-label="Navn på økta" autocomplete="off" enterkeyhint="done"></div>
-  <div class="obgrid"><div class="obm">${sums()}${str?strHtml():(has?graph():'')+quickHtml(has)+(B.asText?textHtml():stepList())}</div><div class="obs">${side()}</div></div></div>`;
+  <div class="obgrid"><div class="obm">${sums()}${str?strHtml():(has?graph():'')+(has&&B.asText?'':quickHtml(has))+(B.asText?textHtml():stepList())}</div><div class="obs">${side()}</div></div></div>`;
 }
 function sums(){
   const str=B.sport==='str',has=K.hasSteps(B.items),M=has?meas():null,tl=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`,sec=lenNow();
@@ -169,7 +169,7 @@ function side(){
   ${str?`<div class="fr"><span>Varighet</span>${stp('sec',sec?K.hm(sec):'–','Varighet')}</div>`:''}
   ${long?`<div class="fr"><span>Karbohydrat</span>${stp('carbs',(B.carbs||0)+' g/t','Karbohydrat i timen')}</div><p class="hint">Over 90 minutter: 30–60 g i timen. Over to og en halv time: opp mot 90 g.</p>`:''}
   </div>
-  ${str?'':`<div class="card2"><label class="nt"><span>Notat</span><textarea data-f="note" rows="3" placeholder="Hva er målet med økta?">${esc(B.asText&&B.txt!=null?B.note:B.note)}</textarea></label></div>`}
+  ${str||B.asText?'':`<div class="card2"><label class="nt"><span>Notat</span><textarea data-f="note" rows="3" placeholder="Hva er målet med økta?">${esc(B.note)}</textarea></label></div>`}
   <div class="obx2">${str?`<button class="lnk" data-a="mktpl"${exs().length?'':' disabled'}>Lagre som mal</button>`:`<button class="lnk" data-a="astext">${B.asText?'Vis som steg':'Vis som tekst'}</button>`}${B.o.lib?`<button class="lnk" data-a="lib"${(str?exs().length:has)?'':' disabled'}>Lagre i biblioteket</button>`:''}</div>`;
 }
 
@@ -230,7 +230,7 @@ function place(x,k){
 }
 const swap=(L,i,d)=>{const j=i+d;if(j<0||j>=L.length)return i;[L[i],L[j]]=[L[j],L[i]];return j};
 /* «Hoveddel» i teksten kommer av seg selv. Når radene flyttes, tas den bort, så den ikke havner feil */
-const noMain=()=>{B.items=B.items.filter(x=>!(x.k==='t'&&/^hoveddel$/i.test(x.txt)))};
+const noMain=()=>{const s=B.sel!=null&&B.items[+String(B.sel).split('.')[0]];B.items=B.items.filter(x=>!(x.k==='t'&&/^hoveddel$/i.test(x.txt)));if(s)B.sel=String(B.items.indexOf(s))};
 function moveRow(i,d){const x=B.items[i];noMain();const at=B.items.indexOf(x),j=swap(B.items,at,d);B.sel=String(j);edited()}
 function pick(mu){
   C.pickEx(e=>{mark();B.rows.push({ex:e.id,n:e.n,sets:3,v:C.tgV(C.defTg(e)),time:e.k==='t',sd:e.sd,kg:null,rest:null,g:e.g});C.xsClose();paint();
@@ -265,7 +265,7 @@ function onClick(e){
   else if(a==='dist'){const s=at(p),sp=K.speed(s,B.sport,th(),cfg());if(v==='1'&&s.m==null)setLen(s,{m:Math.max(B.sport==='swim'?B.pool:100,K.round(s.sec*sp,B.sport==='swim'?B.pool:100))});else if(v==='0'&&s.m!=null)setLen(s,{sec:Math.max(15,K.round(s.m/sp,s.m/sp<300?5:60))})}
   else if(a==='kind'){const s=at(p);s.kind=v;delete s.int;if(v!=='r'&&!s.t&&B.sport==='swim'){const [x,y]=K.aim('swim','s',2,cfg());s.t={m:'s',u:'%',a:x,b:y};s.txt=/^hvile$/i.test(s.txt)?'':s.txt}poke(s)}
   else if(a==='cue'){const s=at(p),L=s.txt.split(' ').filter(Boolean),i=L.findIndex(w=>w.toLowerCase()===v.toLowerCase());if(i>=0)L.splice(i,1);else L.push(v);s.txt=L.join(' ');poke(s)}
-  else if(a==='pool'){B.pool=+p;B.poolY=false;edited()}
+  else if(a==='pool'){B.pool=+p;B.poolY=false;if(B.asText&&B.txt!=null){const l='Pool length: '+p+'m',r=/^[ \t]*pool length:.*$/im;read(B.txt=r.test(B.txt)?B.txt.replace(r,l):l+'\n'+B.txt)}else edited()}
   else if(a==='tag'){if(p==='auto')B.tagOwn=false;else if(tagNow()===p&&B.tagOwn)B.tag=null;else{B.tag=p;B.tagOwn=p!==autoT()}}
   else if(a==='inc'||a==='dec')nudge(p,v,a==='inc'?1:-1);
   else if(a==='rup'||a==='rdown')swap(B.rows,+p,a==='rup'?-1:1);
@@ -312,7 +312,7 @@ function onChange(e){
   else if(a==='dist'){const r=readLen(v,true);if(r&&r.m)B.dist=r.m;else bad='Skriv distansen som 2000 m eller 10 km'}
   else if(a==='carbs'){const n=parseInt(v,10);B.carbs=n>0?K.clamp(n,0,120):null}
   else if(a==='a'||a==='b'){const s=at(p),t=s.t,pace=t.u==='abs'&&t.m==='s',r=pace?readLen(v):{sec:parseFloat(v.replace(',','.'))},n=r&&r.sec;
-    if(n>0&&n<=2000){t[a]=n;if(!s.ramp&&(pace?t.a<t.b:t.a>t.b))[t.a,t.b]=a==='a'?[n,n]:[n,n];poke(s)}else bad=pace?'Skriv farten som 4:30':'Skriv et tall'}
+    if(n>0&&n<=(t.u==='z'?7:2000)){t[a]=t.u==='z'?Math.round(n):n;if(!s.ramp&&(pace?t.a<t.b:t.a>t.b))[t.a,t.b]=a==='a'?[n,n]:[n,n];poke(s)}else bad=pace?'Skriv farten som 4:30':'Skriv et tall'}
   else if(a==='tg'){const s=at(p);if(!v){s.t=null;delete s.ramp;if(B.sport==='ride')s.free=true}else{const t=convert(s.t,v);if(t){s.t=t;delete s.free}else bad='Terskelen mangler. Legg den inn under Soner'}poke(s)}
   else if(a==='ramp'){const s=at(p);s.ramp=el.checked;if(s.ramp&&s.t&&Math.abs(s.t.a-s.t.b)<10&&s.t.u==='%'){s.t.a=Math.max(20,s.t.a-10);s.t.b+=10}if(!s.ramp){delete s.ramp;if(s.t&&s.t.a>s.t.b)[s.t.a,s.t.b]=[s.t.b,s.t.a]}poke(s)}
   else if(a==='cad'){const s=at(p),m=v.match(/^\s*(\d{2,3})(?:\s*[-–]\s*(\d{2,3}))?\s*$/);if(!v.trim())s.cad=null;else if(m){s.cad=[+m[1],+(m[2]||m[1])].sort((x,y)=>x-y);if(B.sport==='run')s.spm=true}else bad='Skriv kadensen som 90 eller 85–95';poke(s)}
@@ -335,11 +335,12 @@ function onDown(e){
   const str=B.sport==='str',L=()=>str?B.rows:B.items;let move,done=false;
   const first=()=>{if(!done){done=true;mark()}};
   if(gr){
-    let i=+gr.dataset.grip;H.classList.add('drag');
-    move=y=>{const R=[...H.querySelectorAll('.stl>.st')],mid=q=>{const b=q.getBoundingClientRect();return b.top+b.height/2};
-      if(!done&&!str){noMain();B.sel=null}
-      if(i>0&&R[i-1]&&y<mid(R[i-1])){first();swap(L(),i,-1);i--}else if(i<R.length-1&&R[i+1]&&y>mid(R[i+1])){first();swap(L(),i,1);i++}else return;
-      if(!str)edited();paint();[...H.querySelectorAll('.stl>.st')].forEach((q,k)=>q.classList.toggle('lift',k===i))};
+    /* «Hoveddel» er ikke en rad som kan flyttes, så plassen telles uten den */
+    const rows=()=>[...H.querySelectorAll('.stl>.st:not(.lbl)')];let i=rows().indexOf(gr.closest('.st')),shut=false;H.classList.add('drag');
+    move=y=>{
+      if(!shut){if(Math.abs(y-e.clientY)<4)return;shut=true;if(!str&&B.sel!=null){B.sel=null;paint()}}
+      const R=rows(),mid=q=>{const b=q.getBoundingClientRect();return b.top+b.height/2},d=i>0&&y<mid(R[i-1])?-1:i<R.length-1&&y>mid(R[i+1])?1:0;if(!d)return;
+      first();if(!str)noMain();swap(L(),i,d);i+=d;if(!str)edited();paint();rows().forEach((q,k)=>q.classList.toggle('lift',k===i))};
   }else{
     const p=hd.dataset.g,s=at(p),w=H.querySelector('.gr').getBoundingClientRect(),{T}=U.shape(B.items,B.sport,th(),cfg()),x0=e.clientX,y0=e.clientY,isX=hd.classList.contains('gx'),v0=s.m!=null?s.m:s.sec,t0=s.t&&{...s.t},sp=K.speed(s,B.sport,th(),cfg()),R=U.RNG[B.sport]||U.RNG.ride;
     move=(y,x)=>{
@@ -354,8 +355,8 @@ function onDown(e){
 }
 function save(){
   if(document.activeElement&&H.contains(document.activeElement))document.activeElement.blur();
-  const r=result();if(B.sport!=='str'&&!K.hasSteps(B.items)&&!r.desc.trim()&&!B.sec)return C.toast('Legg til minst ett steg');
-  if(B.sport==='str'&&!B.rows.length)return C.toast('Legg til minst én øvelse');
+  /* en ny økt må ha innhold eller varighet. En som finnes fra før, kan alltid lagres, også når den bare har et navn */
+  const r=result(),str=B.sport==='str';if(B.o.fresh&&!r.desc.trim()&&!(str?B.secOwn&&B.sec:B.sec))return C.toast(str?'Legg til minst én øvelse':'Legg til minst ett steg');
   const o=B.o,same=!o.fresh&&!isDirty();close();if(same)o.cancel();else o.save(r);
 }
 

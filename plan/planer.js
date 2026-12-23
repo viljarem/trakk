@@ -42,9 +42,11 @@ function planTab(){
 /* åpner en plan som en egen kopi. Den ligger på enheten til du legger den i kalenderen, lagrer den eller forkaster den */
 function openPlan(p,o={}){
   const D=K.EMPTY();for(const e of place0(p)){delete e.grp;const t=o.src&&P.tagFor(e);if(t)e.tags=K.withTag(e.tags,t);D.add[e.key]=e}D.weeks=p.weeks;
-  st.ed={p:{id:p.id,name:p.name,note:p.note||'',weeks:p.weeks,race:p.race||null},D,base:[],undo:[],mon:BASE,start:o.start||null,src:o.src||'',draft:o.draft||null};st.wz=null;keepEd();P.paint();scrollTo(0,0);
+  st.ed={p:{id:p.id,name:p.name,note:p.note||'',weeks:p.weeks,race:p.race||null},D,base:[],undo:[],mon:BASE,start:o.start||null,src:o.src||'',draft:o.draft||null};st.ed.sig=sig(st.ed);st.wz=null;keepEd();P.paint();scrollTo(0,0);
 }
-const keepEd=()=>{const e=st.ed;P.C.DB.put('kv',e?{p:e.p,D:e.D,mon:e.mon,start:e.start,src:e.src,draft:e.draft}:null,'planE').catch(()=>{})};
+const keepEd=()=>{const e=st.ed;P.C.DB.put('kv',e?{p:e.p,D:e.D,mon:e.mon,start:e.start,src:e.src,draft:e.draft,sig:e.sig}:null,'planE').catch(()=>{})};
+/* avtrykk av planen, så vi vet om noe er endret siden den ble åpnet, også etter omlasting */
+const sig=e=>{let h=5381;for(const c of JSON.stringify([e.p.name,e.p.weeks,e.D.add]))h=(Math.imul(h,33)^c.charCodeAt(0))>>>0;return h};
 const outPlan=()=>{const e=st.ed;return K.toPlan(K.view([],e.D),BASE,{name:e.p.name.trim()||'Plan',note:e.p.note,weeks:e.p.weeks,race:e.p.race})};
 const closeEd=()=>{st.ed=null;keepEd()};
 function planEd(){
@@ -55,11 +57,11 @@ function planEd(){
   ${P.calendar()}<button class="lnk" data-a="addwk">Legg til en uke på slutten</button>`;
 }
 function closeSheet(){
-  const e=st.ed;if(!e.undo.length&&!e.draft){closeEd();return P.paint()}
+  const e=st.ed;if((e.src||e.draft)&&sig(e)===e.sig){closeEd();return P.paint()}                 // ligger på intervals.icu eller som utkast fra før, og er ikke endret
   P.C.sheet({title:'Lagre planen?',text:'Den er ikke lagt i kalenderen.',ok:'Lagre planen',alt:'Forkast endringene',no:'Fortsett å endre',onOk:savePlan,onAlt:()=>{closeEd();P.paint()}});
 }
 function savePlan(){
-  const p=outPlan(),k=st.ed.draft||'p'+uid();closeEd();st.tab='plan';P.edit(D=>{D.plans[k]=p},P.S.key?'Planen er lagret. Den sendes til intervals.icu når du trykker «Se over og send».':'Planen er lagret på denne enheten',st);
+  const p=outPlan(),k=st.ed.draft||'p'+uid();closeEd();st.tab='plan';P.edit(D=>{D.plans[k]=p},P.S.key?'Planen er lagret. Se over og send når du er klar':'Planen er lagret på denne enheten',st);
 }
 /* ukene i kalenderen: når planen starter, og hva som skjer med det som ligger der */
 function placeSheet(){
@@ -73,7 +75,7 @@ function placeSheet(){
     foot:()=>'<button class="btn" data-x="ok">Legg inn</button>',
     input:el=>{const f=el.dataset.f;if(f==='end'){if(K.isDate(el.value)){const d=race?K.addDays(el.value,-race.day):K.addDays(el.value,-(7*N-1));q.start=K.monday(d)}}else if(f==='race')q.race=el.checked;else q[f]=el.value;re()},
     on:{old:v=>{q.old=v;re()},ok:()=>{
-      const p=outPlan(),drop=q.old==='drop'?busy():[],add=K.placePlan(p,q.start,uid),has=race&&add.some(x=>x.cat==='NOTE'),G=race&&K.GOAL[race.goal],d=e.draft;shut();
+      const p=outPlan(),drop=q.old==='drop'?busy():[],add=K.placePlan(p,q.start,uid),G=race&&K.GOAL[race.goal],d=e.draft;shut();
       closeEd();st.tab='kal';st.mon=q.start;
       P.edit((D,b)=>{for(const x of drop)K.remove(D,x.key,b);for(const x of add)D.add[x.key]={load:null,indoor:false,target:'AUTO',carbs:null,dist:0,...x};if(d)delete D.plans[d];
         if(race&&q.race&&G){const L=G.legs,r={legs:L.map(([sport,m],i)=>({sport,m,goal:P.goalOf(sport,m,L.length>1)})),t:L.length>1?[180,120]:[]},R=K.race(r),h=R.rows.filter(x=>x.k==='leg'&&x.sport!=='swim').reduce((a,x)=>a+x.sec,0)/3600;
@@ -85,7 +87,7 @@ function placeSheet(){
 const ROLE={lett:'rolig',hard:'hard',lang:'lang'},OPTS=[['','–'],...['swim','ride','run'].flatMap(s=>Object.keys(ROLE).map(r=>[s+':'+r,K.SPORT[s].n+', '+ROLE[r]])),['str:lett','Styrke']];
 function wzNew(){
   const now=P.today(),m=K.monday(now),w=[1,2,3,4].map(i=>K.weekSum([],st.acts,K.addDays(m,-7*i)).doneSec/3600).filter(h=>h>0),avg=w.length?w.reduce((a,b)=>a+b,0)/w.length:5,h0=K.clamp(K.round(avg,.5),2,20),goal=P.C.store.get('mal','oly');
-  const race=st.base.filter(e=>K.isRace(e)&&e.date>now).sort((a,b)=>a.date<b.date?-1:1)[0];
+  const race=st.base.filter(e=>K.isRace(e)&&e.date>now).sort((a,b)=>a.cat<b.cat?-1:a.cat>b.cat?1:a.date<b.date?-1:1)[0];     // hovedmålet (A) først
   return {goal:K.GOAL[goal]?goal:'oly',race:race?race.date:'',weeks:12,start:m===now?m:K.addDays(m,7),h0,h1:K.round(h0*1.5,.5),brick:true,tpl:null,week:null,avg:w.length?avg:0,view:0};
 }
 const wzWeek=w=>w.week||K.WEEK[K.GOAL[w.goal].sp];
@@ -125,7 +127,7 @@ function zoneTab(){
   const pct=(sp,m,i)=>{const b=K.bounds(sp,m,c);return i===0?'&lt;'+b[0]:i===4?'&gt;'+b[3]:b[i-1]+'–'+b[i]};
   const use=(k,now,v,t)=>v&&Math.abs(v-(now||0))>(k.endsWith('.s')?.004:0)?`<button class="lnk us" data-a="zuse:${k}">intervals.icu: ${t(v)} · bruk</button>`:'';
   const inp=(f,v,u,l,k,icu,t)=>`<div class="fr zi"><label for="z-${f}">${l}</label><span><input id="z-${f}" data-f="z:${f}" value="${v||''}" placeholder="–" autocomplete="off"${/:/.test(v)||f==='css'||f==='tp'?'':' inputmode="numeric"'}><small>${u}</small></span>${use(k,...icu,t)}</div>`;
-  const tab=(sp,cols)=>{const on=st.open['z:'+sp];return `<table class="zt"><thead><tr><th>Sone</th><th>${{ride:'% FTP',run:'% terskel',swim:'% CSS'}[sp]}</th>${cols.map(x=>`<th>${x[1]}</th>`).join('')}</tr></thead><tbody>${[0,1,2,3,4].map(i=>`<tr><td><i class="z${i+1}"></i>I${i+1}<small>${K.INAME[i]}</small></td><td>${on&&i<4?`<label>til <input data-f="b:${sp}:${K.MAIN[sp]}:${i}" value="${K.bounds(sp,K.MAIN[sp],c)[i]}" inputmode="numeric" aria-label="I${i+1}, øvre grense i prosent"></label>`:pct(sp,K.MAIN[sp],i)}</td>${cols.map(x=>`<td>${live(sp,x[0],i)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+  const tab=(sp,cols)=>{const on=st.open['z:'+sp];return `<table class="zt"><thead><tr><th>Sone</th><th>${{ride:'% FTP',run:'% terskel',swim:'% CSS'}[sp]}</th>${cols.map(x=>`<th>${x[1]}</th>`).join('')}</tr></thead><tbody>${[0,1,2,3,4].map(i=>`<tr><td><i class="z${i+1}"></i>I${i+1}<small>${K.INAME[i]}</small></td><td>${on&&i<4?`<label><span>til </span><input data-f="b:${sp}:${K.MAIN[sp]}:${i}" value="${K.bounds(sp,K.MAIN[sp],c)[i]}" inputmode="numeric" aria-label="I${i+1}, øvre grense i prosent"></label>`:pct(sp,K.MAIN[sp],i)}</td>${cols.map(x=>`<td>${live(sp,x[0],i)}</td>`).join('')}</tr>`).join('')}</tbody></table>
     <p class="zf"><button class="lnk" data-a="open:z:${sp}">${on?'Ferdig':'Endre grensene'}</button>${c[sp]?`<button class="lnk" data-a="zstd:${sp}">Bruk standard</button>`:''}</p>`};
   const pace=v=>K.mmss(v)+' /km',n=v=>v+'';
   return `<div class="znt"><p>I1–I5 er skalaen til Olympiatoppen, lik i alle idretter, med terskelen øverst i I3. Økter merkes ut fra tiden i sonene: <b>lett</b> (I1–I2), <b>moderat</b> (I3) eller <b>hard</b> (I4–I5).</p></div><div class="zg">

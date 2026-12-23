@@ -447,7 +447,8 @@ body.live #strBar{display:flex}
 #xs{z-index:55}
 .xsbox{width:min(100%,560px);max-height:min(86dvh,780px);background:var(--card);border-radius:28px;display:flex;flex-direction:column;overflow:hidden;animation:up .35s cubic-bezier(.2,1,.3,1);margin-bottom:max(12px,env(safe-area-inset-bottom))}
 .xshd{display:flex;align-items:center;gap:10px;padding:18px 18px 10px}
-.xshd h3{flex:1;margin:0;font:700 21px/1.2 var(--font);letter-spacing:-.02em}
+.xshd h3{flex:1;min-width:0;overflow-wrap:anywhere;margin:0;font:700 21px/1.2 var(--font);letter-spacing:-.02em}
+.xsx path+path,.xsx.bk path:first-child{display:none}.xsx.bk{order:-1}.xsx.bk path+path{display:inline}
 .xsx{width:32px;height:32px;border-radius:16px;background:var(--card2);display:grid;place-items:center;color:var(--ink2);flex:none}
 .xsx svg{width:14px;height:14px}
 .xsbd{overflow:auto;padding:2px 18px 18px;overscroll-behavior:contain}
@@ -744,7 +745,7 @@ body.live #strBar{display:flex}
 </div>
 <div id="strBar" class="stronly"><b id="sbBig"></b><span id="sbTxt"></span><span id="sbBtns"></span><i id="sbProg"></i></div>
 <div class="sheet" id="xs" hidden><div class="xsbox" role="dialog" aria-modal="true" aria-labelledby="xsT">
-<div class="xshd"><h3 id="xsT"></h3><button class="xsx" data-x="close" aria-label="Lukk"><svg viewBox="0 0 14 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"/></svg></button></div>
+<div class="xshd"><h3 id="xsT"></h3><button class="xsx" id="xsX" data-x="close" aria-label="Lukk"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l10 10M12 2 2 12"/><path d="M9 2 4 7l5 5"/></svg></button></div>
 <div class="xsbd" id="xsB"></div>
 <div class="xsft" id="xsF" hidden></div>
 </div></div>
@@ -769,7 +770,7 @@ let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('s
 
 /* ---------- filer som hentes først når de trengs ----------
    Tallet etter fila er en kontrollsum av innholdet, så nettleseren aldri blander gammelt og nytt. «npm run sum» oppdaterer dem, og npm test sjekker at de stemmer. */
-const FILES={'plan/stil.css':'c648b90bd9','plan/figur.js':'1090f8a5bd','plan/kjerne.js':'955a461d19','plan/felles.js':'297ed4a2ed','plan/okt.js':'21f02d7af1','plan/skjerm.js':'db823078a5','plan/ark.js':'6c06cbbce8','plan/planer.js':'933ea580ef','plan/send.js':'53cfa726e0','plan/start.js':'2822a170a2'};
+const FILES={'plan/stil.css':'de0ce630f6','plan/figur.js':'658d1c070b','plan/kjerne.js':'0ac4a85496','plan/felles.js':'a365268f38','plan/okt.js':'f1f3cf4352','plan/skjerm.js':'33a3ef0c22','plan/ark.js':'8f3c37b80f','plan/planer.js':'604783e5aa','plan/send.js':'f193d89227','plan/start.js':'2822a170a2'};
 const got={};
 const hent=f=>got[f]||(got[f]=new Promise((res,rej)=>{
   const css=f.endsWith('.css'),e=document.createElement(css?'link':'script'),u=f+'?v='+FILES[f];
@@ -2433,6 +2434,7 @@ const STR_EX=[
   ['revflye','Omvendt flyes','w','s',0,[9,11],'reverse flyes|rear delt flyes|reverse fly'],
   ['extrot','Utrotasjon for skulder','w','s',1,[25,4],'external rotation|utadrotasjon'],
   ['shrug','Skuldertrekk','w','s',0,[26,5],'shrugs|shrug'],
+  ['uprow','Stående roing','w','s',0,[26,2],'upright row|upright rows'],
   ['facepull','Face pull','w','s',0,[23,5],''],
   ['kbswing','Kettlebellsving','w','s',0,[10,23],'kettlebell swing|kb swing'],
   ['farmer','Farmers walk','t','s',2,[3,1],'farmers carry|farmer walk|farmers walk'],
@@ -2727,9 +2729,10 @@ $('qEnd').addEventListener('click',()=>strAsk());
 
 /* ---- stort ark: velg øvelse, valg for øvelsen, maler, historikk og avslutning ---- */
 let xsH=null;
-function xsOpen(title,body,foot,onClick,onClose,onInput){
+/* sub: arket er åpnet fra et annet ark. Da går knappen tilbake, og viser en pil i stedet for et kryss */
+function xsOpen(title,body,foot,onClick,onClose,onInput,sub){
   const fresh=$('xs').hidden,sc=$('xsB').scrollTop;
-  $('xsT').textContent=title;$('xsB').innerHTML=body;$('xsF').innerHTML=foot||'';$('xsF').hidden=!foot;
+  $('xsT').textContent=title;$('xsB').innerHTML=body;$('xsF').innerHTML=foot||'';$('xsF').hidden=!foot;$('xsX').classList.toggle('bk',!!sub);$('xsX').setAttribute('aria-label',sub?'Tilbake':'Lukk');
   xsH={onClick,onClose,onInput};$('xs').hidden=false;$('xsB').scrollTop=fresh?0:sc;
 }
 function xsClose(){$('xs').hidden=true;xsH=null}

@@ -23,7 +23,7 @@ async function req(path,o={}){
   let r;try{r=await fetch('https://intervals.icu/api/v1/athlete/'+encodeURIComponent(S.ath||'0')+path,{method:o.method||'GET',headers:{...C.auth(),...(o.body!==undefined?{'Content-Type':'application/json'}:{})},...(o.body!==undefined?{body:JSON.stringify(o.body)}:{})})}
   catch{throw Object.assign(new Error('Fikk ikke kontakt med intervals.icu'),{net:true})}
   const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch{}
-  if(!r.ok)throw Object.assign(new Error(r.status===401||r.status===403?'intervals.icu godtok ikke API-nøkkelen':'intervals.icu svarte '+r.status+(j&&j.error?': '+String(j.error).slice(0,140):'')),{status:r.status});
+  if(!r.ok)throw Object.assign(new Error(r.status===401||r.status===403&&!o.method?'intervals.icu godtok ikke API-nøkkelen':r.status===403?'intervals.icu tillater ikke endringen':'intervals.icu svarte '+r.status+(j&&j.error?': '+String(j.error).slice(0,140):'')),{status:r.status});
   return j;
 }
 /* kalenderen: åtte uker tilbake og ett år fram */
@@ -45,7 +45,7 @@ function load(){
 }
 const told=r=>{if(r.gone.length)C.toast((r.gone.length===1?'«'+r.gone[0]+'» finnes':r.gone.length+' økter du hadde endret, finnes')+' ikke lenger på intervals.icu')};
 /* mapper, øktbibliotek og planer hentes først når du åpner Bibliotek eller Planer. Bare det som trengs, tas vare på */
-const slim=f=>({id:f.id,type:f.type,name:f.name||'',description:f.description||'',duration_weeks:f.duration_weeks||0,own:!f.owner||!!f.canEdit,by:f.owner&&f.owner.name||'',children:(f.children||[]).map(c=>({id:c.id,day:c.day,days:c.days,type:c.type,name:c.name,description:c.description,moving_time:c.moving_time,distance:c.distance,icu_training_load:c.icu_training_load,tags:c.tags,indoor:c.indoor,target:c.target,carbs_per_hour:c.carbs_per_hour,color:c.color,for_week:c.for_week,time:c.time}))});
+const slim=f=>({id:f.id,type:f.type,name:f.name||'Uten navn',description:f.description||'',duration_weeks:f.duration_weeks||0,own:!f.owner||!!f.canEdit,by:f.owner&&f.owner.name||'',children:(f.children||[]).map(c=>({id:c.id,day:c.day,days:c.days,type:c.type,name:c.name,description:c.description,moving_time:c.moving_time,distance:c.distance,icu_training_load:c.icu_training_load,tags:c.tags,indoor:c.indoor,target:c.target,carbs_per_hour:c.carbs_per_hour,color:c.color,for_week:c.for_week,time:c.time}))});
 function loadFolders(force){
   if(!S.key||st.fBusy||!force&&st.fold&&Date.now()-st.fAt<30*60000)return st.fBusy||Promise.resolve();
   st.fBusy=(async()=>{
@@ -150,12 +150,14 @@ function calendar(){
 }
 const at=(E,d)=>E.filter(e=>e.date<=d&&e.end>=d&&!(e.cat==='NOTE'&&K.diffDays(e.end,e.date)>=6)&&!e.week);
 const HID=/^(PLAN|SET_FITNESS|FITNESS_DAYS)$/;
+/* oppføringer som gjelder hele uka, ikke én dag */
+const wkCards=(E,m)=>E.filter(e=>e.week&&!HID.test(e.cat)&&e.date>=m&&e.date<=K.addDays(m,6)).map(e=>card(e,e.date,true)).join('');
 function dayCards(E,d,free,warn){
   return at(E,d).filter(e=>!HID.test(e.cat)).map(e=>card(e,d)).join('')+free.filter(a=>a.date===d).map(actCard).join('')+warn.filter(w=>w.date===d&&!w.week).map(w=>`<p class="wrn">${I.warn}${esc(w.t)}</p>`).join('');
 }
 /* ett kort. Brukes både i lista på telefon og i rutenettet */
-function card(e,d){
-  const s=K.sportOf(e.type),w=K.isW(e),race=K.isRace(e),off=K.isOff(e),past=!st.ed&&e.date<today(),k=esc(e.key),chg=e.isNew||e.mod,lock=!canMove(e);
+function card(e,d,fast){
+  const s=K.sportOf(e.type),w=K.isW(e),race=K.isRace(e),off=K.isOff(e),past=!st.ed&&e.date<today()&&!fast,k=esc(e.key),chg=e.isNew||e.mod,lock=fast||!canMove(e);
   if(off||!w&&!race)return `<button class="ev ${off?'off':'note'}${d!==e.date?' cont':''}${chg?' chg':''}" data-a="ev:${k}"${d===e.date&&!lock?` data-k="${k}"`:''}><span class="ei">${off?(e.cat==='HOLIDAY'?I.off:I.sick):I.note}</span><span class="et"><b>${esc(e.name||(e.cat==='HOLIDAY'?'Ferie':e.cat==='SICK'?'Syk':e.cat==='INJURED'?'Skade':'Notat'))}</b></span></button>`;
   const items=stepsOf(e),t=K.evTag(e),dn=e.done,dist=s==='swim'&&e.dist?K.kmTxt(e.dist,'swim'):'',sec=dn?dn.sec:e.sec;
   return `<button class="ev s-${s}${race?' race':''}${dn?' done':past&&w?' miss':''}${chg?' chg':''}" data-a="ev:${k}"${lock?'':` data-k="${k}"`}><span class="ei">${race?I.race:SI(s)}</span><span class="et"><b>${esc(e.name||K.SPORT[s].n)}</b><small>${[dist,sec&&!(dist&&wide())?K.hm(K.round(sec,60)):'',past&&w&&!dn?'ikke gjort':''].filter(Boolean).join(' · ')}${(e.tags||[]).includes('brick')?` <span class="bk">${I.brick}</span>`:''}${e.lock?` <span class="bk">${I.lock}</span>`:''}${(e.err||[]).length?` <span class="bk er">${I.warn}</span>`:''}</small></span>${dn?`<span class="dk">${I.ok}</span>`:t?tagI(t):''}${items.length?U.mini(items,s,th(),cfg(),26):''}</button>`;
@@ -164,14 +166,14 @@ const actCard=a=>{const s=K.sportOf(a.type);return `<div class="ev s-${s} done a
 /* telefon: én uke som liste */
 function week(E,s,warn,free){
   const now=!st.ed&&s.mon<=today()&&s.doneSec;
-  return `<div class="card2 ws"><div class="wsh"><strong>${hc(s.sec)}</strong><span>planlagt${now?`, ${hc(s.doneSec)} gjort`:''}</span>${s.load?`<em>≈ ${s.load} belastning</em>`:''}</div>${stack(s.plan)}${spLine(s)}${tagLine(s)}${s.block.name?`<p class="blk">${blkTxt(s)}</p>`:''}${warn.filter(w=>w.week).map(w=>`<p class="wrn">${I.warn}${esc(w.t)}</p>`).join('')}</div>
+  return `<div class="card2 ws"><div class="wsh"><strong>${hc(s.sec)}</strong><span>planlagt${now?`, ${hc(s.doneSec)} gjort`:''}</span>${s.load?`<em>≈ ${s.load} belastning</em>`:''}</div>${stack(s.plan)}${spLine(s)}${tagLine(s)}${s.block.name?`<p class="blk">${blkTxt(s)}</p>`:''}${warn.filter(w=>w.week).map(w=>`<p class="wrn">${I.warn}${esc(w.t)}</p>`).join('')}${wkCards(E,s.mon)}</div>
   <div class="dl">${[0,1,2,3,4,5,6].map(i=>{const d=K.addDays(s.mon,i),L=dayCards(E,d,free,warn);return `<section class="dy${d===today()&&!st.ed?' today':''}" data-d="${d}" aria-label="${st.ed?nm(d):K.dLong(d)}"><div class="dh"><b>${K.DAG2[i]}</b>${st.ed?'':`<span>${+d.slice(8)}</span>`}</div><div class="dc">${L}</div><button class="da" data-a="plus:${d}" aria-label="Legg til ${nm(d)}">${I.plus}</button></section>`}).join('')}</div>`;
 }
 /* større skjerm: fire uker med en sum for hver */
 function grid(E,weeks,warn,free){
   return `<div class="cg"><div class="cgh">${K.DAGER.map(d=>`<span>${cap(d.slice(0,3))}</span>`).join('')}<span>Uka</span></div>${weeks.map(m=>{const s=sumOf(E,m),now=!st.ed&&m<=today()&&s.doneSec;
     return `<div class="cgw">${[0,1,2,3,4,5,6].map(i=>{const d=K.addDays(m,i);return `<section class="cd${d===today()&&!st.ed?' today':''}${!st.ed&&d<today()?' past':''}" data-d="${d}" aria-label="${st.ed?nm(d):K.dLong(d)}"><div class="cdh"><b>${st.ed?'':+d.slice(8)+(+d.slice(8)===1||!i&&m===weeks[0]?'. '+K.MND[+d.slice(5,7)-1].slice(0,3):'')}</b><button data-a="plus:${d}" aria-label="Legg til ${nm(d)}">${I.plus}</button></div>${dayCards(E,d,free,warn)}</section>`}).join('')}
-    <div class="cs"><button class="csm" data-a="wm:${m}" aria-label="Valg for uka"><b>${wkLbl(m)}</b>${I.more}</button>${s.block.name?`<p class="blk">${blkTxt(s)}</p>`:''}<strong>${hc(s.sec)}</strong><small>planlagt${now?', '+hc(s.doneSec)+' gjort':''}</small>${stack(s.plan)}${spLine(s,'v')}${tagLine(s,true)}${s.load?`<small>Belastning ≈ ${s.load}</small>`:''}${warn.filter(w=>w.week&&w.date===m).map(w=>`<p class="wrn">${I.warn}${esc(w.t)}</p>`).join('')}</div></div>`}).join('')}</div>`;
+    <div class="cs"><button class="csm" data-a="wm:${m}" aria-label="Valg for uka"><b>${wkLbl(m)}</b>${I.more}</button>${s.block.name?`<p class="blk">${blkTxt(s)}</p>`:''}<strong>${hc(s.sec)}</strong><small>planlagt${now?', '+hc(s.doneSec)+' gjort':''}</small>${stack(s.plan)}${spLine(s,'v')}${tagLine(s,true)}${s.load?`<small>Belastning ≈ ${s.load}</small>`:''}${warn.filter(w=>w.week&&w.date===m).map(w=>`<p class="wrn">${I.warn}${esc(w.t)}</p>`).join('')}${wkCards(E,m)}</div></div>`}).join('')}</div>`;
 }
 const libRow=(x,act,at='a')=>`<button class="lr s-${x.sport}" data-${at}="${act}:${esc(x.id)}" data-lib="${esc(x.id)}"><span class="ei">${SI(x.sport)}</span><span class="et"><b>${esc(x.name)}</b><small>${[x.sport==='swim'&&x.dist?K.kmTxt(x.dist,'swim'):'',x.sec?K.hm(K.round(x.sec,60)):''].filter(Boolean).join(' · ')}</small></span>${x.fav?`<span class="fv">${I.starOn}</span>`:''}${K.evTag(x)?tagI(K.evTag(x)):''}</button>`;
 const flt=L=>{const q=st.q.trim().toLowerCase();return L.filter(x=>(!st.sp||x.sport===st.sp)&&(!q||(x.name+' '+(x.folder||'')+' '+(x.tags||[]).join(' ')).toLowerCase().includes(q)))};

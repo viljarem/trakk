@@ -49,6 +49,9 @@ function make(today){
   s.act.push({id:'i1',start_date_local:add(m0,-3)+'T12:00:00',type:'Run',name:'Kveldstur',moving_time:1900,distance:5200,icu_training_load:28,paired_event_id:null},{id:'i2',start_date_local:add(m0,-2)+'T12:00:00'});   // den siste er en tom Strava-rad
   put({start_date_local:add(m0,28)+'T00:00:00',end_date_local:add(m0,56)+'T00:00:00',category:'NOTE',name:'Grunntrening',type:null});
   put({start_date_local:add(m0,7*13+5)+'T00:00:00',category:'RACE_A',name:'Fjordtriatlon',type:'Other',moving_time:9000,description:'Svømming, sykkel og løp'});
+  put({start_date_local:add(m0,7*14+6)+'T00:00:00',category:'RACE_B',name:'Skogsløpet',type:'Run',moving_time:3000,distance:10000,description:'Flatt og fint'});
+  put({start_date_local:add(m0,35)+'T00:00:00',category:'TARGET',name:null,type:'Ride',for_week:true,time_target:18000,load_target:250});
+  put({start_date_local:add(m0,35)+'T00:00:00',category:'NOTE',name:'Rolig uke',type:null,for_week:true,description:'Sov godt'});
   put({start_date_local:add(m0,16)+'T00:00:00',category:'NOTE',name:'Husk ny kjede',type:null,description:'Før helga'});
   put({start_date_local:add(m0,22)+'T00:00:00',type:'Ride',name:'Låst økt',description:T.z2,athlete_cannot_edit:true});
   const wo=(day,type,name,k,x={})=>({id:++s.id,day,days:1,type,name,description:T[k]||k||'',moving_time:3600,icu_training_load:50,tags:null,indoor:false,...x});
@@ -67,7 +70,7 @@ async function mount(p,s){
     if(!q.headers().authorization)return no(401,'mangler nøkkel');if(B&&!/json/.test(q.headers()['content-type']||''))return no(415,'feil innholdstype');
     const f=s.fail.find(f=>f.m===m&&f.path.test(path)&&f.n>0);if(f){f.n--;if(f.how==='net')return r.abort();if(f.how!=='after')return ok({error:f.error||'feil'},f.how)}
     const end=async(b,st)=>f&&f.how==='after'?r.abort():ok(b,st);                                                 // kom fram, men svaret forsvant
-    const cut=['workout_doc','id','icu_training_load'];if(B)for(const x of [].concat(B))for(const k of cut)if(!/bulk-delete|sport-settings/.test(path)&&k in x)s.bad.push('sendte '+k);
+    const cut=['workout_doc','id','icu_training_load'];if(B)for(const x of [].concat(B))for(const k of cut)if(!/bulk-delete|sport-settings/.test(path)&&k in x&&!(k==='icu_training_load'&&x.type!=='Note'&&!doc(x.description).length))s.bad.push('sendte '+k);   // belastning skal bare med når teksten ikke har steg
     if(m==='GET'&&path==='/events'){const a=u.searchParams.get('oldest'),b=u.searchParams.get('newest');return ok(s.ev.filter(e=>(e.end_date_local||e.start_date_local).slice(0,10)>=a&&e.start_date_local.slice(0,10)<=b))}
     if(m==='GET'&&path==='/activities')return ok(s.act);
     if(m==='GET'&&path==='/folders')return ok(s.fold);

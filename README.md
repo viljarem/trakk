@@ -1,6 +1,6 @@
 # Tråkk
 
-Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i nettleseren (Chrome eller Edge på Mac/PC, eller Chrome på et Android-nettbrett). Styrke virker også på mobil, iPhone inkludert.
+Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i nettleseren (Chrome eller Edge på Mac/PC, eller Chrome på et Android-nettbrett). Styrke og Planlegg virker også på mobil, iPhone inkludert.
 
 - Styrer smartrulle via Bluetooth FTMS: ERG (fast watt) og stigning. Laget for Elite Suito-T, men skal virke med andre ruller som støtter FTMS
 - Pulsbelte og wattmåler via standard Bluetooth. Sensorer som faller ut, kobles til igjen av seg selv
@@ -8,7 +8,8 @@ Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i net
 - Planlagte økter fra intervals.icu hentes av seg selv (i dag og sju dager fram), eller import av .zwo-filer
 - Ruter tegnet i kart, med motstand etter terreng og virtuelle gir (Click eller Di2)
 - Tymewear VitalPro: VE og pustefrekvens live, med Tyme-soner og tid i sone
-- Forside med tre valg: sykkel, løp og styrke, med neste planlagte økt for hver
+- Forside med sykkel, løp og styrke, med neste planlagte økt for hver, og «Planlegg»
+- Planlegg: kalender, øktbygger for sykkel, løp, svøm og styrke, bibliotek, treningsplaner og konkurransedag. Sendes til intervals.icu, og derfra til klokka
 - Styrke og kjerne: logg settene mens økta går, med pausetid, tidtaker for planke og lignende, hva du løftet sist og forslag til neste vekt
 - Statistikk per øvelse, og import av tidligere styrkeøkter fra tekst
 - Løpemodus for mølle uten Bluetooth: Stryd gir fart, kadens og watt (ellers stiller du farten selv), med tempo, km-tider, løpeøkter fra intervals.icu og tale ved intervallbytte
@@ -20,7 +21,7 @@ Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i net
 ## Bruk
 
 Åpne siden i Chrome eller Edge. Safari og Firefox støtter ikke Web Bluetooth. Styrkemodusen trenger ikke Bluetooth og virker i alle nettlesere.
-Velg sykkel, løp eller styrke på forsiden. «‹ Tråkk» øverst tar deg tilbake dit, når ingen økt pågår.
+Velg sykkel, løp, styrke eller Planlegg på forsiden. «‹ Tråkk» øverst tar deg tilbake dit, når ingen økt pågår.
 Legg inn FTP og intervals.icu API-nøkkel under Innstillinger. Nøkkelen lagres bare lokalt i nettleseren.
 
 Tastatur: ↑/↓ juster, shift for større steg, mellomrom start/pause, V øktvisning av/på.
@@ -42,13 +43,34 @@ Trykk på en sensor øverst, og velg den i listen nettleseren viser. Nettleseren
 
 Virker en sensor ikke som den skal, trykk «Kopier logg» nederst under Innstillinger rett etterpå. Loggen viser hva sensorene svarte. Den blir på enheten til du limer den inn et sted, og inneholder ikke API-nøkkelen.
 
+## Planlegg
+
+Kalenderen viser det som er planlagt og det som er gjort, uke for uke, med tid per idrett. Med API-nøkkelen lagt inn hentes kalenderen din fra intervals.icu. Uten nøkkel virker alt på enheten, og kan sendes senere.
+
+**Trygg redigering.** Alt du endrer, ligger som et utkast på enheten til du trykker «Se over». Der står nøyaktig hva som blir nytt, endret og fjernet, og hver endring kan angres. Først når du trykker «Send», endres noe på intervals.icu. Er en økt endret der i mellomtiden, stopper Tråkk og viser det. Blir forbindelsen borte underveis, kan du prøve igjen uten at noe legges inn to ganger. Tråkk kontrollerer at øktene ble lest riktig, og viser feil fra klokka på økta.
+
+- **Én økt:** trykk + på en dag. Skriv økta kjapt («15 min I1, 4 x 8 min I3 p 2 min, 10 min I1»), start med et forslag, eller sett den sammen av steg. Lengde og innsats kan dras rett i grafen. «Start nå» åpner dagens økt på rulla, på mølla eller i styrkeloggen.
+- **Svøm:** skriv eller velg meter, antall, fart, hvile, svømmeart og utstyr. Tråkk skriver riktig tekst for intervals.icu, med bassenglengden, og legger farten i teksten så den vises på klokka.
+- **Styrke:** trykk på en muskel på figuren, så får du øvelsene som trener den. Figuren viser hva økta dekker, og hva som mangler.
+- **Brick:** sykkel og løp rett etter hverandre. De to flyttes sammen.
+- **Kalenderen:** dra økter mellom dager (hold inne på berøringsskjerm), eller bruk «Flytt til …». En hviledag skyver øktene til første ledige dag, og ved ferie eller sykdom velger du om øktene skal flyttes, tas bort eller bli stående. Tråkk sier fra om to harde dager på rad, tung beinstyrke dagen før en hard økt, og uker som øker for mye.
+- **Bibliotek:** egne økter, favoritter, styrkemaler, standardøkter og øktene fra mappene dine på intervals.icu. Dra dem inn i kalenderen.
+- **Planer:** velg mål og dato, så regnes planen bakover i grunntrening, bygging og nedtrapping. Planer du har på intervals.icu, åpnes som en kopi, så originalen aldri endres. Uker kan kopieres, settes inn og tas ut. Planen legges i kalenderen fra uka du velger, eller slik at den slutter på en bestemt dato.
+- **Konkurransedag:** mål per etappe, bytter, tid underveis og en ernæringsplan med tidspunkt for drikke og gel.
+- **Soner:** I1–I5 (skalaen til Olympiatoppen) med egen terskel for hver idrett. Verdiene fra intervals.icu vises ved siden av, og brukes når du velger det. CSS for svøm kan regnes ut fra 400 og 200 meter.
+- **Merker:** øktene merkes lett, moderat eller hard ut fra tiden i sonene. Du kan velge merket selv. Det lagres som en tag på intervals.icu.
+
+For å få øktene på en Garmin-klokke, må Garmin Connect være koblet til på intervals.icu, med planlagte økter slått på. Svømmeøkter med målfart krever at terskelfarten (CSS) er lagt inn der. Den kan lagres fra Soner i Tråkk.
+
+En økt som Tråkk leser annerledes enn intervals.icu, åpnes som tekst, og det Tråkk ikke forstår, blir stående urørt.
+
 ## Planlagte økter
 
-Planlegg øktene på intervals.icu. Når API-nøkkelen er lagt inn, henter Tråkk øktene fra i dag og sju dager fram av seg selv: når appen åpnes, og når du kommer tilbake til den etter mer enn en halvtime. Forsiden viser neste økt for hver sport. «Hent fra intervals.icu» under Økter henter på nytt med en gang.
+Planlegg øktene i Tråkk eller på intervals.icu. Når API-nøkkelen er lagt inn, henter Tråkk øktene fra i dag og sju dager fram av seg selv: når appen åpnes, og når du kommer tilbake til den etter mer enn en halvtime. Forsiden viser neste økt for hver sport. «Hent fra intervals.icu» under Økter henter på nytt med en gang.
 
 - Tråkk husker planen på enheten, så den finnes også uten nett.
 - En planlagt økt du har gjort i Tråkk, merkes «gjort» og kobles til planen når den lastes opp.
-- Sykkel- og løpeøkter må ha steg fra økteditoren på intervals.icu. Styrkeøkter leses fra beskrivelsen, med én øvelse per linje.
+- Sykkel- og løpeøkter må ha steg, fra Planlegg eller økteditoren på intervals.icu. Styrkeøkter leses fra beskrivelsen, med én øvelse per linje.
 
 ## Øktvisning
 
@@ -112,7 +134,7 @@ Tåhev: 80 kg × 15 (i smithmaskin)
 
 ## På iPhone
 
-Styrke virker i Safari. Legg Tråkk til på Hjem-skjermen (Del-knappen, så «Legg til på Hjem-skjerm»), så åpnes den som en egen app:
+Styrke og Planlegg virker i Safari. Legg Tråkk til på Hjem-skjermen (Del-knappen, så «Legg til på Hjem-skjerm»), så åpnes den som en egen app:
 
 - Safari kan slette data for nettsider du ikke har brukt på sju dager. Appen på Hjem-skjermen har sin egen lagring og mister ikke historikken på den måten.
 - Lagringen er atskilt fra Safari. Legg derfor inn API-nøkkelen i appen, og logg øktene der.
@@ -122,11 +144,11 @@ Historikken ligger på enheten du trener på: det du logger på telefonen, vises
 
 ## Personvern
 
-Tråkk har ingen egen server, ingen innlogging og ingen sporing. Alt lagres bare i nettleseren din: innstillinger, API-nøkkel, ruter, økter og planen som er hentet fra intervals.icu.
+Tråkk har ingen egen server, ingen innlogging og ingen sporing. Alt lagres bare i nettleseren din: innstillinger, API-nøkkel, ruter, økter, utkast og det som er hentet fra intervals.icu.
 
 Data sendes bare hit:
 
-- **intervals.icu**, når Tråkk henter planlagte økter eller laster opp en økt. Da sendes API-nøkkelen og øktfilen. Uten API-nøkkel kontakter Tråkk ikke intervals.icu, og fjerner du nøkkelen, slettes planen fra enheten.
+- **intervals.icu**, når Tråkk henter kalenderen, planene og sonene dine, laster opp en økt, eller når du sender noe fra Planlegg. Da sendes API-nøkkelen og økta. Uten API-nøkkel kontakter Tråkk ikke intervals.icu, og fjerner du nøkkelen, slettes det som er hentet derfra.
 - **OpenStreetMap, BRouter og Open-Meteo**, når du bruker Ruter. Da sendes kartutsnittet og punktene i ruten.
 
 Siden laster ingen skrifttyper eller skript fra andre nettsteder, og en innholdsregel (CSP) i siden sperrer all annen kontakt. Under Innstillinger kan du slette alle data på enheten.
@@ -141,14 +163,19 @@ npm test                       # alt, tre deler om gangen
 npm test -- tilkobling rulle   # bare noen deler
 ```
 
-Delene er `sykkel`, `lop`, `styrke`, `iphone`, `nettbrett`, `tilkobling`, `rulle`, `knapper` og `import`.
+Delene er `sykkel`, `lop`, `styrke`, `iphone`, `nettbrett`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `planlegg`, `plansending`, `planer` og `planmobil`.
 
 Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. Enhetene oppfører seg som i Chrome: de kan falle ut, henge, svare feil eller tregt, og rulla svarer på hver kommando. Testene kontrollerer at Tråkk kobler til igjen, at ingen gamle verdier blir stående, og at rulla får riktig mål. De kontrollerer også klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, import og statistikk, og at FIT-filene kan leses av Garmins offisielle leser. I tillegg kontrollerer de øktvisningen på nettbrett, stående og liggende: at alt får plass uten rulling, stegpanelet og teksten fra økta.
 
-Testene bruker ikke ekte utstyr. Endringer i Bluetooth-delen må også prøves med sensorene.
+Planlegg testes mot et liksom-intervals.icu (`tests/icu.js`) med oppdiktede økter. Det leser øktteksten på egen hånd, husker alt som sendes, og kan svikte underveis: tapt svar, brudd, for mange kall, og økter som avvises. En del av testene trykker tilfeldig rundt og kontrollerer at kalenderen etterpå er den samme begge steder. 20 000 tilfeldige økter skrives ut og leses tilbake for å se at de betyr det samme.
+
+Filene i `plan/` lastes først når Planlegg åpnes, med en kontrollsum i adressen så nettleseren ikke blander gammelt og nytt. Kjør `npm run sum` etter endringer der. Testene sier fra hvis det er glemt.
+
+Testene bruker ikke ekte utstyr, og ikke den ekte tjenesten. Endringer i Bluetooth-delen må også prøves med sensorene.
 
 ## Takk
 
 Zwift Click-protokollen er basert på det åpne prosjektet SwiftControl/BikeControl av Jonas Bark.
 Tymewear-protokollen er basert på det åpne prosjektet Tyme4All.
 Kartet bruker Leaflet (BSD-lisens), som ligger i `vendor/leaflet`.
+Muskelfiguren bygger på react-native-body-highlighter av ELABBASSI Hicham (MIT-lisens). Lisensteksten står i `plan/figur.js`.

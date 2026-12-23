@@ -4,9 +4,27 @@ const K=require('../plan/kjerne.js');
 const TH={ride:{p:250,h:165,max:185},run:{s:1000/270,p:280,h:170,max:188},swim:{s:100/105,h:160}};
 const strip=x=>JSON.parse(JSON.stringify(x,(k,v)=>k==='raw'?undefined:v));
 
+/* tilfeldige økter med rare tekster. Skrevet ut og lest tilbake skal de bety det samme */
+function fuzz(n,seed){
+  const R=()=>(seed=Math.imul(seed^seed>>>15,2246822519)+0x9e3779b9|0,((seed^seed>>>13)>>>0)/4294967296),ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pick=a=>a[ri(0,a.length-1)];
+  const CUE=['','','','Hold igjen','5 min rolig','Hold 90 rpm','4x fort','85% følelse','Z2 følelse','Puls under 150bpm','30 sekunder','til 10:30','Crawl','Teknikk 3 slag','- strek først','ramp opp','free','press lap','2km igjen','50/50','Pace','HR','LTHR','200w','intensity=rest','Hold 4:30/km','100 m fort','1h30','ÆØÅ test','a  b   c','8m','Drag 1: hardt','fart 1.46-1.49 per 100','1,5 km','3 x 10','Warmup','Cooldown','Pool length: 50m','Bein (uten plate)','MMP 5m 90%','30s','15"',"5'",'I3','70%'];
+  const NOTE=['','','Rolig dag','4x\nrare greier','- strek i notat','5m 80% i notat','Warmup','Se https://example.com/a?b=1','Pool length: 50m er kult','1. Først\n2. Så','Spis 60 g/t'];
+  const T={ride:[['p','%',40,90],['p','abs',90,300],['h','%',60,100],['h','abs',100,180],['p','z',1,6]],run:[['s','%',60,105],['s','abs',200,500],['h','%',60,100],['p','%',60,110],['p','abs',150,400],['h','z',1,5],['s','z',1,5]],swim:[['s','%',70,105],['s','abs',75,160],['h','%',60,100]]};
+  const tgt=sp=>{if(R()<.15)return null;const [m,u,lo,hi]=pick(T[sp]),a=ri(lo,hi),pace=u==='abs'&&m==='s';return {m,u,a,b:u==='z'?Math.min(7,a+ri(0,1)):pace?a-ri(0,15):a+ri(0,12),...(pace?{per:sp==='swim'?'100m':'km'}:{})}};
+  const step=(sp,kind)=>{const s={k:'s',kind,txt:pick(CUE),t:kind==='r'&&R()<.6?null:tgt(sp),sec:null,m:null};if(R()<(sp==='swim'?.85:.35))s.m=sp==='swim'?ri(1,20)*25:pick([400,1000,1500,5000,21100]);else s.sec=pick([5,20,45,60,90,150,300,390,750,3600,5400]);
+    if(!s.t&&sp==='ride'&&kind!=='r')s.free=true;if(s.t&&s.t.u==='%'&&R()<.2)s.ramp=true;if(sp!=='swim'&&R()<.2){const c=sp==='run'?ri(150,180):ri(60,110);s.cad=[c,c+pick([0,5])];if(sp==='run')s.spm=true}return s};
+  const say=s=>[s.kind||'',s.sec??'',s.m??'',K.targetTxt(s.t)||'',!!s.ramp,s.cad?s.cad.join('-'):''].join('|'),flat=L=>L.filter(x=>x.k!=='t').map(x=>x.k==='r'?x.n+'x['+x.steps.map(say)+']':say(x)).join(' ; ');
+  for(let i=0;i<n;i++){
+    const sp=pick(['ride','run','swim']),items=[];if(R()<.6)items.push(step(sp,'w'));for(let j=ri(1,4);j--;)items.push(R()<.5?{k:'r',n:ri(2,12),txt:'',steps:Array.from({length:ri(1,3)},(_,q)=>step(sp,q&&R()<.6?'r':''))}:step(sp,R()<.1?'r':''));if(R()<.6)items.push(step(sp,'c'));
+    const w={pool:sp==='swim'?pick([25,50,33]):null,poolY:false,note:pick(NOTE),items},o={sport:sp,css:sp==='swim'?105:0},x=K.write(w,o),P=K.parse(x);if(flat(P.items)!==flat(items)||(P.pool||null)!==w.pool||K.write(P,o)!==x)return {i,x,inn:flat(items),ut:flat(P.items)};
+  }
+  return null;
+}
+
 module.exports=({ok})=>({
   async kjerne(){
     console.log('10. Planlegg, kjernen: øktspråk, soner, regler og planer');
+    ok(!require('./versjon').stale().length,'kontrollsummene i index.html stemmer med filene i plan/ (npm run sum)',require('./versjon').stale().map(x=>x[0]).join(', '));
     const eq=(a,b,w)=>ok(a===b,w,a===b?'':JSON.stringify(a)+' ≠ '+JSON.stringify(b));
 
     /* datoer: over sommertid, årsskifte og skuddår */
@@ -21,6 +39,9 @@ module.exports=({ok})=>({
     const wrong=Object.entries(forms).filter(([t,e])=>sig(one(t))!==e);
     ok(!wrong.length,Object.keys(forms).length+' skrivemåter for steg leses riktig',wrong.map(([t,e])=>t+': '+sig(one(t))+' ≠ '+e).join(' ; '));
     ok(!K.parse('- Knebøy 3x12\n- Planke 3x40s').items.length&&K.parse('- Knebøy 3x12').odd.length===1,'styrkelinjer er ikke steg, og beholdes som tekst');
+
+    const fz=fuzz(20000,7);ok(!fz,'20 000 tilfeldige økter betyr det samme når teksten leses tilbake',fz?JSON.stringify(fz):'');
+    ok(K.autoName(K.parse('4x\n- 12m30s 92%\n- 3m 50% intensity=rest').items,'ride',TH)==='4 × 12 min 30 s I3','sekundene i et drag er med i navnet',K.autoName(K.parse('4x\n- 12m30s 92%\n- 3m 50% intensity=rest').items,'ride',TH));
 
     /* hel økt: tekst over og under, oppvarming, gjentakelse og nedtrapping */
     const A='Rolig økt på rulla.\nJevn tråkk.\n\nWarmup\n- 12m ramp Z1-Z2 HR\n\n5x\n- Hold igjen 6m 98% LTHR intensity=interval\n- 2m Z1 HR intensity=rest\n\nCooldown\n- 10m Z1 HR\n\nHusk mat etterpå.';

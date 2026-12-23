@@ -36,6 +36,9 @@ const round=(v,s=1)=>Math.round(v/s)*s,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const nf=(v,d=0)=>{const t=(+v).toFixed(d);return (d?t.replace(/\.?0+$/,''):t).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0')};
 const mmss=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+':'+p2(m):m)+':'+p2(s%60)};
 /* varighet i løpende tekst: «45 min», «1 t 30 min», «30 s» */
+/* det du har skrevet, uten mellomrom i endene. Er det ellers som før, er det uendret */
+const tidy=(v,old)=>v.trim()===(old||'').trim()?old||'':v.trim();
+const hx=s=>s>=600&&s<3600&&s%60?Math.floor(s/60)+' min '+s%60+' s':hm(s);     // lengden på ett steg: sekundene er med
 const hm=s=>{s=Math.round(s);if(s<60)return s+' s';if(s<600&&s%60)return Math.floor(s/60)+' min '+(s%60)+' s';const m=Math.round(s/60),h=Math.floor(m/60);return h?h+' t'+(m%60?' '+m%60+' min':''):m+' min'};
 const kmTxt=(m,sport)=>sport==='swim'&&m<10000?Math.round(m)+' m':m>=1000?nf(m/1000,m%1000?(m%100?2:1):0)+' km':nf(m)+' m';
 
@@ -293,7 +296,7 @@ function live(t,sport,th){
 /* ---------- navn på økta ---------- */
 function autoName(items,sport,th,cfg){
   const M=measure(items,sport,th,cfg);if(!M.n)return SPORT[sport]?SPORT[sport].n:'Økt';
-  const zs=s=>zoneOf(sport,MAIN[sport]||'p',(e=>(e[0]+e[1])/2)(effort(s,sport,th,cfg)),cfg),len=s=>s.m!=null?kmTxt(s.m,sport):hm(s.sec);
+  const zs=s=>zoneOf(sport,MAIN[sport]||'p',(e=>(e[0]+e[1])/2)(effort(s,sport,th,cfg)),cfg),len=s=>s.m!=null?kmTxt(s.m,sport):hx(s.sec);
   const work=steps(items).filter(s=>!s.kind),total=sport==='swim'?kmTxt(round(M.m,25),sport):work.length&&work.every(s=>s.m!=null)&&sport!=='ride'?kmTxt(round(M.m,100)):hm(round(M.sec,60));
   const reps=(items||[]).filter(x=>x.k==='r'&&x.n>1&&x.steps.some(s=>s.kind!=='r'));
   let best=null;
@@ -457,12 +460,17 @@ function standard(cfg){
 const isW=e=>e.cat==='WORKOUT',isRace=e=>/^RACE/.test(e.cat),isOff=e=>/^(HOLIDAY|SICK|INJURED)$/.test(e.cat);
 /* en oppføring over flere dager slutter dagen etter ved midnatt på intervals.icu */
 const endIn=(a,b)=>{const s=a.slice(0,10);if(!b)return s;let e=b.slice(0,10);if(/T00:00(:00)?$/.test(b)&&e>s)e=addDays(e,-1);return e<s?s:e};
+/* slagene som kan endres herfra. Resten (mål, sesongstart og FTP satt for hånd) vises, men endres på intervals.icu */
+const KNOWN=/^(WORKOUT|RACE_[ABC]|NOTE|HOLIDAY|SICK|INJURED)$/,FIXN={TARGET:'Mål',SEASON_START:'Sesongstart',SET_EFTP:'eFTP satt for hånd'};
+/* økt uten steg som intervals.icu kan lese: belastningen regnes ikke ut der, så den må sendes med */
+const loose=e=>isW(e)&&(sportOf(e.type)==='str'||!hasSteps(parse(e.desc||'').items));
 function fromIcu(x){
   const date=String(x.start_date_local||'').slice(0,10),er=x.end_date_local?String(x.end_date_local):null,end=endIn(String(x.start_date_local||''),er);
-  return {key:'e'+x.id,id:x.id,uid:x.uid||null,cat:x.category||'WORKOUT',date,end,...(er?{er,d0:date,e0:end}:{}),time:String(x.start_date_local||'').slice(11,19)||'00:00:00',
-    type:x.type||'',name:x.name||'',desc:x.description||'',sec:x.moving_time||x.time_target||0,dist:x.distance||x.distance_target||0,load:x.icu_training_load??null,tags:x.tags||[],
+  const cat=x.category||'WORKOUT',fix=!KNOWN.test(cat),goal=[x.time_target?hm(x.time_target):'',x.distance_target?kmTxt(x.distance_target):'',x.load_target?x.load_target+' i belastning':''].filter(Boolean).join(', ');
+  return {key:'e'+x.id,id:x.id,uid:x.uid||null,cat,date,end,...(er?{er,d0:date,e0:end}:{}),time:String(x.start_date_local||'').slice(11,19)||'00:00:00',
+    type:x.type||'',name:x.name||(fix?(FIXN[cat]||'Oppføring')+(cat==='TARGET'?(x.type?' '+SPORT[sportOf(x.type)].n.toLowerCase():'')+(goal?': '+goal:''):''):''),desc:x.description||'',sec:x.moving_time||x.time_target||0,dist:x.distance||x.distance_target||0,load:x.icu_training_load??null,tags:x.tags||[],
     indoor:!!x.indoor,target:x.target||'AUTO',carbs:x.carbs_per_hour||null,avail:x.training_availability||null,color:x.color||null,week:!!x.for_week,
-    lock:!!(x.athlete_cannot_edit||x.structure_read_only),doc:x.workout_doc&&x.workout_doc.steps?{steps:x.workout_doc.steps}:null,upd:x.updated||null,err:(x.push_errors||[]).map(p=>({s:p.service||'',m:p.message||''}))};
+    lock:!!(x.athlete_cannot_edit||x.structure_read_only)||fix,...(fix?{fix:true}:{}),doc:x.workout_doc&&x.workout_doc.steps?{steps:x.workout_doc.steps}:null,upd:x.updated||null,err:(x.push_errors||[]).map(p=>({s:p.service||'',m:p.message||''}))};
 }
 /* sluttdatoen har samme skrivemåte som den kom med, og følger med når oppføringen flyttes. Uten sluttdato fra før sendes den bare når oppføringen varer flere dager */
 const endOut=e=>{const end=e.end||e.date;
@@ -479,7 +487,7 @@ function toIcu(e,only){
     if(only){b[FIELD[k]]=v??null;continue}
     if(v==null||v===''||k==='sec'&&!v||k==='dist'&&!v||k==='indoor'&&!v||k==='tags'&&!v.length||k==='target'&&v==='AUTO')continue;
     b[FIELD[k]]=v}
-  if(!only){if(e.uid)b.uid=e.uid;b.category=e.cat}
+  if(!only){if(e.uid)b.uid=e.uid;b.category=e.cat;if(e.week)b.for_week=true;if(e.load&&loose(e))b.icu_training_load=Math.round(e.load)}
   return b;
 }
 const EMPTY=()=>({add:{},mod:{},del:{},was:{},clash:{},lib:{},plans:{}});
@@ -695,7 +703,7 @@ const toPlan=(evs,start,p)=>{const items=evs.map(({key,id,uid,date,end,time,grp,
   return {...p,items,weeks:Math.max(p.weeks||1,...items.map(x=>Math.floor((x.day+(x.cat==='NOTE'?0:x.days-1))/7)+1))}};
 /* perioder i planen eller kalenderen: notater over minst en uke */
 const blocksOf=evs=>evs.filter(e=>e.cat==='NOTE'&&!e.week&&diffDays(e.end||e.date,e.date)>=6).map(e=>({name:e.name,from:e.date,to:e.end}));
-const toWorkout=(x,folder)=>{const b={folder_id:folder,name:x.name||'Økt',description:x.desc||'',type:x.type||'Workout'};if(x.day!=null)b.day=x.day;if(x.sec)b.moving_time=x.sec;if(x.dist)b.distance=x.dist;if(x.tags&&x.tags.length)b.tags=x.tags;if(x.indoor)b.indoor=true;if(x.target&&x.target!=='AUTO')b.target=x.target;if(x.carbs)b.carbs_per_hour=x.carbs;if(x.days>1)b.days=x.days;if(x.time)b.time=x.time;if(x.cat==='NOTE'){b.type='Note';delete b.moving_time}return b};
+const toWorkout=(x,folder)=>{const b={folder_id:folder,name:x.name||'Økt',description:x.desc||'',type:x.type||'Workout'};if(x.day!=null)b.day=x.day;if(x.sec)b.moving_time=x.sec;if(x.dist)b.distance=x.dist;if(x.tags&&x.tags.length)b.tags=x.tags;if(x.indoor)b.indoor=true;if(x.target&&x.target!=='AUTO')b.target=x.target;if(x.carbs)b.carbs_per_hour=x.carbs;if(x.days>1)b.days=x.days;if(x.time)b.time=x.time;if(x.color)b.color=x.color;if(x.week)b.for_week=true;if(x.load&&loose({...x,cat:x.cat||'WORKOUT'}))b.icu_training_load=Math.round(x.load);if(x.cat==='NOTE'){b.type='Note';delete b.moving_time}return b};
 
 /* ---------- konkurranse og ernæring ----------
    etapper: {sport, m, goal: sekunder per 100 m (svøm) eller per km (løp), eller km/t (sykkel)}, bytter: t1 og t2 i sekunder.
@@ -781,7 +789,7 @@ function check(e,got,o={}){
 }
 
 return {toDay,fromDay,addDays,diffDays,wday,monday,isoWeek,dShort,dLong,isDate,DAGER,DAG2,MND,SPORT,SPORTS,sportOf,round,clamp,nf,mmss,hm,kmTxt,readDur,readDist,durTxt,distTxt,targetTxt,parseStep,parse,write,stepTxt,steps,touch,hasSteps,flat,cleanCue,
-  BND,AIM,MAIN,INAME,okBnd,bounds,zoneOf,aim,pct,effort,speed,measure,TAGS,tagOf,evTag,withTag,live,autoName,quick,docFlat,docDiff,toDoc,strLine,strParse,strWrite,strSec,mk,standard,
+  BND,AIM,MAIN,INAME,okBnd,bounds,zoneOf,aim,pct,effort,speed,measure,TAGS,tagOf,evTag,withTag,live,autoName,quick,docFlat,docDiff,hx,tidy,toDoc,strLine,strParse,strWrite,strSec,mk,standard,
   isW,isRace,isOff,fromIcu,toIcu,EMPTY,view,sortEv,change,remove,drop,rebase,moveTo,count,weekSum,pair,heavyLegs,isHard,warnings,restDay,timeOff,
   GOAL,WEEK,buildPlan,session,planFromIcu,placePlan,toPlan,blocksOf,toWorkout,legSec,race,carbAim,fuel,raceText,raceRead,goalTxt,cssOf,review,check};
 });

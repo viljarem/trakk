@@ -63,7 +63,7 @@ function mini(items,sport,th,cfg,h=30){
 }
 
 /* ---------- økta med ord ---------- */
-const len=(s,sport)=>s.m!=null?K.kmTxt(s.m,sport):K.hm(s.sec);
+const len=(s,sport)=>s.m!=null?K.kmTxt(s.m,sport):K.hx(s.sec);
 const zone=(s,sport,th,cfg)=>{const [a,b]=K.effort(s,sport,th,cfg);return a||b?K.zoneOf(sport,K.MAIN[sport]||'p',(a+b)/2,cfg):0};
 /* «I3 · 220–240 W» */
 function aimTxt(s,sport,th,cfg){

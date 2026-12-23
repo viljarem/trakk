@@ -3,7 +3,7 @@
 'use strict';
 const P=root.TraakkPlanDel,{st,K,U,plural}=P,{esc,I,SI}=U,{ark,shut}=P,BATCH=40;
 const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms));
-let S=null,re=()=>{},open={};                          // S = sendingen som pågår: {n, of, bad, done, err, note}
+let S=null,re=()=>{},open={};                          // S = sendingen som pågår: {n, of, bad (sendt, men bør sjekkes), no (avvist), done, err}
 
 /* ---------- oversikten ---------- */
 const T={add:['Ny',I.plus],mod:['Endret',I.sync],del:['Fjernes',I.x]};
@@ -21,14 +21,14 @@ function html(){
   if(S&&S.done)return `<div class="sent${S.bad.length?' w':''}"><span>${S.bad.length?I.warn:I.ok}</span><h4>${S.bad.length?'Sendt, men sjekk dette':plural(S.of,'endring er','endringer er')+' sendt'}</h4><p>${S.ev?'Øktene ligger på intervals.icu, som sender dem videre til klokka hvis du har koblet til Garmin der. Det kan ta noen minutter.':'Biblioteket på intervals.icu er oppdatert.'}</p></div>${S.bad.length?`<ul class="rvl">${S.bad.map(b=>`<li class="rv"><span class="et"><b>${esc(b.n)}</b>${b.t.map(t=>`<small class="cl">${I.warn}${esc(t)}</small>`).join('')}</span></li>`).join('')}</ul>`:''}`;
   if(S&&!S.err)return `<div class="sent"><h4>Sender …</h4><div class="pb"><i style="width:${Math.round(S.n/Math.max(1,S.of)*100)}%"></i></div><p>${S.n} av ${S.of}. La Tråkk være åpen til det er ferdig.</p></div>`;
   if(!n)return '<p class="xsum">Det er ingen endringer.</p>';
-  return `${S&&S.err?`<div class="tip in w"><p><b>${esc(S.err)}</b>${S.n?` ${S.n} av ${S.of} ble sendt.`:''} ${S.stop?'':'Resten ligger klart her, og sendes ikke dobbelt når du prøver igjen.'}</p></div>`:''}${st.note?`<div class="tip in w"><p>${esc(st.note)}</p></div>`:''}
+  return `${S&&S.err?`<div class="tip in w"><p><b>${esc(S.err)}</b>${S.n?` ${S.n} av ${S.of} ble sendt.`:''} ${S.no.length?'Rett opp eller ta bort det som er avvist, og prøv igjen.':'Resten ligger klart her, og sendes ikke dobbelt når du prøver igjen.'}</p>${S.no.length?`<ul class="rvl">${S.no.map(b=>`<li class="rv"><span class="et"><b>${esc(b.n)}</b><small class="cl">${I.warn}${esc(b.t)}</small></span></li>`).join('')}</ul>`:''}</div>`:''}${st.note?`<div class="tip in w"><p>${esc(st.note)}</p></div>`:''}
   <p class="xsum">${P.S.key?'Dette endres på intervals.icu når du sender. Alt annet i kalenderen din blir som det er.':'Endringene ligger bare på denne enheten. Legg inn API-nøkkelen, så kan de sendes til intervals.icu og videre til klokka.'}</p>${listHtml()}`;
 }
 const foot=()=>S&&S.done?'<button class="btn" data-x="ok">Ferdig</button>':S&&!S.err?'':!K.count(st.D)?'<button class="btn sec" data-x="ok">Lukk</button>':P.S.key?`<button class="btn" data-x="send">${S&&S.err?'Prøv igjen':'Send til intervals.icu'}</button>`:'<button class="btn" data-x="key">Legg inn nøkkel</button>';
 function review(){
   if(S&&(S.done||S.err))S=null;
   const busy=()=>S&&!S.done&&!S.err;
-  re=ark({id:'rev',title:'Se over',html,foot,back:()=>{if(busy())return P.C.toast('Vent til alt er sendt');S=null;st.note='';shut();P.paint()},
+  re=ark({id:'rev',title:'Se over',html,foot,end:()=>{if(busy())return P.C.toast('Vent til alt er sendt');S=null;st.note='';shut();P.paint()},
     on:{ok:()=>{S=null;st.note='';shut();P.paint()},send:()=>{st.note='';send()},key:()=>keySheet(review),grp:n=>{open[n]=!open[n];re()},
       drop:k=>{const [t,id]=k.split('|');P.edit(D=>{if(t==='e')K.drop(D,id);else if(t==='l')delete D.lib[id];else delete D.plans[id]},'',st);re()},
       dropg:n=>{P.edit(D=>{for(const k in D.add)if(D.add[k].grp===n)delete D.add[k]},'',st);re()}}});
@@ -45,55 +45,67 @@ function keySheet(back){
 async function req(path,o){for(let i=0;;i++)try{return await P.req(path,o)}catch(e){if(e.status!==429||i>3)throw e;await wait(1500*(i+1))}}
 const tick=n=>{S.n+=n;re()};
 const bad=(n,t)=>{if(t.length)S.bad.push({n:n||'Økt',t})};
+/* godtar ikke intervals.icu akkurat denne, skal de andre fram likevel. Den avviste blir liggende i utkastet, med forklaring */
+const refused=e=>e.status>=400&&e.status<500&&![401,408,429].includes(e.status),no=(n,e)=>S.no.push({n:n||'Økt',t:e.message});
 const chunks=(a,n)=>Array.from({length:Math.ceil(a.length/n)},(_,i)=>a.slice(i*n,i*n+n));
 const setBase=e=>{const i=st.base.findIndex(x=>x.id===e.id);if(i>=0)st.base[i]=e;else st.base.push(e)};
 async function sendEvents(){
   const D=st.D,A=Object.values(D.add).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.seq||0)-(b.seq||0));
   /* uid gjør at en økt som alt er kommet fram, oppdateres i stedet for å bli lagt inn to ganger */
-  for(const L of chunks(A,BATCH)){
-    const got=await req('/events/bulk?upsertOnUid=true&updatePlanApplied=false',{method:'POST',body:L.map(e=>K.toIcu(e))})||[],by=new Map(got.map(x=>[x.uid,x]));
+  for(const Q=chunks(A,BATCH);Q.length;){
+    const L=Q.shift();let got;
+    try{got=await req('/events/bulk?upsertOnUid=true&updatePlanApplied=false',{method:'POST',body:L.map(e=>K.toIcu(e))})||[]}
+    catch(x){if(!refused(x))throw x;if(L.length>1)Q.unshift(...L.map(e=>[e]));else no(L[0].name,x);continue}
+    const by=new Map(got.map(x=>[x.uid,x]));
     L.forEach((e,i)=>{const x=by.get(e.uid)||(got.length===L.length&&got[i].name===e.name?got[i]:null);bad(e.name,K.check(e,x));if(x){setBase(K.fromIcu(x));delete D.add[e.key]}});P.keep();tick(L.length);
   }
   const by=new Map(st.base.map(e=>[String(e.id),e]));
   for(const id of Object.keys(D.mod)){
     const only=D.mod[id],e={...by.get(id),...only},b=K.toIcu(e,only);
-    if(Object.keys(b).length){const x=await req('/events/'+id,{method:'PUT',body:b});bad(e.name,K.check(e,x,{only}));if(x&&x.id)setBase(K.fromIcu(x))}
+    if(Object.keys(b).length){let x;try{x=await req('/events/'+id,{method:'PUT',body:b})}catch(q){if(!refused(q))throw q;no(e.name,q);continue}bad(e.name,K.check(e,x,{only}));if(x&&x.id)setBase(K.fromIcu(x))}
     delete D.mod[id];delete D.was[id];delete D.clash[id];P.keep();tick(1);
   }
-  for(const L of chunks(Object.keys(D.del),100)){
-    await req('/events/bulk-delete',{method:'PUT',body:L.map(id=>({id:+id}))});
+  for(const Q=chunks(Object.keys(D.del),100);Q.length;){
+    const L=Q.shift();
+    try{await req('/events/bulk-delete',{method:'PUT',body:L.map(id=>({id:+id}))})}
+    catch(x){if(!refused(x))throw x;if(L.length>1){Q.unshift(...L.map(id=>[id]));continue}if(x.status!==404){no((by.get(L[0])||{}).name,x);continue}}
     for(const id of L){st.base=st.base.filter(e=>String(e.id)!==id);delete D.del[id];delete D.was[id];delete D.clash[id]}P.keep();tick(L.length);
   }
 }
 const wkey=x=>[x.day??'',x.name||'',(x.description||'').trim()].join('|');
-/* legger økter i en mappe. Etter et brudd sjekkes det først hva som alt ligger der, for her finnes det ingen uid */
+/* legger økter i en mappe. Etter et brudd sjekkes det først hva som alt ligger der, for her finnes det ingen uid. Gir tilbake de som ble avvist */
 async function addTo(fid,L,again){
-  if(again){const had=(await req('/folders/'+fid+'/workouts')||[]).map(wkey);L=L.filter(x=>{const i=had.indexOf(wkey(x));if(i>=0)had.splice(i,1);return i<0})}
-  for(const c of chunks(L,BATCH))await req('/workouts/bulk',{method:'POST',body:c});
+  const out=[];if(again){const had=(await req('/folders/'+fid+'/workouts')||[]).map(wkey);L=L.filter(x=>{const i=had.indexOf(wkey(x));if(i>=0)had.splice(i,1);return i<0})}
+  for(const Q=chunks(L,BATCH);Q.length;){const c=Q.shift();try{await req('/workouts/bulk',{method:'POST',body:c})}catch(x){if(!refused(x))throw x;if(c.length>1)Q.unshift(...c.map(w=>[w]));else{no(c[0].name,x);out.push(c[0])}}}
+  return out;
 }
 async function sendLib(){
   const D=st.D,E=Object.entries(D.lib||{}),add=E.filter(([,x])=>!x.wid&&!x.del);
-  for(const [k,x] of E)if(x.wid){if(x.del)await req('/workouts/'+x.wid,{method:'DELETE'}).catch(e=>{if(e.status!==404)throw e});else{const b=K.toWorkout(x);delete b.folder_id;await req('/workouts/'+x.wid,{method:'PUT',body:b})}delete D.lib[k];P.keep();tick(1)}
+  for(const [k,x] of E)if(x.wid){
+    const b=x.del?undefined:K.toWorkout(x);if(b)delete b.folder_id;
+    try{await req('/workouts/'+x.wid,{method:b?'PUT':'DELETE',body:b})}catch(e){if(!refused(e))throw e;if(b||e.status!==404){no(x.name,e);continue}}
+    delete D.lib[k];P.keep();tick(1);
+  }
   if(add.length){
     await P.loadFolders(true);if(st.fErr)throw new Error(st.fErr);
     let f=P.homeF();if(!f)f=await req('/folders',{method:'POST',body:{type:'FOLDER',name:P.HOME,description:'Økter lagret fra Tråkk'}});
     if(!f||!f.id)throw new Error('intervals.icu lagde ikke mappa til øktene');
-    const again=D.libTry;D.libTry=true;P.keep();await addTo(f.id,add.map(([,x])=>K.toWorkout({cat:'WORKOUT',...x},f.id)),again);
-    for(const [k] of add){P.setFav(k,false);delete D.lib[k]}delete D.libTry;P.keep();tick(add.length);
+    const again=D.libTry,W=add.map(([,x])=>K.toWorkout({cat:'WORKOUT',...x},f.id));D.libTry=true;P.keep();const out=await addTo(f.id,W,again),ok=add.filter((x,i)=>!out.includes(W[i]));
+    for(const [k] of ok){P.setFav(k,false);delete D.lib[k]}delete D.libTry;P.keep();tick(ok.length);
   }
 }
 async function sendPlans(){
   const D=st.D;
-  for(const k of Object.keys(D.plans||{})){
+  for(const k of Object.keys(D.plans||{}))try{
     const p=D.plans[k],again=!!p.sent;let fid=p.fid;
     if(!fid&&again){await P.loadFolders(true);const f=(st.fold||[]).find(f=>f.type==='PLAN'&&f.own&&f.name===p.name&&!f.children.length);if(f)fid=f.id}
     if(!fid){p.sent=true;P.keep();const f=await req('/folders',{method:'POST',body:{type:'PLAN',name:p.name,description:p.note||'',duration_weeks:p.weeks}});if(!f||!f.id)throw new Error('intervals.icu lagde ikke planen');fid=f.id}
-    p.fid=fid;P.keep();await addTo(fid,p.items.map(x=>K.toWorkout(x,fid)),again);delete D.plans[k];P.keep();tick(1);
-  }
+    p.fid=fid;P.keep();if((await addTo(fid,p.items.map(x=>K.toWorkout(x,fid)),again)).length)continue;delete D.plans[k];P.keep();tick(1);
+  }catch(e){if(!refused(e))throw e;no(D.plans[k].name,e)}
 }
 async function send(){
   if(S&&!S.err)return;const D=st.D,seen=new Set(Object.keys(D.clash||{})),hasEv=()=>Object.keys(D.add).length+Object.keys(D.mod).length+Object.keys(D.del).length;
-  S={n:0,of:K.count(D),bad:[],ev:hasEv()>0};re();
+  S={n:0,of:K.count(D),bad:[],no:[],ev:hasEv()>0};re();
   try{
     if(S.ev){
       /* hent kalenderen på nytt rett før sending. Er noe endret i mellomtiden, stopper vi og viser det */
@@ -102,6 +114,7 @@ async function send(){
       S.of=K.count(D);await sendEvents();
     }
     await sendLib();await sendPlans();
+    if(S.no.length)throw new Error(plural(S.no.length,'endring','endringer')+' ble ikke godtatt av intervals.icu.');
     S.done=true;st.undo=[];P.cache();P.keep();P.C.log('Planlegg: '+S.of+' endringer sendt'+(S.bad.length?', '+S.bad.length+' med merknad':''));
     P.C.refresh();P.loadFolders(true);setTimeout(()=>{if(P.isShown())P.load()},6000);              // feil fra klokka kommer litt etterpå
   }catch(e){S.err=e.message;if(S.n)st.undo=[];P.cache();P.keep();P.C.log('Sending: '+e.message)}
