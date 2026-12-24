@@ -38,6 +38,17 @@ Avklart: en liten graf over hele perioden, og ett tall per uke.
 - [ ] Starte fra dagens verdier på intervals.icu, så tallene stemmer med dem der
 - [ ] Oppdatere når en økt flyttes, endres eller tas bort
 
+### 4. Pågående planer: fortsette på en plan som alt ligger i kalenderen
+
+Planen under Planer og øktene i kalenderen er i dag to uavhengige ting. Legges planen inn på nytt, får alle øktene nye numre. Med «Behold» blir de liggende dobbelt, og med «Ta ut» byttes alt i ukene ut, også økter som ikke hører til planen.
+
+- [ ] Planen husker at den ligger i kalenderen, og fra hvilken uke
+- [ ] «Oppdater kalenderen» i stedet for å legge inn på nytt: bare nye, endrede og fjernede økter tas med
+- [ ] Økter som er gjort, passert eller endret i kalenderen, overskrives ikke uten at du får velge
+- [ ] «I kalenderen» under Planer blir «Pågående planer»: åpne planen, se hvor langt du er kommet, og fortsett derfra. I dag er «Ta ut» det eneste valget
+- [ ] Økter du legger til i kalenderen underveis, kan høre til planen, så «Ta ut» tar dem med
+- [ ] Vurdere: legge inn bare noen av ukene, for eksempel uke 1–4
+
 ## Innboks
 
 Ting som dukker opp underveis.
