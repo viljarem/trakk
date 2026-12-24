@@ -45,7 +45,8 @@ body.plan{padding-bottom:140px}
 .ssn{padding:10px 14px 8px;margin-bottom:14px}
 .blks,.mos{position:relative;height:18px}
 .blks:empty{height:4px}
-.blks span{position:absolute;top:0;height:16px;border-radius:5px;background:var(--card2);color:var(--ink2);font:600 11px/16px var(--font);padding:0 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-right:2px solid var(--card)}
+.blks button{position:absolute;top:0;height:16px;border-radius:5px;background:var(--card2);color:var(--ink2);font:600 11px/16px var(--font);padding:0 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-right:2px solid var(--card);text-align:left;cursor:pointer}
+.blks button::after{content:'';position:absolute;inset:-8px 0}
 .bars{position:relative;display:flex;height:84px;max-width:100%;touch-action:pan-y;cursor:pointer}
 .bars .cur{position:absolute;top:-2px;bottom:-2px;border-radius:7px;background:color-mix(in srgb,var(--blue) 14%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--blue) 45%,transparent);transition:left .2s,width .2s}
 .bars button{position:relative;flex:1 1 0;min-width:0;height:100%;padding:0 1px;display:flex;flex-direction:column-reverse;align-items:center;gap:1px;border-radius:5px}
@@ -156,7 +157,7 @@ body.plan{padding-bottom:140px}
 .obn .sp{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 17%,transparent);color:var(--c)}.obn .sp svg{width:25px;height:25px}
 #plan .obn input{flex:1;width:100%;border:0;background:none;padding:4px 0;font:700 26px/1.2 var(--font);letter-spacing:-.025em;outline:none;border-bottom:1.5px solid transparent;border-radius:0;text-overflow:ellipsis}#plan .obn input:focus{border-color:var(--blue)}
 .obgrid{display:grid;gap:14px;align-items:start}
-.obm,.obs{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.obm,.obs,.obk{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.obgrid{grid-template-columns:minmax(0,1fr) 340px;gap:20px}.obs{position:sticky;top:120px}.obgrid.wz{grid-template-columns:370px minmax(0,1fr)}.wz .obs{position:static}.wzp{position:sticky;top:120px}}
 #plan .obn+.hint{margin:0 2px 12px}
 .sums{display:flex;flex-wrap:wrap;gap:6px 26px;padding:0 4px}
@@ -196,6 +197,8 @@ body.plan{padding-bottom:140px}
 .fr select{padding-right:6px}
 .fr.chk{cursor:pointer;justify-content:space-between}.fr.chk>span{flex:1 1 60%}
 .fr.cue input{flex:1 1 150px}.fr .cad{width:96px}
+.se .fr .segc{max-width:100%;flex:0 1 auto;min-width:0}.se .fr .segc button{flex:1 1 auto;min-width:0;padding:0 10px;white-space:nowrap}
+@media(max-width:400px){.se .fr .segc button{padding:0 7px;font-size:12px}}
 .nog{font-style:normal;color:var(--ink2);font-size:15px}
 .stp3{display:inline-flex;align-items:center;background:var(--card2);border-radius:12px;flex:none}
 .stp3 button{width:40px;height:40px;display:grid;place-items:center;color:var(--blue);touch-action:manipulation}.stp3 button svg{width:16px;height:16px}

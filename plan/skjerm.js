@@ -21,9 +21,11 @@ const cfg=()=>Z.cfg,saveZ=()=>C.store.set('zones',Z);
 /* ---------- nett ---------- */
 async function req(path,o={}){
   if(!S.key)throw new Error('Legg inn API-nøkkelen først');
-  let r;try{r=await fetch('https://intervals.icu/api/v1/athlete/'+encodeURIComponent(S.ath||'0')+path,{method:o.method||'GET',headers:{...C.auth(),...(o.body!==undefined?{'Content-Type':'application/json'}:{})},...(o.body!==undefined?{body:JSON.stringify(o.body)}:{})})}
-  catch{throw Object.assign(new Error('Fikk ikke kontakt med intervals.icu'),{net:true})}
-  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch{}
+  /* et kall som henger, gir seg etter en stund, så «Sender …» ikke blir stående. Sending kan trygt gjentas: øktene har sitt eget merke og legges ikke inn to ganger */
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),o.method?60000:30000),lost=()=>Object.assign(new Error(ac.signal.aborted?'intervals.icu svarte ikke i tide':'Fikk ikke kontakt med intervals.icu'),{net:true});
+  let r,t;try{r=await fetch('https://intervals.icu/api/v1/athlete/'+encodeURIComponent(S.ath||'0')+path,{method:o.method||'GET',signal:ac.signal,headers:{...C.auth(),...(o.body!==undefined?{'Content-Type':'application/json'}:{})},...(o.body!==undefined?{body:JSON.stringify(o.body)}:{})});t=await r.text()}
+  catch{throw lost()}finally{clearTimeout(tm)}
+  let j=null;try{j=t?JSON.parse(t):null}catch{}
   if(!r.ok)throw Object.assign(new Error(r.status===401||r.status===403&&!o.method?'intervals.icu godtok ikke API-nøkkelen':r.status===403?'intervals.icu tillater ikke endringen':'intervals.icu svarte '+r.status+(j&&j.error?': '+String(j.error).slice(0,140):'')),{status:r.status});
   return j;
 }
@@ -56,7 +58,9 @@ function loadFolders(force,quiet){                      // quiet: den som ber om
   if(st.fBusy)return st.fNext=st.fNext||st.fBusy.then(()=>{st.fNext=null;return loadFolders(true,quiet)});      // det som er på vei, kan være eldre enn det som nettopp ble sendt
   st.fBusy=(async()=>{
     let r=null;
-    try{st.fold=(await req('/folders')||[]).filter(f=>f&&f.id).map(slim);st.fAt=Date.now();st.fErr='';st.fBad=0;C.DB.put('kv',{fold:st.fold,at:st.fAt,ath:S.ath},'planFold').catch(()=>{});r=P.refold()}
+    try{st.fold=(await req('/folders')||[]).filter(f=>f&&f.id).map(slim);st.fAt=Date.now();st.fErr='';st.fBad=0;
+      const fn=C.store.get('favNy',[]),hf=fn.length&&homeF();if(hf){for(const q of fn){const c=[...hf.children].reverse().find(c=>c.name===q.name&&(c.type||'Workout')===q.type);if(c)setFav('w'+c.id,true)}C.store.set('favNy',[])}     // stjerna følger økta når den har fått nummer på intervals.icu
+     C.DB.put('kv',{fold:st.fold,at:st.fAt,ath:S.ath},'planFold').catch(()=>{});r=P.refold()}
     catch(e){st.fErr=e.message;st.fBad=Date.now()}
     st.fBusy=null;if(r&&!quiet&&!P.fetched(r))told(r);paint();return r;
   })();
@@ -67,8 +71,13 @@ function loadFolders(force,quiet){                      // quiet: den som ber om
 function keep(){C.DB.put('kv',st.D,'planD').catch(e=>C.log('Utkast: '+e.message));C.store.set('planN',K.count(st.D))}
 const fit=e=>{e.p.weeks=Math.max(e.p.weeks,K.planWeeks(K.view(e.base,e.D),BASE));e.D.weeks=e.p.weeks};   // planen vokser når noe legges etter siste uke
 const saved=v=>v===st?keep():root.TraakkPlanDel.keepEd();
-function edit(fn,msg,v=V()){v.undo.push(JSON.stringify(v.D));if(v.undo.length>50)v.undo.shift();fn(v.D,v.base||[]);if(v!==st)fit(v);saved(v);paint();if(msg)C.toast(msg)}
-function undo(){const v=V(),s=v.undo.pop();if(!s)return;v.D=JSON.parse(s);if(v!==st&&v.D.weeks)v.p.weeks=v.D.weeks;saved(v);paint()}
+function edit(fn,msg,v=V()){v.undo.push(JSON.stringify(v.D));if(v.undo.length>50){v.undo.shift();if(v===st&&st.back&&--st.back.n<1)st.back=null}fn(v.D,v.base||[]);if(v!==st)fit(v);saved(v);paint();if(msg)C.toast(msg)}
+/* st.back = {n, u, e}: steget som la planen e i kalenderen eller blant utkastene, er nummer n i angrelista u */
+function undo(){
+  const v=V(),s=v.undo.pop();if(!s)return;v.D=JSON.parse(s);
+  if(v!==st){if(v.D.weeks)v.p.weeks=v.D.weeks;if(v.p.race&&v.D.raceDay!=null)v.p.race.day=v.D.raceDay}
+  else if(st.back&&st.back.u===st.undo&&st.undo.length<st.back.n){const e=st.back.e;st.back=null;st.ed=e;keep();root.TraakkPlanDel.keepEd();paint();C.toast('Angret. Planen er åpnet igjen');return}   // planen åpnes igjen, så den ikke blir borte
+  saved(v);paint()}
 const evs=()=>{const v=V();return st.ed?K.view(v.base,v.D).map(e=>({...e,isNew:!!v.on&&e.isNew,done:null})):K.pair(K.view(st.base,st.D),st.acts)};      // i en plan er bare det som skiller seg fra intervals.icu, nytt
 const find=k=>evs().find(e=>e.key===k);
 const put1=(D,x)=>{const u=uid(),e={cat:'WORKOUT',type:'',name:'',desc:'',sec:0,dist:0,load:null,tags:[],indoor:false,target:'AUTO',carbs:null,time:'00:00:00',end:x.date,...x,uid:u,key:'n'+u};delete e.id;delete e.doc;delete e.upd;delete e.err;delete e.done;delete e.mod;delete e.isNew;delete e.pa;delete e.pn;delete e.cal;D.add[e.key]=e;return e};
@@ -106,7 +115,8 @@ const fromW=(c,f)=>({cat:'WORKOUT',type:c.type||'Workout',name:c.name||'Økt',de
 function library(){
   const D=st.D.lib||{},o=[];
   for(const k in D)if(!D[k].del&&!D[k].wid)o.push({...D[k],id:k,src:'mine',fresh:true,sport:K.sportOf(D[k].type)});
-  for(const f of st.fold||[])if(f.type==='FOLDER')for(const c of f.children)if(!K.isNote(c)){const x=fromW(c,f);if(!(D[x.id]&&D[x.id].del))o.push(x)}
+  for(const f of st.fold||[])if(f.type==='FOLDER')for(const c of f.children)if(!K.isNote(c)){const x=fromW(c,f),d=D[x.id];if(d&&d.del)continue;
+    o.push(d?{...x,...d,id:x.id,wid:x.wid,src:x.src,folder:x.folder,sport:K.sportOf(d.type||x.type),fresh:true}:x)}        // det du har endret, men ikke sendt, vises som det er nå
   for(const t of C.tpls())o.push({...tplEv(t),id:'m-'+t.id,src:'mal',sport:'str'});
   return [...o,...stdLib()].map(x=>({...x,fav:isFav(x.id)}));
 }
@@ -128,7 +138,10 @@ function paint(){
 /* ---------- kalenderen ---------- */
 const mondays=E=>{
   if(st.ed)return Array.from({length:st.ed.p.weeks},(_,i)=>K.addDays(BASE,7*i));
-  const a=span().from,last=E.reduce((m,e)=>e.end>m?e.end:m,K.addDays(today(),105)),b=K.monday(last<span().to?last:span().to),o=[];for(let m=a;m<=b;m=K.addDays(m,7))o.push(m);return o;
+  /* fra åtte uker tilbake til det siste som ligger i kalenderen, også det du har lagt inn selv lenger fram enn det som hentes. Uka du står i, er alltid med */
+  const cap=K.addDays(K.monday(today()),7*110),loc=E.reduce((m,e)=>(e.isNew||e.id==null)&&e.end>m?e.end:m,''),srv=E.reduce((m,e)=>e.end>m?e.end:m,K.addDays(today(),105));
+  let a=span().from,b=K.monday(srv<span().to?srv:span().to);if(loc&&K.monday(loc)>b)b=K.monday(loc);if(st.mon&&st.mon>b)b=st.mon;if(st.mon&&st.mon<a&&K.diffDays(a,st.mon)<7*60)a=K.monday(st.mon);if(b>cap)b=cap;
+  const o=[];for(let m=a;m<=b;m=K.addDays(m,7))o.push(m);return o;
 };
 const rows=()=>wide()?4:1;
 const wkLbl=m=>st.ed?'Uke '+(K.diffDays(m,BASE)/7+1):'Uke '+K.isoWeek(m);
@@ -137,7 +150,7 @@ const rng=m=>{const b=K.addDays(m,6),mo=x=>K.MND[+x.slice(5,7)-1].slice(0,3);ret
 function strip(E,M,o={}){
   const rc=o.plan?[]:around().filter(K.isRace).map(x=>K.addDays(BASE,K.diffDays(K.monday(x.date),st.ed.start))),pl=!!(o.plan||st.ed),cur=o.cur||V().mon,sums=M.map(m=>K.weekSum(E,pl?[]:st.acts,m)),now=K.monday(today()),val=s=>pl||s.mon>=now?s.plan:s.done,max=Math.max(5*3600,...sums.map(s=>Math.max(s.sec,s.doneSec)))*1.04,n=M.length,pct=i=>(i/n*100).toFixed(3)+'%';
   const mo=[];M.forEach((m,i)=>{if(!pl){const end=K.addDays(m,6);if(i===0||end.slice(0,7)!==M[i-1].slice(0,7)&&+end.slice(8)<=7)mo.push([i,K.MND[+end.slice(5,7)-1].slice(0,3)])}else if(i%4===0)mo.push([i,String(i+1)])});
-  const bl=K.blocksOf(E).map(b=>{const a=Math.max(0,Math.floor(K.diffDays(K.monday(b.from),M[0])/7)),z=Math.min(n-1,Math.floor(K.diffDays(K.monday(b.to),M[0])/7));return z>=0&&a<n&&z>=a?`<span style="left:${pct(a)};width:${pct(z-a+1)}" title="${esc(b.name)}">${esc(b.name)}</span>`:''}).join('');
+  const bl=K.blocksOf(E).map(b=>{const a=Math.max(0,Math.floor(K.diffDays(K.monday(b.from),M[0])/7)),z=Math.min(n-1,Math.floor(K.diffDays(K.monday(b.to),M[0])/7));return z>=0&&a<n&&z>=a?`<button data-a="ev:${esc(b.key)}" style="left:${pct(a)};width:${pct(z-a+1)}" title="${esc(b.name)}" aria-label="Perioden ${esc(b.name)}">${esc(b.name)}</button>`:''}).join('');
   const i0=M.indexOf(cur),lb=m=>pl?'Uke '+(M.indexOf(m)+1):wkLbl(m);
   return `<div class="card2 ssn"><div class="blks">${bl}</div><div class="bars" data-strip>${i0>=0?`<i class="cur" style="left:${pct(i0)};width:${pct(Math.min(o.n||rows(),n-i0))}"></i>`:''}${sums.map((s,i)=>{const v=val(s),done=!pl&&s.mon<now;
     return `<button data-a="${o.act||'go'}:${s.mon}" tabindex="${s.mon===cur?0:-1}" class="${done||pl?'done':''}${s.mon===now&&!pl?' now':''}" aria-label="${lb(s.mon)}: ${hc(done?s.doneSec:s.sec)} ${done?'gjort av '+hc(s.sec)+' planlagt':'planlagt'}" title="${lb(s.mon)}: ${hc(done?s.doneSec:s.sec)}${done&&s.sec?' av '+hc(s.sec):''}">${done&&s.sec?`<u style="bottom:${(s.sec/max*100).toFixed(1)}%"></u>`:''}${s.race.length||rc.includes(s.mon)?`<b>${I.race}</b>`:''}${[...K.SPORTS,'other'].map(k=>v[k]?`<i class="c-${k}" style="height:${(v[k]/max*100).toFixed(1)}%"></i>`:'').join('')}</button>`}).join('')}</div><div class="mos">${mo.map(([i,t])=>`<span style="left:${pct(i)}">${t}</span>`).join('')}</div>${pl?'':'<p class="key"><i class="f"></i>gjort<i></i>planlagt<u></u>planen for uka</p>'}</div>`;
@@ -162,7 +175,7 @@ function calendar(){
   const main=W?grid(E,weeks,warn,free):week(E,s0,warn,free);
   return info+strip(E,M)+nav+(st.side&&W&&mq(1080)&&!O.isOpen()?`<div class="cal2"><div>${main}</div>${sidePane()}</div>`:main);
 }
-const at=(E,d)=>E.filter(e=>e.date<=d&&e.end>=d&&!(e.cat==='NOTE'&&K.diffDays(e.end,e.date)>=6)&&!e.week);
+const at=(E,d)=>E.filter(e=>e.date<=d&&e.end>=d&&!(e.cat==='NOTE'&&!e.cal&&K.diffDays(e.end,e.date)>=6)&&!e.week);       // egne perioder står i årshjulet. Ferie og annet fra kalenderne du abonnerer på, står på dagene
 const HID=/^(PLAN|SET_FITNESS|FITNESS_DAYS)$/;
 /* oppføringer som gjelder hele uka, ikke én dag */
 const wkCards=(E,m)=>E.filter(e=>e.week&&!HID.test(e.cat)&&e.date>=m&&e.date<=K.addDays(m,6)).map(e=>card(e,e.date,true)).join('');

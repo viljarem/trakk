@@ -34,6 +34,7 @@ module.exports=({ok,txt,settle})=>({
     // løp: puls mot I1–I5, pust mot VT1 og VT2
     let p=await open({width:1280,height:690,touch:true},SONER);
     await p.tap('#home [data-s=run]');await bpm(p,165);for(const d of ['#cSt','#cHr','#cVp'])await p.tap(d);
+    await p.waitForSelector('#tVp:not([hidden])',{state:'attached'});          // flisen for pust skyver lista ned når den kommer
     await p.tap('#wlist [data-go=rx2]');await p.tap('#bStart');await p.clock.runFor(60000);
     let g=await les(p);
     ok(g.band&&g.band.every((b,i)=>!i||b.bot<g.band[i-1].top&&Math.abs((b.bot-b.top)-(g.band[0].bot-g.band[0].top))<=3)&&g.h>=100,'fem like høye soner, I1 nederst og I5 øverst',g.band?g.band.map(b=>b.top+'–'+b.bot).join(' '):'fant ikke båndene');
@@ -88,7 +89,7 @@ module.exports=({ok,txt,settle})=>({
     // lav liggende skjerm: tittelen ligger i topplinja uten å komme borti knappene, og sonene får høyden
     for(const [sp,w,h,dev,go] of [['run',1000,428,['#cSt','#cHr','#cVp'],'rx2'],['bike',1000,428,['#cTr','#cHr','#cVp'],'ex2'],['bike',830,430,['#cTr','#cHr','#cVp'],'ex2']]){
       p=await open({width:w,height:h,touch:true},{...SONER,...(sp==='bike'?{veE:12,ve1:20,ve2:32,veT:45}:{})});await p.tap('#home [data-s='+sp+']');await bpm(p,150);for(const d of dev)await p.tap(d);
-      await p.tap('#wlist [data-go='+go+']');await p.tap('#bStart');await p.clock.runFor(30000);g=await les(p,.7);
+      await p.waitForSelector('#tVp:not([hidden])',{state:'attached'});await p.tap('#wlist [data-go='+go+']');await p.tap('#bStart');await p.clock.runFor(30000);g=await les(p,.7);
       const m=await p.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),hd=r('.chart .hd'),kids=[...document.querySelectorAll('.chart .hd>*')].map(e=>e.getBoundingClientRect()).filter(q=>q.width),pill=[...document.querySelectorAll('.top .pill')].map(e=>e.getBoundingClientRect()).filter(q=>q.width),de=document.documentElement;
         return {fri:kids.every(k=>k.left>=r('#bHome').right&&k.right<=pill[0].left)&&hd.bottom<=r('.top').bottom+1,rull:de.scrollHeight>innerHeight||de.scrollWidth>innerWidth}});
       ok(m.fri&&!m.rull&&g.band&&g.h>=70&&g.puls!=null&&g.pust!=null,(sp==='run'?'løp':'sykkel')+' på '+w+' × '+h+': sonene får plass, og tittelen går klar av knappene',JSON.stringify({...m,h:g.h}));

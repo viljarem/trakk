@@ -19,8 +19,9 @@ function libTab(){
 function libItem(id){
   const x=P.library().find(q=>q.id===id);if(!x)return;
   ark({id:'libi',title:x.name,html:()=>`<p class="xsum">${K.SPORT[x.sport].n}${x.folder?' · '+esc(x.folder):x.src==='std'?' · standardøkt':x.src==='mal'?' · mal fra Styrke':''}${x.fresh&&P.S.key?' · ikke sendt':''}</p>${P.details(x)}<div class="mis">${mi('fav',P.isFav(id)?'Ta bort som favoritt':'Gjør til favoritt')}${mi('copy','Lag en ny økt av denne')}${x.src==='mine'?mi('edit','Endre økta')+mi('del','Fjern fra biblioteket','red'):''}</div>`,
-    foot:()=>'<button class="btn" data-x="put">Legg i kalenderen</button>',
-    on:{put:()=>P.pickDay('Legg i kalenderen',esc('«'+x.name+'»'),P.today(),d=>{st.ed=null;st.tab='kal';P.show(d);P.edit(D=>P.put1(D,{...P.pickLib(x),date:d}),'Lagt til '+P.nm(d))},()=>libItem(id)),
+    foot:()=>`<button class="btn" data-x="put">${st.ed?'Legg i planen':'Legg i kalenderen'}</button>`,
+    /* er en plan åpen, havner økta i planen, på dagen du velger der. Ellers i kalenderen */
+    on:{put:()=>P.pickDay(st.ed?'Legg i planen':'Legg i kalenderen',esc('«'+x.name+'»'),st.ed?st.ed.mon:P.today(),d=>{if(!st.ed)st.tab='kal';P.show(d);P.edit(D=>P.put1(D,{...P.pickLib(x),date:d}),'Lagt til '+P.nm(d))},()=>libItem(id)),
       fav:()=>{P.setFav(id,!P.isFav(id));shut();P.paint()},copy:()=>P.newW(x.sport,null,P.pickLib(x),{lib:true}),
       edit:()=>{shut();P.openB({ev:{...P.pickLib(x),date:null},sport:x.sport,fresh:false,noDate:true,lib:null,save:p=>{P.edit(D=>{D.lib[id]={...(x.wid?{wid:x.wid}:{}),type:p.type,name:p.name,desc:p.desc,sec:p.sec,dist:p.dist,load:p.load,tags:p.tags,indoor:p.indoor,target:p.target,carbs:p.carbs}},'',st)}})},
       del:()=>{shut();P.edit(D=>{if(x.wid)D.lib[id]={del:true,wid:x.wid,name:x.name,type:x.type};else delete D.lib[id]},'Fjernet fra biblioteket',st)}}});
@@ -71,7 +72,7 @@ function copyName(n){
   for(let i=1;;i++){const x=b+(i>1?' (kopi '+i+')':' (kopi)');if(!used.has(x))return x}
 }
 const nextMon=()=>{const m=K.monday(P.today());return P.today()===m?m:K.addDays(m,7)};
-function begin(e){st.ed={base:[],undo:[],mon:BASE,start:null,src:'',draft:null,...e};if(st.ed.start==null||st.ed.start&&st.ed.start<K.monday(P.today()))st.ed.start=nextMon();st.ed.D.weeks=st.ed.p.weeks;st.ed.sig=sig(st.ed);st.wz=null;keepEd();P.paint();scrollTo(0,0)}
+function begin(e){st.back=null;st.ed={base:[],undo:[],mon:BASE,start:null,src:'',draft:null,...e};if(st.ed.p.race)st.ed.D.raceDay=st.ed.p.race.day;if(st.ed.start==null||st.ed.start&&st.ed.start<K.monday(P.today()))st.ed.start=nextMon();st.ed.D.weeks=st.ed.p.weeks;st.ed.sig=sig(st.ed);st.wz=null;keepEd();P.paint();scrollTo(0,0)}
 /* o.tag: øktene merkes ut fra tiden i sonene, når de ikke har et merke */
 function openPlan(p,{tag,...o}={}){
   const D=K.EMPTY();for(const e of place0(p)){delete e.grp;const t=tag&&P.tagFor(e);if(t)e.tags=K.withTag(e.tags,t);D.add[e.key]=e}
@@ -110,10 +111,10 @@ function closeSheet(){
 /* legger planen blant utkastene. Er ingenting endret i en plan som ligger på intervals.icu, er det ikke noe å lagre */
 function toDraft(e){
   const k=e.draft||'p'+uid(),p=e.on?{on:e.on,was:e.was,name:e.p.name.trim()||e.was.name,note:e.p.note,weeks:e.p.weeks,base:e.base,D:e.D}:outPlan();p.start=e.start;
-  return D=>{if(p.on&&!K.planN(p))delete D.plans[k];else D.plans[k]=p};
+  return D=>{if(p.on&&!K.planN(p))delete D.plans[k];else{const o=D.plans[k];if(o&&!p.on){if(o.fid)p.fid=o.fid;if(o.sent)p.sent=o.sent}D.plans[k]=p}};   // en plan som er delvis sendt, husker mappa si, så den ikke lages to ganger
 }
 function savePlan(){
-  const put=toDraft(st.ed);closeEd();st.tab='plan';P.edit(put,P.S.key?'Planen er lagret. Se over og send når du er klar':'Planen er lagret på denne enheten',st);
+  const e=st.ed,put=toDraft(e);closeEd();st.tab='plan';P.edit(put,P.S.key?'Planen er lagret. Se over og send når du er klar':'Planen er lagret på denne enheten',st);st.back={n:st.undo.length,u:st.undo,e};
 }
 /* planene er hentet på nytt: endringene dine legges oppå det som ligger der nå. Er en plan borte, blir det du har, en ny plan */
 function refold(){
@@ -137,44 +138,58 @@ function moveFav(){
 /* ukene i kalenderen: når planen starter, og hva som skjer med det som ligger der */
 function placeSheet(){
   const e=st.ed,race=e.p.race,now=K.monday(P.today()),un=(e.src||e.on||e.draft)&&chg(e),q={start:e.start||nextMon(),race:!!race,name:'',old:'keep',end:'',save:!!un},N=e.p.weeks;
-  const cal=()=>K.pair(K.view(st.base,st.D),st.acts),busy=()=>{const z=K.addDays(q.start,7*N-1);return cal().filter(x=>!x.lock&&!x.done&&x.date>=q.start&&(K.isW(x)?x.date<=z:x.cat==='NOTE'&&x.end<=z&&K.diffDays(x.end,x.date)>=6))},rd=()=>race?K.addDays(q.start,race.day):'';
+  const cal=()=>K.pair(K.view(st.base,st.D),st.acts),busy=()=>{const z=K.addDays(q.start,7*N-1);return cal().filter(x=>!x.lock&&!x.done&&x.date>=q.start&&(K.isW(x)?x.date<=z:x.cat==='NOTE'&&x.end<=z&&K.diffDays(x.end,x.date)>=6))},rd=()=>race?K.addDays(q.start,race.day):'',has=()=>race?cal().find(x=>K.isRace(x)&&x.date===rd()):null;        // ligger konkurransen der alt, legges den ikke inn en gang til
+  /* starter planen i uka du er i, hoppes øktene på dagene som er passert, over: de skal ikke stå i kalenderen som økter du ikke tok */
+  const gone=x=>K.isW(x)&&x.date<P.today(),past=()=>q.start<P.today()?K.placePlan(outPlan(),q.start,uid).filter(gone).length:0;
   const re=ark({id:'place',title:'Legg i kalenderen',html:()=>{const b=busy(),nw=b.filter(K.isW).length,np=b.length-nw,end=K.addDays(q.start,7*N-1);return `${fld('Planen starter',`<select data-f="start">${mons(q.start).map(m=>`<option value="${m}"${m===q.start?' selected':''}>${monTxt(m)}</option>`).join('')}</select>`)}
-    ${fld(race?'eller velg datoen for konkurransen':'eller velg datoen den skal være ferdig',`<input type="date" data-f="end" value="${race?rd():end}">`)}<p class="xsum">${plural(N,'uke','uker')}, til ${K.dLong(end)}.</p>
+    ${fld(race?'eller velg datoen for konkurransen':'eller velg datoen den skal være ferdig',`<input type="date" data-f="end" value="${race?rd():end}">`)}${race&&q.pick&&q.pick!==rd()?`<p class="hint">I planen ligger konkurransen på en ${K.DAGER[K.wday(rd())]}, så den havner ${K.dLong(rd())}. Går løpet en annen dag, flytter du det i kalenderen etterpå.</p>`:''}<p class="xsum">${plural(N,'uke','uker')}, til ${K.dLong(end)}.${past()?' '+plural(past(),'økt','økter')+' ligger på dager som er passert, og legges ikke inn.':''}</p>
     ${b.length?`<div class="fl"><span>I disse ukene ligger ${[nw?plural(nw,'planlagt økt','planlagte økter'):'',np?plural(np,'periode','perioder'):''].filter(Boolean).join(' og ')} fra før</span>${xseg('old',[['keep','Behold'],['drop','Ta ut']],q.old,'Øktene som ligger der fra før')}</div>`:''}
-    ${race?`<label class="mrow"><span>Legg inn konkurransen, ${K.dLong(rd())}</span><input type="checkbox" class="sw" data-f="race"${q.race?' checked':''}></label>${q.race?fld('Navn på konkurransen',`<input data-f="name" value="${esc(q.name)}" placeholder="${esc(K.GOAL[race.goal]?K.GOAL[race.goal].n:'Konkurranse')}" autocomplete="off">`):''}`:''}${un?`<label class="mrow"><span>Lagre endringene i planen også</span><input type="checkbox" class="sw" data-f="save"${q.save?' checked':''}></label>`:''}`},
+    ${race&&has()?`<p class="xsum">${esc('«'+(has().name||'Konkurransen')+'»')} ligger alt i kalenderen ${K.dLong(rd())}.</p>`:race?`<label class="mrow"><span>Legg inn konkurransen, ${K.dLong(rd())}</span><input type="checkbox" class="sw" data-f="race"${q.race?' checked':''}></label>${q.race?fld('Navn på konkurransen',`<input data-f="name" value="${esc(q.name)}" placeholder="${esc(K.GOAL[race.goal]?K.GOAL[race.goal].n:'Konkurranse')}" autocomplete="off">`):''}`:''}${un?`<label class="mrow"><span>Lagre endringene i planen også</span><input type="checkbox" class="sw" data-f="save"${q.save?' checked':''}></label>`:''}`},
     foot:()=>'<button class="btn" data-x="ok">Legg inn</button>',
-    input:el=>{const f=el.dataset.f;if(f==='end'){if(K.isDate(el.value)){const d=race?K.addDays(el.value,-race.day):K.addDays(el.value,-(7*N-1));q.start=K.monday(d)}}else if(f==='race'||f==='save')q[f]=el.checked;else q[f]=el.value;re()},
+    input:el=>{const f=el.dataset.f;if(f==='end'){if(K.isDate(el.value)){const d=race?K.addDays(el.value,-race.day):K.addDays(el.value,-(7*N-1));q.start=K.monday(d);q.pick=el.value}}else if(f==='race'||f==='save')q[f]=el.checked;else{q[f]=el.value;if(f==='start')q.pick=''}re()},
     on:{old:v=>{q.old=v;re()},ok:()=>{
-      const p={...outPlan(),name:e.p.name.trim()||'Plan'},drop=q.old==='drop'?busy():[],tok=()=>uid().replace(/[^0-9a-z]/g,''),g=tok().slice(0,8),add=K.placePlan(p,q.start,()=>'trakk-'+g+'-'+tok().slice(-12)),G=race&&K.GOAL[race.goal],put=q.save&&toDraft(e);shut();P.C.store.set('planNavn',Object.fromEntries([...Object.entries(P.C.store.get('planNavn',{})),[g,p.name]].slice(-40)));
+      const p={...outPlan(),name:e.p.name.trim()||'Plan'},drop=q.old==='drop'?busy():[],tok=()=>uid().replace(/[^0-9a-z]/g,''),g=tok().slice(0,8),add=K.placePlan(p,q.start,()=>'trakk-'+g+'-'+tok().slice(-12)).filter(x=>!gone(x)),G=race&&K.GOAL[race.goal],put=q.save&&toDraft(e);shut();P.C.store.set('planNavn',Object.fromEntries([...Object.entries(P.C.store.get('planNavn',{})),[g,p.name]].slice(-40)));
       if(e.on)for(const x of add){const t=P.tagFor(x);if(t)x.tags=K.withTag(x.tags,t)}
-      closeEd();st.tab='kal';st.mon=q.start;
+      const dbl=has();closeEd();st.tab='kal';st.mon=q.start;
       P.edit((D,b)=>{for(const x of drop)K.remove(D,x.key,b);for(const x of add)D.add[x.key]={load:null,indoor:false,target:'AUTO',carbs:null,dist:0,...x};if(put)put(D);
-        if(race&&q.race&&G){const L=G.legs,r={legs:L.map(([sport,m],i)=>({sport,m,goal:P.goalOf(sport,m,L.length>1)})),t:L.length>1?[180,120]:[]},R=K.race(r),h=R.rows.filter(x=>x.k==='leg'&&x.sport!=='swim').reduce((a,x)=>a+x.sec,0)/3600;
+        if(race&&q.race&&G&&!dbl){const L=G.legs,r={legs:L.map(([sport,m],i)=>({sport,m,goal:P.goalOf(sport,m,L.length>1)})),t:L.length>1?[180,120]:[]},R=K.race(r),h=R.rows.filter(x=>x.k==='leg'&&x.sport!=='swim').reduce((a,x)=>a+x.sec,0)/3600;
           P.put1(D,{cat:'RACE_A',type:L.length>1?'Other':K.SPORT[L[0][0]].type,name:q.name.trim()||G.n,desc:K.raceText(r,h>=1.25?{carbs:K.carbAim(h),fluid:.6,gel:25,bottle:500,drink:30}:null,''),sec:R.sec,dist:L.reduce((a,l)=>a+l[1],0),date:rd(),grp:p.name})}},
-        plural(add.filter(K.isW).length,'økt','økter')+' er lagt inn'+(P.S.key?'. Se over og send når du er klar':''),st)}}});
+        plural(add.filter(K.isW).length,'økt','økter')+' er lagt inn'+(P.S.key?'. Se over og send når du er klar':''),st);st.back={n:st.undo.length,u:st.undo,e}}}});      // angrer du, åpnes planen igjen
 }
 
 /* ---------- veiviser: én side med planen under ---------- */
 const ROLE={lett:'rolig',hard:'hard',lang:'lang'},OPTS=[['','–'],...['swim','ride','run'].flatMap(s=>Object.keys(ROLE).map(r=>[s+':'+r,K.SPORT[s].n+', '+ROLE[r]])),['str:lett','Styrke']];
 function wzNew(){
-  const now=P.today(),m=K.monday(now),w=[1,2,3,4].map(i=>K.weekSum([],st.acts,K.addDays(m,-7*i)).doneSec/3600).filter(h=>h>0),avg=w.length?w.reduce((a,b)=>a+b,0)/w.length:5,h0=K.clamp(K.round(avg,.5),2,20),goal=P.C.store.get('mal','oly');
+  const now=P.today(),m=K.monday(now),hist=[1,2,3,4].map(i=>K.weekSum([],st.acts,K.addDays(m,-7*i)).done),goal=P.C.store.get('mal','oly');
   const race=st.base.filter(e=>K.isRace(e)&&e.date>now).sort((a,b)=>a.cat<b.cat?-1:a.cat>b.cat?1:a.date<b.date?-1:1)[0];     // hovedmålet (A) først
-  return {goal:K.GOAL[goal]?goal:'oly',race:race?race.date:'',weeks:12,start:m===now?m:K.addDays(m,7),h0,h1:K.round(h0*1.5,.5),brick:true,tpl:null,week:null,avg:w.length?avg:0,view:0};
+  return wzHours({goal:K.GOAL[goal]?goal:'oly',race:race?race.date:'',weeks:12,start:m===now?m:K.addDays(m,7),brick:true,tpl:null,week:null,view:0,hist});
+}
+/* timene planen går ut fra. For et mål i én idrett er det timene i den idretten, og styrken, som teller: åtte timer i uka med mest sykling er ikke åtte timer løping */
+function wzHours(w){
+  const sp=K.GOAL[w.goal].sp,sum=d=>Object.values(d).reduce((a,b)=>a+b,0),L=(w.hist||[]).filter(d=>sum(d)>0),mean=f=>L.length?L.reduce((a,d)=>a+f(d),0)/L.length/3600:0;
+  const all=mean(sum),own=sp==='tri'?all:mean(d=>d[sp]+d.str);
+  w.avg=all;w.own=all-own>=.25?own:null;w.h0=L.length?K.clamp(K.round(own,.5),1.5,20):5;w.h1=K.round(w.h0*1.5,.5);return w;
 }
 const wzWeek=w=>w.week||K.WEEK[K.GOAL[w.goal].sp];
 const wzTpl=w=>P.C.tpls().filter(t=>!w.tpl||w.tpl.includes(t.id)).map(t=>{const e=P.tplEv(t);return {name:e.name,desc:e.desc,sec:e.sec}});
 function wzPlan(w){
   const tri=K.GOAL[w.goal].sp==='tri',race=w.goal!=='none'&&K.isDate(w.race)?w.race:null;if(race&&race<w.start)return null;if(w.goal!=='none'&&!race)return null;
   if(race&&K.diffDays(race,w.start)>7*60)return null;
-  return K.buildPlan({goal:w.goal,start:w.start,...(race?{race}:{weeks:w.weeks}),h0:w.h0,h1:w.h1,week:wzWeek(w),str:wzTpl(w),th:P.th(),cfg:P.cfg(),pool:P.Z.pool,brick:tri&&w.brick,id:uid(),name:K.GOAL[w.goal].n});
+  return K.buildPlan({goal:w.goal,start:w.start,...(race?{race}:{weeks:w.weeks}),h0:w.h0,h1:w.h1,week:wzWeek(w),keep:!!w.week,str:wzTpl(w),th:P.th(),cfg:P.cfg(),pool:P.Z.pool,brick:tri&&w.brick,id:uid(),name:K.GOAL[w.goal].n});
 }
 const num=(f,v,label)=>`<div class="stp3"><button data-a="wn:${f}:-1" data-rep aria-label="${label}: mindre">${I.minus}</button><output>${v}</output><button data-a="wn:${f}:1" data-rep aria-label="${label}: mer">${I.plus}</button></div>`;
 function wizard(){
   const w=st.wz,G=K.GOAL[w.goal],wk=wzWeek(w),p=wzPlan(w),T=P.C.tpls(),str=wk.some(d=>d.some(x=>x[0]==='str')),tri=G.sp==='tri',mons=Array.from({length:30},(_,i)=>K.addDays(K.monday(P.today()),7*i));
   let prev='';
   if(p){
-    const E=K.placePlan(p,w.start,uid),W=Array.from({length:p.weeks},(_,i)=>K.weekSum(E,[],K.addDays(w.start,7*i))),v=Math.min(w.view,p.weeks-1),m=K.addDays(w.start,7*v),h=p.hours[v],L=E.filter(e=>K.isW(e)&&e.date>=m&&e.date<=K.addDays(m,6)),n=E.filter(K.isW).length,hs=W.filter((_,i)=>!p.hours[i].easy&&p.hours[i].ph!=='taper').map(x=>x.sec/3600),top=Math.max(...hs),few=w.h1-top>=.75;
-    prev=`<p class="xsum"><b>${plural(p.weeks,'uke','uker')}, ${plural(n,'økt','økter')}</b>, fra ${K.nf(Math.min(...hs),1)} til ${K.nf(top,1)} timer i uka. ${p.blocks.map(b=>b.name+' '+plural(b.to-b.from+1,'uke','uker')).join(', ')}.</p>${few?`<p class="hint">Øktene blir ikke lengre enn det som er nyttig for målet. Vil du opp i ${K.nf(w.h1,1)} timer, legger du til en økt under «En vanlig uke».</p>`:''}
+    const E=K.placePlan(p,w.start,uid),W=Array.from({length:p.weeks},(_,i)=>K.weekSum(E,[],K.addDays(w.start,7*i))),v=Math.min(w.view,p.weeks-1),m=K.addDays(w.start,7*v),h=p.hours[v],L=E.filter(e=>K.isW(e)&&e.date>=m&&e.date<=K.addDays(m,6)),n=E.filter(K.isW).length,all=W.map(x=>x.sec/3600),hs=all.filter((_,i)=>!p.hours[i].easy&&p.hours[i].ph!=='taper'),top=Math.max(...(hs.length?hs:all)),lo=Math.min(...(hs.length?hs:all));
+    /* høyst ett hint: for kort tid til å øke, øktene har nådd taket sitt, eller langturen er langt unna det målet trenger */
+    const slow=p.slow&&w.h1-p.peak>=.5,few=!slow&&hs.length&&w.h1-top>=.75,mx=s=>Math.max(0,...E.filter(e=>K.isW(e)&&K.sportOf(e.type)===s).map(e=>e.sec/60)),short=Object.entries(G.long).find(([s,m])=>mx(s)&&mx(s)<m*.6);
+    const hint=slow?(hs.length>1?`Fra ${K.nf(w.h0,1)} til ${K.nf(w.h1,1)} timer på ${plural(hs.length,'uke','uker')} er mer enn ti prosent opp i uka. Planen stopper på ${K.nf(p.peak,1)} timer.`:`Det er for kort tid til å trappe opp. Planen går ut fra ${K.nf(w.h0,1)} timer i uka, og trapper ned mot konkurransen.`)
+      :few?`Øktene blir ikke lengre enn det som er nyttig for målet. Vil du opp i ${K.nf(w.h1,1)} timer, legger du til en økt under «En vanlig uke».`
+      :p.cut?`Timene rekker ikke til alle øktene. I ${p.cut===p.weeks?'ukene':plural(p.cut,'uke','uker')} er de rolige tatt ut, så langturen og intervallene får plass. Setter du uka sammen selv, blir alle med.`
+      :short&&hs.length>=4?`Den lengste ${short[0]==='ride'?'sykkelturen':short[0]==='run'?'løpeturen':'økta'} blir ${K.hm(mx(short[0])*60)}. Til ${G.n.toLowerCase()} er ${K.hm(short[1]*60)} vanlig. Øk timene, eller ta bort en rolig økt under «En vanlig uke».`:'';
+    prev=`<p class="xsum"><b>${plural(p.weeks,'uke','uker')}, ${plural(n,'økt','økter')}</b>, ${hs.length?(top-lo<.05?K.nf(top,1):'fra '+K.nf(lo,1)+' til '+K.nf(top,1)):'ned fra '+K.nf(top,1)+' til '+K.nf(lo,1)} timer i uka. ${p.blocks.map(b=>b.name+' '+plural(b.to-b.from+1,'uke','uker')).join(', ')}.</p>${hint?`<p class="hint">${hint}</p>`:''}
       ${P.strip(E,W.map(x=>x.mon),{plan:true,cur:m,n:1,act:'wv'})}<div class="wn sm"><button class="rb" data-a="wv:${K.addDays(m,-7)}"${v?'':' disabled'} aria-label="Uka før">${I.left}</button><div class="wt"><b>Uke ${v+1}</b><small>${p.blocks.find(b=>v+1>=b.from&&v+1<=b.to).name}${h.easy?', lett uke':''} · ${hc(W[v].sec)}</small></div><button class="rb" data-a="wv:${K.addDays(m,7)}"${v<p.weeks-1?'':' disabled'} aria-label="Uka etter">${I.right}</button></div>
       <ul class="wzl">${K.DAG2.map((d,i)=>{const x=L.filter(e=>K.wday(e.date)===i);return `<li><b>${d}</b><span>${x.map(e=>`<span class="s-${K.sportOf(e.type)}"><i class="ei">${SI(K.sportOf(e.type))}</i>${esc(e.name)}</span>`).join('')||'<em>fri</em>'}</span></li>`}).join('')}</ul>`;
   }else prev=`<p class="hint">${w.goal==='none'?'':!w.race?'Velg datoen for konkurransen, så ser du planen her.':w.race<w.start?'Datoen er før planen starter.':'Datoen er mer enn 60 uker fram. Velg en senere start.'}</p>`;
@@ -183,7 +198,7 @@ function wizard(){
     ${w.goal==='none'?`<div class="fr"><span>Varer</span>${num('weeks',plural(w.weeks,'uke','uker'),'Antall uker')}</div>`:`<label class="fr"><span>Konkurransen er</span><input type="date" data-f="w:race" value="${w.race}" min="${w.start}"></label>`}
     <label class="fr"><span>Starter</span><select data-f="w:start">${mons.map(m=>`<option value="${m}"${m===w.start?' selected':''}>${m===K.monday(P.today())?'Denne uka':'Mandag '+(+m.slice(8))+'. '+K.MND[+m.slice(5,7)-1]}</option>`).join('')}</select></label>
     <div class="fr"><span>Timer i uka nå</span>${num('h0',K.nf(w.h0,1)+' t','Timer nå')}</div><div class="fr"><span>På det meste</span>${num('h1',K.nf(w.h1,1)+' t','Timer på det meste')}</div>
-    ${w.avg?`<p class="hint">De siste ukene har du trent ${K.nf(w.avg,1)} timer i snitt.</p>`:''}${tri?`<label class="fr chk"><span>Brick: kort løp rett etter langturen på sykkel</span><input type="checkbox" class="sw" data-f="w:brick"${w.brick?' checked':''}></label>`:''}</div>
+    ${w.avg?`<p class="hint">${w.own!=null?`De siste ukene har du ${G.sp==='run'?'løpt':G.sp==='ride'?'syklet':'svømt'} ${K.nf(w.own,1)} timer i uka, styrke medregnet, og trent ${K.nf(w.avg,1)} timer i alt. Planen går ut fra de ${K.nf(w.own,1)}.`:`De siste ukene har du trent ${K.nf(w.avg,1)} timer i snitt.`}</p>`:''}${tri?`<label class="fr chk"><span>Brick: kort løp rett etter langturen på sykkel</span><input type="checkbox" class="sw" data-f="w:brick"${w.brick?' checked':''}></label>`:''}</div>
     <div class="card2"><h3>En vanlig uke</h3>${K.DAGER.map((d,i)=>{const L=wk[i],s=j=>{const v=L[j]?L[j].join(':'):'';return `<select data-f="wd:${i}:${j}" aria-label="${cap(d)}, økt ${j+1}">${OPTS.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('')}</select>`};return `<div class="wd"><b data-s="${K.DAG2[i]}">${cap(d)}</b><span>${s(0)}${L.length?s(1):''}</span></div>`}).join('')}${w.week?'<button class="lnk" data-a="wzstd">Bruk forslaget igjen</button>':''}</div>
     ${str&&T.length?`<div class="card2"><h3>Styrkeøkter</h3>${T.map(t=>`<label class="fr chk"><span>${esc(t.name)}</span><input type="checkbox" class="sw" data-f="wt:${esc(t.id)}"${!w.tpl||w.tpl.includes(t.id)?' checked':''}></label>`).join('')}<p class="hint">Malene du har laget under Styrke, brukes på omgang.</p></div>`:str?'<p class="hint">Lag gjerne en mal under Styrke først, så fylles styrkeøktene med øvelser.</p>':''}
   </div><div class="obm"><div class="card2 wzp">${prev}</div></div></div>`;
@@ -246,5 +261,5 @@ function cssSend(){
 }
 
 P.tabs({libTab,planTab,wizard,planEd,zoneTab});
-Object.assign(P,{groups,outSheet,setStart,libItem,newLib,openPlan,openOwn,openIcu,dupPlan,whole,chgTxt,draftTxt,outPlan,refold,loose,keepEd,closeSheet,savePlan,sig,placeSheet,wzNew,wzPlan,wzWeek,icuZones,zUse,zSet,zBound,cssSend,cssNow});
+Object.assign(P,{groups,outSheet,setStart,libItem,newLib,openPlan,openOwn,openIcu,dupPlan,whole,chgTxt,draftTxt,outPlan,refold,loose,keepEd,closeSheet,savePlan,sig,placeSheet,wzNew,wzHours,wzPlan,wzWeek,icuZones,zUse,zSet,zBound,cssSend,cssNow});
 })(self);

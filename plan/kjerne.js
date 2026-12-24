@@ -245,6 +245,8 @@ const FREE={ride:55,run:70,swim:80};                   // steg uten mål regnes 
 const EASY={ride:[45,60],run:[50,73],swim:[70,83]};    // pausene er vide nedover, så klokka ikke maser når du går eller triller
 /* innsatsen i prosent av terskelen [fra, til], uansett måltype, til graf, soner og belastning */
 function effort(s,sport,th,cfg){
+  /* «% av beste» kan ikke regnes om uten effektkurven. Den anslås fra varigheten, så økta ikke måles som rolig */
+  if(s.t&&s.t.u==='mmp'){const d=(s.t.d&&readDur(s.t.d))||s.sec||300,q=d<=30?2.5:d<=120?1.5:d<=480?1.18:d<=1800?1.04:.95;return [s.t.a*q,s.t.b*q]}
   const p=pct(s.t&&{...s.t,ramp:s.ramp},sport,th);
   if(!p)return s.kind==='r'&&(sport==='swim'||s.m==null&&!s.t&&sport!=='ride')?[0,0]:[FREE[sport]||55,FREE[sport]||55];
   return s.t.m==='h'?p.map(v=>hrTo(v,sport,cfg)):p;
@@ -254,30 +256,31 @@ const V0={ride:8.3,run:2.9,swim:.75};
 const thr=(sport,th)=>((th&&th[sport])||{}).s||(sport==='run'?3.5:sport==='swim'?.9:null);
 function speed(s,sport,th,cfg){
   if(sport!=='run'&&sport!=='swim')return V0[sport]||V0.ride;
+  if(s.t&&s.t.m==='s'&&s.t.u==='abs'&&PER[s.t.per]&&s.t.a>0&&s.t.b>0)return PER[s.t.per]/((s.t.a+s.t.b)/2);   // farten som er oppgitt, brukes som den står, også når terskelen mangler
   const [a,b]=effort(s,sport,th,cfg);return thr(sport,th)*(a+b)/200;
 }
 /* tid, distanse, tid i hver sone og anslått belastning */
 function measure(items,sport,th,cfg){
-  const r={sec:0,m:0,z:[0,0,0,0,0],load:0,n:0,est:false};let p4=0,w=0;
+  const r={sec:0,m:0,z:[0,0,0,0,0],load:0,n:0,est:false};let p4=0,w=0,hi=0;
   for(const {s} of flat(items)){
     r.n++;
     const v=speed(s,sport,th,cfg),[a,b]=effort(s,sport,th,cfg),still=a===0&&b===0;
-    const sec=s.sec!=null?s.sec:v>0?s.m/v:0;if(s.sec==null&&!(sport==='run'||sport==='swim')||!s.t&&s.m)r.est=true;
+    const sec=s.sec!=null?s.sec:v>0?s.m/v:s.m?s.m/((thr(sport,th)||V0[sport]||V0.ride)*.7):0;if(s.sec==null&&!(sport==='run'||sport==='swim')||!s.t&&s.m)r.est=true;
     r.sec+=sec+(s.ar||0);
     if(s.m!=null)r.m+=s.m;else if((sport==='run'||sport==='swim')&&!still)r.m+=sec*v;
     if(!still){
       const N=a===b||!s.ramp?1:12;
-      for(let i=0;i<N;i++){const f=N===1?(a+b)/2:a+(b-a)*(i+.5)/N,t=sec/N;r.z[zoneOf(sport,MAIN[sport]||'p',f,cfg)-1]+=t;
+      for(let i=0;i<N;i++){const f=N===1?(a+b)/2:a+(b-a)*(i+.5)/N,t=sec/N;r.z[zoneOf(sport,MAIN[sport]||'p',f,cfg)-1]+=t;if(f>=150)hi+=t;
         p4+=Math.pow(f/100,4)*t;w+=Math.pow(f/100,sport==='swim'?3:2)*t}
     }
   }
   r.load=Math.round(sport==='ride'?(r.sec?Math.sqrt(p4/r.sec)*r.sec/36:0):w/36);
-  r.sec=Math.round(r.sec);r.m=Math.round(r.m);r.z=r.z.map(Math.round);
+  r.sec=Math.round(r.sec);r.m=Math.round(r.m);r.z=r.z.map(Math.round);r.z.hi=Math.round(hi);
   return r;
 }
 /* tre-sone-modellen: lett (I1–I2), moderat (I3) og hard (I4–I5) */
 const TAGS=['lett','moderat','hard'];
-const tagOf=z=>z[3]+z[4]>=360?'hard':z[2]+z[3]+z[4]>=600?'moderat':'lett';
+const tagOf=z=>z[3]+z[4]>=360||(z.hi||0)>=120?'hard':z[2]+z[3]+z[4]>=600?'moderat':'lett';   // z.hi: sekunder langt over terskel (spurter), som er harde selv om de er få
 const evTag=e=>(e.tags||[]).map(t=>String(t).toLowerCase()).find(t=>TAGS.includes(t))||null;
 const withTag=(tags,t)=>[...(tags||[]).filter(x=>!TAGS.includes(String(x).toLowerCase())),...(t?[t]:[])];
 
@@ -297,84 +300,138 @@ function live(t,sport,th){
 function autoName(items,sport,th,cfg){
   const M=measure(items,sport,th,cfg);if(!M.n)return SPORT[sport]?SPORT[sport].n:'Økt';
   const zs=s=>zoneOf(sport,MAIN[sport]||'p',(e=>(e[0]+e[1])/2)(effort(s,sport,th,cfg)),cfg),len=s=>s.m!=null?kmTxt(s.m,sport):hx(s.sec);
-  const work=steps(items).filter(s=>!s.kind),total=sport==='swim'?kmTxt(round(M.m,25),sport):work.length&&work.every(s=>s.m!=null)&&sport!=='ride'?kmTxt(round(M.m,100)):hm(round(M.sec,60));
+  const work=steps(items).filter(s=>!s.kind),total=sport==='swim'?kmTxt(round(M.m,25),sport):work.length&&work.every(s=>s.m!=null)&&sport!=='ride'?kmTxt(round(M.m,100)):M.sec<90?hm(M.sec):hm(round(M.sec,60));
+  const secOf=s=>s.sec!=null?s.sec:(v=>v>0?s.m/v:0)(speed(s,sport,th,cfg));
   const reps=(items||[]).filter(x=>x.k==='r'&&x.n>1&&x.steps.some(s=>s.kind!=='r'));
   let best=null;
-  for(const r of reps){const w=r.steps.filter(s=>s.kind!=='r').reduce((a,s)=>!a||zs(s)>zs(a)?s:a,null),z=zs(w),t=r.n*(w.sec??w.m);
-    if(!best||z>best.z||z===best.z&&t>best.t)best={r,w,z,t,same:0};}
-  if(best&&best.z>=3){
-    const key=r=>r.n+'|'+r.steps.map(s=>(s.sec??'m'+s.m)+targetTxt(s.t)).join();
-    const sets=reps.filter(r=>key(r)===key(best.r)).length,a=best.r.steps,sh=a.length===2&&a.every(s=>s.sec&&s.sec<=90);
-    const one=best.r.n+' × '+(sh?a[0].sec+'/'+a[1].sec+' s':len(best.w));
+  /* hoveddelen er den blokka du er lengst i, på I3 eller hardere. Er det to ulike blokker, står begge i navnet */
+  const key=r=>r.n+'|'+r.steps.map(s=>(s.sec??'m'+s.m)+targetTxt(s.t)).join(),B=[];
+  for(const r of reps){const w=r.steps.filter(s=>s.kind!=='r').reduce((a,s)=>!a||zs(s)>zs(a)?s:a,null),z=zs(w),k=key(r),o=B.find(b=>b.k===k);
+    if(z<3)continue;if(o){o.sets++;o.t+=r.n*secOf(w)}else B.push({k,r,w,z,sets:1,t:r.n*secOf(w)})}
+  B.sort((a,b)=>b.t-a.t||b.z-a.z);best=B[0]||null;
+  if(best){
+    const one=b=>{const a=b.r.steps,sh=a.length===2&&a.every(s=>s.sec&&s.sec<=90),o=b.r.n+' × '+(sh?a[0].sec+'/'+a[1].sec+' s':len(b.w));return (b.sets>1?b.sets+' × ('+o+')':o)+' I'+b.z};
     if(tagOf(M.z)==='lett'&&M.sec>=1500)return 'Rolig '+total+' + '+best.r.n+' × '+len(best.w);   // noen korte drag gjør ikke økta hard
-    return (sets>1?sets+' × ('+one+')':one)+' I'+best.z;
+    return one(best)+(B[1]?' + '+one(B[1]):'');
   }
   const top=work.reduce((a,s)=>!a||zs(s)>zs(a)?s:a,null);
-  if(top&&zs(top)>=3){const same=work.filter(s=>zs(s)===zs(top));return (same.length>1?same.length+' × ':'')+len(top)+' I'+zs(top)}
+  if(top&&zs(top)>=3){
+    /* løse drag: «3 × 5 min» bare når de er like lange, ellers «4-3-2-1 min» */
+    const z=zs(top),same=work.filter(s=>zs(s)===z),eq=same.every(s=>s.sec===same[0].sec&&s.m===same[0].m);
+    if(same.length===1||eq)return (same.length>1?same.length+' × ':'')+len(top)+' I'+z;
+    const mins=same.every(s=>s.sec!=null&&s.sec%60===0),kms=same.every(s=>s.m!=null&&s.m%1000===0),ms=same.every(s=>s.m!=null);
+    if(same.length<=6&&(mins||kms||ms))return same.map(s=>mins?s.sec/60:kms?s.m/1000:s.m).join('-')+(mins?' min':kms?' km':' m')+' I'+z;
+    const tt=same.reduce((a,s)=>a+secOf(s),0);return same.length+' drag I'+z+', '+(same.every(s=>s.m!=null)?kmTxt(same.reduce((a,s)=>a+s.m,0),sport):hm(tt<90?tt:round(tt,60)));
+  }
   if(sport==='ride'&&M.sec>=7200||sport==='run'&&M.sec>=5400)return 'Langtur '+total;
   return 'Rolig '+total;
 }
 
 /* ---------- skriv økta kjapt ----------
    «15 min I1, 4 x 8 min I3 p 2 min, 10 min I1» eller «400 m rolig, 8 x 100 m I3 p 20 s» → rader */
-const Q_LEN=/^(\d+(?:[.,]\d+)?)\s*(timer|time|minutter|minutt|min|sekunder|sekund|sek|meter|mtr|km|t|h|m|s|'|")?(?:\s*(\d{1,2})\s*(min|m|sek|s|")(?![a-zæøå]))?(?![a-zæøå\d])/i;
-function qLen(t,sport){
-  const m=t.match(Q_LEN);if(!m)return null;let c=t.match(/^(\d{1,2}):(\d\d)(?!\d|\s*(?:\/|min\/|per))/);
+const Q_U='timer|time|minutter|minutt|min|sekunder|sekund|sek|meter|mtr|km|t|h|m|s|\'|"';
+const Q_LEN=new RegExp('^(\\d+(?:[.,]\\d+)?)\\s*('+Q_U+')?(?:\\s*(\\d{1,2})\\s*(min|m|sek|s|")(?![a-zæøå]))?(?![a-zæøå\\d])','i');
+/* lengden først i teksten: {sec} eller {m}, og n = hvor mange tegn som er lest. rep: tallet står i «N x …», der 400 uten enhet er meter når du løper */
+function qLen(t,sport,rep){
+  let c=t.match(/^(\d{1,2}):(\d\d):(\d\d)(?!\d)/);if(c)return {sec:+c[1]*3600+ +c[2]*60+ +c[3],n:c[0].length};       // t:mm:ss
+  c=t.match(/^(\d{1,2}):(\d\d)\s*(?:timer|time|t|h)(?![a-zæøå])/i);if(c)return {sec:+c[1]*3600+ +c[2]*60,n:c[0].length};                  // «1:45 t»
+  const m=t.match(Q_LEN);if(!m)return null;c=t.match(/^(\d{1,2}):(\d\d)(?!\d|\s*(?:\/|min\/|per))/);
   if(c)return {sec:+c[1]*60+ +c[2],n:c[0].length};
-  const v=+m[1].replace(',','.'),u=(m[2]||'').toLowerCase(),n=m[0].length;if(!(v>0))return null;
-  if(!u)return sport==='swim'&&v>=25?{m:v,n}:sport!=='swim'&&v<=300?{sec:v*60,n}:null;
-  if(u==='km')return {m:v*1000,n};
-  if(u==='meter'||u==='mtr'||u==='m'&&(sport==='swim'||v>=100))return {m:v,n};
-  const ex=m[3]?+m[3]*(/^m/i.test(m[4])?60:1):0;
-  if(/^(t|h|time|timer)$/.test(u))return {sec:Math.round(v*3600)+ex,n};
+  const v=+m[1].replace(',','.'),u=(m[2]||'').toLowerCase(),n1=m[3]?t.search(new RegExp('\\s*'+m[3]+'\\s*'+m[4].replace('"','\\"')+'(?![a-zæøå])')):m[0].length;let n=m[0].length;if(!(v>0))return null;   // n1: uten «30 min» i «1 t 30 min»
+  if(!u)return sport==='swim'&&v>=25?{m:v,n:n1}:sport==='run'&&rep&&v>=100?{m:v,n:n1}:sport!=='swim'&&v<=300?{sec:v*60,n:n1}:null;
+  if(u==='km')return {m:v*1000,n:n1};
+  if(u==='meter'||u==='mtr'||u==='m'&&(sport==='swim'||v>=100))return {m:v,n:n1};
+  let ex=m[3]?+m[3]*(/^m/i.test(m[4])?60:1):0;
+  if(/^(t|h|time|timer)$/.test(u)){
+    if(!m[3]){const x=t.slice(n).match(/^\s*(\d{1,2})(?=\s|$)(?!\s*(?:[x×*%:]|w\b|watt|rpm|spm|bpm|slag|km|m\b|s\b|sek))/);if(x&&+x[1]<60){ex=+x[1]*60;n+=x[0].length}}   // «1 t 15» er en time og et kvarter
+    return {sec:Math.round(v*3600)+ex,n}}
   if(/^(m|min|minutt|minutter|')$/.test(u))return {sec:Math.round(v*60)+ex,n};
   return {sec:Math.round(v),n};
 }
-function qAim(t,sport,th,cfg){
+/* det som står igjen når alt Tråkk forstår av mål og takt er tatt bort. Står det tall igjen, er noe ikke lest */
+const Q_KNOWN=[/\d{2,3}\s*(?:[-–]\s*\d{2,3}\s*)?(?:rpm|spm)\b/gi,/(?:kadens|tråkkfrekvens|frekvens)\s*\d{2,3}(?:\s*[-–]\s*\d{2,3})?/gi,/\d{2,3}\s*(?:[-–]\s*\d{2,3})?\s*%/g,/\d{2,4}\s*(?:[-–]\s*\d{2,4})?\s*w(?:att)?\b/gi,/\d{2,3}\s*(?:[-–]\s*\d{2,3})?\s*(?:bpm|slag|i puls)/gi,/puls\s*\d{2,3}(?:\s*[-–]\s*\d{2,3})?/gi,
+  /(?:på\s+)?(?:\d{1,2}:)?\d{1,2}[:.]\d\d\s*(?:[-–]\s*\d{1,2}[:.]\d\d)?\s*(?:min)?\s*(?:\/|per|pr\.?)?\s*(?:km|100\s*m?)?/gi,/på\s+\d{1,3}\s*(?:s|sek|sekunder)\b/gi,/(?:^|[^a-zæøå])(?:i|z|sone\s*)[1-5]\b/gi];
+const qLeft=t=>Q_KNOWN.reduce((a,r)=>a.replace(r,' '),' '+t+' ');
+function qCad(t,sport){
+  let m=t.match(/(?:^|\s)(\d{2,3})\s*(?:[-–]\s*(\d{2,3})\s*)?(rpm|spm)\b/i);if(m)return {cad:[+m[1],+(m[2]||m[1])],...(m[3].toLowerCase()==='spm'?{spm:true}:{})};
+  m=t.match(/(?:kadens|tråkkfrekvens|frekvens)\s*(\d{2,3})(?:\s*[-–]\s*(\d{2,3}))?/i);return m?{cad:[+m[1],+(m[2]||m[1])],...(sport==='run'?{spm:true}:{})}:null}
+/* målet i teksten. dist = stegets lengde i meter når det er gitt som distanse: «400 m på 1:30» og «400 m 90 s» er tida på distansen, ikke fart per kilometer */
+function qAim(t,sport,th,cfg,dist){
   const M=MAIN[sport]||'p',mk=(z,m=M)=>{const [a,b]=aim(sport,m,z,cfg);return {m,u:'%',a,b}};let m;
   if(m=t.match(/(?:^|\s)(\d{2,3})\s*(?:[-–]\s*(\d{2,3}))?\s*%/)){const a=+m[1],b=+(m[2]||m[1]);return {m:/puls/i.test(t)?'h':M,u:'%',a:Math.min(a,b),b:Math.max(a,b)}}
   if(m=t.match(/(?:^|\s)(\d{2,4})\s*(?:[-–]\s*(\d{2,4}))?\s*w(?:att)?\b/i))return {m:'p',u:'abs',a:+m[1],b:+(m[2]||m[1])};
-  if(m=t.match(/(?:^|\s)(\d{2,3})\s*(?:[-–]\s*(\d{2,3}))?\s*(?:bpm|slag|i puls)/i))return {m:'h',u:'abs',a:+m[1],b:+(m[2]||m[1])};
-  if(m=t.match(/(?:^|\s)(\d{1,2})[:.](\d\d)\s*(?:[-–]\s*(\d{1,2})[:.](\d\d))?\s*(?:min)?\s*(?:\/|per)?\s*(?:km|100)?/i)){
-    const per=sport==='swim'?'100m':'km',T=((th&&th[sport])||{}).s,a=+m[1]*60+ +m[2],b=m[3]?+m[3]*60+ +m[4]:a;
-    if(sport!=='ride'&&T){const f=x=>Math.round(PER[per]/x/T*100);return {m:'s',u:'%',a:Math.min(f(a),f(b)),b:Math.max(f(a),f(b))}}
-    if(sport!=='ride')return {m:'s',u:'abs',a,b,per};
+  if(m=t.match(/(?:^|\s)(\d{2,3})\s*(?:[-–]\s*(\d{2,3}))?\s*(?:bpm|slag|i puls)/i)||t.match(/puls\s*(\d{2,3})(?:\s*[-–]\s*(\d{2,3}))?/i))return {m:'h',u:'abs',a:+m[1],b:+(m[2]||m[1])};
+  if(sport!=='ride'){
+    const per=sport==='swim'?'100m':'km',T=((th&&th[sport])||{}).s,T0=thr(sport,th),sane=x=>{const f=PER[per]/x/T0*100;return f>=45&&f<=160};
+    const out=(a,b)=>{if(!sane(a)||!sane(b))return null;if(T){const f=x=>Math.round(PER[per]/x/T*100);return {m:'s',u:'%',a:Math.min(f(a),f(b)),b:Math.max(f(a),f(b))}}return {m:'s',u:'abs',a:Math.round(a),b:Math.round(b),per}};
+    if(dist&&(m=t.match(/(?:^|\s)(?:på\s+)?(\d{1,3})\s*(?:s|sek|sekunder)\b/i))){const x=+m[1]*PER[per]/dist,r=out(x,x);if(r)return r}
+    if(m=t.match(/(?:^|\s)(på\s+)?(\d{1,2})[:.](\d\d)(?::(\d\d))?\s*(?:[-–]\s*(\d{1,2})[:.](\d\d))?\s*(?:min)?\s*(\/|per|pr\.?)?\s*(km|100)?/i)){
+      const a=m[4]!=null?+m[2]*3600+ +m[3]*60+ +m[4]:+m[2]*60+ +m[3],b=m[5]?+m[5]*60+ +m[6]:a,unit=m[7]||m[8],k=dist?PER[per]/dist:0;
+      /* med «på» er det tida på distansen. Uten: fart, hvis den gir mening, ellers tida på distansen */
+      const pace=out(a,b),time=k?out(a*k,b*k):null,r=unit?pace:m[1]?time||pace:pace||time;if(r)return r;
+    }
   }
-  if(m=t.match(/(?:^|[^a-zæøå])(?:i|sone\s*)([1-5])\b/i))return mk(+m[1],/puls/i.test(t)?'h':M);
+  if(m=t.match(/(?:^|[^a-zæøå])(?:i|z|sone\s*)([1-5])\b/i))return mk(+m[1],/puls/i.test(t)?'h':M);
   if(/maks|spurt|svært hardt/i.test(t))return mk(5);if(/hard/i.test(t))return mk(4);if(/terskel|css/i.test(t))return mk(3);if(/moderat/i.test(t))return mk(3);if(/lang|jevn/i.test(t))return mk(2);if(/rolig|lett|lugn/i.test(t))return mk(1);
   return null;
 }
 function quick(text,sport,th,cfg){
-  const parts=String(text||'').split(/\n|;|\+|,(?!\d)|,(?=\d+\s*[x×])|,(?=\d{2,}\s*(?:m|min|t|s|km)\b)/).map(s=>s.trim()).filter(Boolean)
-    .reduce((a,p)=>{if(a.length&&/^(?:med\s+)?(?:p|pause|hvile)\.?\s*:?\s*\d/i.test(p)&&/\d\s*[x×*]\s*\d/i.test(a[a.length-1]))a[a.length-1]+=' '+p;else a.push(p);return a},[]),items=[],bad=[],mkS=mk(sport,cfg);
+  const QP=/^(\d+(?:[.,:]\d+)?\s*(?:min|m|s|sek|sekunder|minutter|minutt)?)\s*(?:pause|hvile)\.?$/i,isRep=p=>/\d\s*[x×*]\s*\d/i.test(p);
+  const parts=String(text||'').split(/\n|;|\+|,(?!\d)|,(?=\d+\s*[x×])|,(?=\d{2,}\s*(?:m|min|t|s|km)\b)|\s+og\s+(?=\D*\d)|\.\s+(?=\d)|\s[-–]\s(?=\d{1,2}\s*[x×*]\s*\d)/i).map(s=>s.trim()).filter(Boolean)
+    .reduce((a,p)=>{const last=a.length&&isRep(a[a.length-1]),pw=p.match(QP);
+      if(last&&/^(?:med\s+)?(?:p|pause|hvile)\.?\s*:?\s*\d/i.test(p))a[a.length-1]+=' '+p;else if(last&&pw)a[a.length-1]+=' pause '+pw[1];else a.push(p);return a},[]),items=[],bad=[],mkS=mk(sport,cfg);
   const M=MAIN[sport]||'p',T=z=>{const [a,b]=aim(sport,M,z,cfg);return {m:M,u:'%',a,b}};
+  /* ikke lest: tall som står igjen, eller en tid som ikke ble til fart (på sykkel, eller en fart som ikke gir mening) */
+  const TIME=/(?:^|\s)(?:på\s+)?\d{1,2}[:.]\d\d|(?:^|\s)på\s+\d{1,3}\s*(?:s|sek)/i,odd=(txt,t,dist)=>/\d/.test(qLeft(txt.replace(/(?:^|\s)(?:på\s+)?\d{1,3}\s*(?:s|sek|sekunder)\b/i,dist&&t&&t.m==='s'?' ':'$&')))||TIME.test(txt)&&!(t&&t.m==='s');
+  const UNIT=new RegExp('^(\\d+(?:[.,]\\d+)?)\\s*('+Q_U+')?(?![a-zæøå])','i'),bare=t=>/^\d+(?:[.,]\d+)?$/.test(t.trim());
   for(const p of parts){
     let m=p.match(/^(?:.*?\s)?(\d{1,2})\s*[x×*]\s*(?=\d)/i);
     if(m){
+      /* det som står foran «N x»: en egen del av økta når det har en lengde, ellers en merkelapp */
+      const pre=p.slice(0,m[0].length).replace(/\d{1,2}\s*[x×*]\s*$/,'').replace(/[\s,.:–-]*(?:\s(?:og|med|så|deretter|pluss))?[\s,.:–-]*$/i,'').trim();
+      if(/\d\s*(?:timer|time|min|km|meter|mtr|sek|[tmhs])\b|\d:\d\d/i.test(pre)){const r=quick(pre,sport,th,cfg);if(r.bad.length||!r.items.length){bad.push(p);continue}items.push(...r.items)}
       const n=+m[1],rest=p.slice(m[0].length);
-      const sl=rest.match(/^([^/]*?)\s*\/\s*(\d.*)$/),pm=rest.match(/^(.*?)[\s,(]+(?:med\s+)?(?:p|pause|hvile)\.?\s*:?\s*(\d.*)$/i)||(!/\/\s*(?:km|100)/i.test(rest)&&sl)||null;
-      const wt=pm?pm[1]:rest,w=qLen(wt,sport);let q=pm?pm[2]:null;
+      const sl=rest.match(/^([^/]*?)\s*\/\s*(\d.*)$/),pm=rest.match(/^(.*?)[\s,(]+(?:med\s+)?(?:p|pause|hvile)\.?\s*:?\s*(\d.*)$/i)||rest.match(/^(.*\S)\s+(\d+(?:[.,:]\d+)?\s*(?:min|m|s|sek|sekunder|minutter|minutt)?)\s*(?:pause|hvile)\.?\s*$/i)||(!/\/\s*(?:km|100)/i.test(rest)&&sl)||null;
+      let wt=pm?pm[1]:rest,q=pm?pm[2]:null,short=false;
+      if(pm&&pm===sl){
+        /* «30/30» er sekunder, «4/2» er minutter, og en enhet på den ene siden gjelder begge: «8/2 min», «400/200 m» */
+        const qu=q.match(UNIT),wu=wt.trim().match(UNIT),wb=bare(wt);
+        if(wb&&qu&&qu[2]){wt=wt.trim()+' '+qu[2]}
+        else if(wb&&qu&&!qu[2]&&sport!=='swim'&&!(sport==='run'&&+wt.trim()>=100)){if(+wt.trim()<=10){wt=wt.trim()+' min';q=q.replace(/^\d+(?:[.,]\d+)?/,x=>x+' min')}else short=+wt.trim()<=90}
+        else if(!wb&&wu&&wu[2]&&qu&&!qu[2]&&sport!=='swim')q=q.replace(/^\d+(?:[.,]\d+)?/,x=>x+' '+wu[2]);
+      }
+      const w=qLen(wt,sport,true);
       if(!w){bad.push(p);continue}
-      const short=pm&&pm===sl&&!/[a-z]/i.test(wt.trim())&&/^\d+\s*(?:s|sek)?\b/i.test(q)&&sport!=='swim'&&+wt.trim()<=90;   // «10 x 30/30» er sekunder
       const work={k:'s',sec:short?+wt.trim():w.sec??null,m:short?null:w.m??null,kind:'',txt:''};
-      work.t=qAim(wt.slice(short?0:w.n)+(pm===sl&&q?' '+q.replace(/^\d+\s*(?:s|sek|min|m)?/i,''):''),sport,th,cfg)||T(short||(w.sec&&w.sec<=180)?5:w.sec&&w.sec<=300?4:3);
+      const aimTxt=wt.slice(short?wt.length:w.n)+(pm===sl&&q?' '+q.replace(UNIT,''):''),cad=qCad(aimTxt,sport);if(cad)Object.assign(work,cad);
+      const wa=qAim(aimTxt,sport,th,cfg,work.m);if(odd(aimTxt,wa,work.m)){bad.push(p);continue}
+      const dur=short?work.sec:w.sec??(sport==='run'&&w.m?w.m/thr(sport,th):null);
+      work.t=wa||T(dur&&dur<=180?5:dur&&dur<=300?4:3);
       const st=[work],z=zoneOf(sport,M,(e=>(e[0]+e[1])/2)(effort(work,sport,th,cfg)),cfg);
       if(!pm&&n>1){const len=work.sec??work.m/speed(work,sport,th,cfg);st.push(mkS.rest(sport==='swim'?(z>=4?30:20):z>=5?clamp(round(len,30),30,180):z===4?clamp(round(len*.6,30),60,180):clamp(round(len/4,30),60,180)))}
-      if(q){const r=short?{sec:parseInt(q,10)}:qLen(q,sport==='swim'&&!/m/i.test(q)?'ride':sport);
-        if(r&&(r.sec||r.m)){let sec=r.sec??null;if(sport==='swim'&&r.sec&&/^\d+\s*$/.test(q.trim()))sec=parseInt(q,10);st.push(sec!=null?mkS.rest(sec):{k:'s',sec:null,m:r.m,kind:'r',txt:'',t:easy(sport,cfg)})}}
+      if(q){
+        /* svøm: «p 20» er sekunder, «p 100 rolig» er hundre meter rolig */
+        const sw=sport==='swim'?q.trim().match(/^(\d+)\s*(\S*)/):null,swM=sw&&sw[2]&&!new RegExp('^(?:'+Q_U+')$','i').test(sw[2])&&+sw[1]>=25&&+sw[1]%25===0;
+        const r=short?{sec:parseInt(q,10)}:swM?{m:+sw[1]}:qLen(q,sport==='swim'&&!/m/i.test(q)?'ride':sport,true);
+        if(r&&(r.sec||r.m)){let sec=r.sec??null;if(sport==='swim'&&r.sec&&/^\d+\s*$/.test(q.trim()))sec=parseInt(q,10);st.push(sec!=null?mkS.rest(sec):{k:'s',sec:null,m:r.m,kind:'r',txt:'',t:easy(sport,cfg)})}
+        else{bad.push(p);continue}}
+      if(st.some(x=>x.kind==='r'?x.sec>1800:x.sec>3*3600)){bad.push(p);continue}       // en pause på over en halv time er en feillest enhet
       if(n>1)items.push({k:'r',n,name:'',steps:st});else items.push(...st);
       continue;
     }
     const kind=/oppv|innsv|warm/i.test(p)?'w':/ned(?:jogg|trapp|svøm|kjøl)|utsv|cool/i.test(p)?'c':'',at=p.search(/\d/),w=at<0?null:qLen(p.slice(at),sport);
     if(!w){bad.push(p);continue}
-    const rest=p.slice(0,at)+' '+p.slice(at+w.n);
-    const t=qAim(rest,sport,th,cfg);
-    if(!t&&kind&&w.sec)items.push(kind==='w'?mkS.warm(w.sec):mkS.cool(w.sec));
-    else items.push({k:'s',sec:w.sec??null,m:w.m??null,kind,txt:'',t:t||T(kind?1:sport==='swim'?1:2)});
+    const rest=p.slice(0,at)+' '+p.slice(at+w.n),cad=qCad(rest,sport);
+    const t=qAim(rest,sport,th,cfg,w.m);
+    if(odd(rest,t,w.m)){bad.push(p);continue}
+    if(/(?:^|\s)(?:pause|hvile)\b/i.test(rest)&&w.sec&&!t)items.push(mkS.rest(w.sec));
+    else if(!t&&kind&&w.sec)items.push({...(kind==='w'?mkS.warm(w.sec):mkS.cool(w.sec)),...cad});
+    else items.push({k:'s',sec:w.sec??null,m:w.m??null,kind,txt:'',t:t||T(kind?1:sport==='swim'?1:2),...cad});
   }
   /* rolig først og sist, med noe annet imellom, er oppvarming og nedtrapping */
-  const S=items.filter(x=>x.k==='s'),lone=x=>x&&x.k==='s'&&!x.kind&&x.t&&x.t.u==='%'&&zoneOf(sport,x.t.m,(x.t.a+x.t.b)/2,cfg)<=2;
-  if(items.length>1&&items.some(x=>x.k==='r'||!lone(x))||S.some(x=>x.kind)){
+  const S=items.filter(x=>x.k==='s'),calm=x=>x&&x.k==='s'&&!x.kind&&x.t&&x.t.u==='%'&&zoneOf(sport,x.t.m,(x.t.a+x.t.b)/2,cfg)<=2,
+    lone=x=>calm(x)&&(x.sec!=null?x.sec<=1800:x.m<=(sport==='swim'?800:5000));
+  if(items.length>1&&items.some(x=>x.k==='r'||x.k==='s'&&x.kind!=='r'&&!calm(x))||S.some(x=>x.kind==='w'||x.kind==='c')){
     if(items.length>1&&lone(items[0]))items[0].kind='w';if(items.length>2&&lone(items[items.length-1]))items[items.length-1].kind='c'}
   return {items,bad};
 }
@@ -408,7 +465,7 @@ function toDoc(items,sport,th){
 
 /* ---------- styrke ----------
    Én linje per øvelse, slik styrkedelen i Tråkk leser den: «- Knebøy 3x8 60 kg» eller «- Planke 3x40s» */
-const strLine=x=>'- '+x.n+' '+x.sets+'x'+x.v+(x.time?'s':'')+(x.kg?' '+String(x.kg).replace('.',',')+' kg':'')+(x.rest!=null?' pause '+x.rest+' s':'');
+const strLine=x=>'- '+x.n+' '+x.sets+'x'+x.v+(x.time?'s':'')+(x.kg?' '+String(x.kg).replace('.',',')+' kg':'')+(x.rest!=null?' pause '+x.rest+' s':'')+(x.tail?' '+x.tail:'');   // tail: det som ellers sto på linja, f.eks. «(tempo 3-1-1)»
 /* read(linje) → {ex, n, sets, v, time, sd, kg, rest} eller null. Linjer som ikke er øvelser, beholdes som tekst der de står */
 const strParse=(desc,read)=>{const L=String(desc||'').split('\n').map(l=>{const x=l.trim()?read(l):null;return x?{...x,raw:l}:{txt:l}});
   while(L.length&&L[0].txt!=null&&!L[0].txt.trim())L.shift();while(L.length&&L[L.length-1].txt!=null&&!L[L.length-1].txt.trim())L.pop();return L};
@@ -490,6 +547,7 @@ function toIcu(e,only){
     if(v==null||v===''||k==='sec'&&!v||k==='dist'&&!v||k==='indoor'&&!v||k==='tags'&&!v.length||k==='target'&&v==='AUTO')continue;
     b[FIELD[k]]=v}
   if(!only){if(e.uid)b.uid=e.uid;b.category=e.cat;if(e.week)b.for_week=true;if(e.load&&loose(e))b.icu_training_load=Math.round(e.load)}
+  else if('load' in only&&e.load&&loose(e))b.icu_training_load=Math.round(e.load);       // bare belastningen er endret: den må også sendes
   return b;
 }
 const EMPTY=()=>({add:{},mod:{},del:{},was:{},clash:{},lib:{},plans:{}});
@@ -567,8 +625,9 @@ function warnings(evs,from,to,acts){
   }
   for(let m=monday(from);m<=to;m=addDays(m,7)){
     const now=weekSum(evs,[],m),past=[1,2,3].map(i=>{const x=weekSum(evs,acts,addDays(m,-7*i));return Math.max(x.load,x.doneLoad)}).filter(v=>v>0);
-    if(past.length<2||now.load<100)continue;const avg=past.reduce((a,b)=>a+b,0)/past.length;
-    if(now.load>avg*1.3)o.push({date:m,k:'load',week:true,t:'Belastningen øker '+Math.round((now.load/avg-1)*100)+' % fra de siste ukene'});
+    if(past.length<2||now.load<100)continue;const avg=past.reduce((a,b)=>a+b,0)/past.length,max=Math.max(...past);
+    /* en lett uke trekker snittet ned. Derfor må uka også ligge klart over den tyngste av de tre, ellers varsles hver uke etter en hvileuke */
+    if(now.load>avg*1.3&&now.load>max*1.15)o.push({date:m,k:'load',week:true,t:'Belastningen øker '+Math.round((now.load/max-1)*100)+' % fra de siste ukene'});
   }
   return o;
 }
@@ -589,13 +648,22 @@ function restDay(evs,date,max=7){
   for(const d of days)if(d<low)for(const e of on(d))r.moves.push({key:e.key,from:d,to:addDays(d,1)});
   return r;
 }
-/* ferie, syk eller skade fra–til. mode 'drop' tar bort øktene, 'push' skyver alt etterpå så mange dager. Konkurranser flyttes aldri */
+/* ferie, syk eller skade fra–til. mode 'drop' tar bort øktene. 'push' skyver øktene fram: hver økt du går glipp av, tas neste gang ukedagen kommer,
+   og øktene etter den på samme ukedag følger med. Da beholder langturen helga si, og en hel uke borte skyver alt en uke.
+   Konkurranser flyttes aldri. De siste 14 dagene før en konkurranse, og nedtrappingen når den er merket, står urørt: det som ikke får plass før, tas ut */
 function timeOff(evs,from,to,mode){
-  const n=diffDays(to,from)+1,r={moves:[],drops:[],late:[]};
+  const n=diffDays(to,from)+1,r={moves:[],drops:[],late:[],zone:null};
   const race=evs.filter(e=>isRace(e)&&e.date>=from).map(e=>e.date).sort()[0]||null;
+  if(race){const tp=evs.filter(e=>e.cat==='NOTE'&&/nedtrapp|taper/i.test(e.name||'')&&e.date<=race&&(e.end||e.date)>=addDays(race,-7)).map(e=>e.date).sort()[0],z=addDays(race,-14);r.zone=tp&&tp<z?tp:z}
+  const k=[0,0,0,0,0,0,0];for(let i=0;i<n;i++)k[(wday(from)+i)%7]++;
   for(const e of evs){
     if(stay(e)||e.date<from)continue;
-    if(mode==='push'){if(race&&e.date>race)continue;const t=addDays(e.date,n);if(race&&t>=race)r.drops.push({key:e.key,from:e.date});else r.moves.push({key:e.key,from:e.date,to:t})}
+    if(mode==='push'){
+      if(race&&e.date>=race)continue;
+      if(r.zone&&e.date>=r.zone){if(e.date<=to)r.drops.push({key:e.key,from:e.date});continue}
+      const w=k[wday(e.date)];if(!w)continue;const t=addDays(e.date,7*w);
+      if(r.zone&&t>=r.zone)r.drops.push({key:e.key,from:e.date});else r.moves.push({key:e.key,from:e.date,to:t});
+    }
     else if(mode==='drop'&&e.date<=to)r.drops.push({key:e.key,from:e.date});
   }
   return r;
@@ -619,8 +687,8 @@ const GOAL={
 /* vanlig uke: per dag en liste med [idrett, slag]. Slagene er lett, hard og lang */
 const WEEK={
   tri:[[['swim','lett']],[['ride','hard']],[['run','lett'],['str','lett']],[['swim','hard']],[],[['ride','lang']],[['run','lang']]],
-  run:[[['str','lett']],[['run','hard']],[['run','lett']],[['run','hard']],[],[['run','lett']],[['run','lang']]],
-  ride:[[['str','lett']],[['ride','hard']],[['ride','lett']],[['ride','hard']],[],[['ride','lang']],[['ride','lett']]],
+  run:[[],[['run','hard']],[['run','lett']],[['run','hard'],['str','lett']],[],[['run','lett']],[['run','lang']]],      // styrke etter den harde økta, dagen før fridagen: aldri tung beinstyrke dagen før intervaller
+  ride:[[],[['ride','hard']],[['ride','lett']],[['ride','hard'],['str','lett']],[],[['ride','lang']],[['ride','lett']]],
   swim:[[['swim','lett']],[['str','lett']],[['swim','hard']],[['swim','lett']],[['swim','hard']],[],[['swim','lang']]]
 };
 const PROG={
@@ -643,48 +711,70 @@ function planned(sport,role,ph,k,min,cfg,easy){
   }
   if(sport==='swim'){const tot=Math.max(800,round(min/60*2400,100)),n=Math.max(2,Math.round((tot-500)/(role==='lang'?400:200)));return [f.swim(300,1,{kind:'w'}),f.laps(n,role==='lang'?400:200,20,2),f.swim(200,1,{kind:'c'})]}
   const S=Math.max(1200,sec);
-  if(sport==='run'&&role==='lett'&&ph==='build'&&S>=2100)return [f.even(S-780,1),f.rep(6,20,60,5),f.cool(300)];   // stigningsløp holder farten ved like
-  return [f.even(S,sport==='run'&&role==='lett'?1:2)];
+  if(sport==='run'&&role==='lett'&&(ph==='build'||ph==='taper')&&S>=2100)return [f.even(S-780,1),f.rep(6,20,60,5),f.cool(300)];   // stigningsløp holder farten ved like
+  return [f.even(S,sport==='run'?1:2)];                                          // løp: rolige turer og langturer i I1, sykkel i I2
 }
-/* o: {goal, start (mandag), race (dato) eller weeks, h0, h1 (timer per uke nå og på det meste), week (vanlig uke), str (styrkemaler), th, cfg, brick, carbs} */
+/* o: {goal, start (mandag), race (dato) eller weeks, h0, h1 (timer per uke nå og på det meste), week (vanlig uke), keep (uka er satt sammen av deg: ingen økter tas ut), str (styrkemaler), th, cfg, brick, carbs} */
 function buildPlan(o){
   const G=GOAL[o.goal]||GOAL.none,N=o.race?Math.floor(diffDays(monday(o.race),o.start)/7)+1:o.weeks;
   if(!(N>=1))return null;
-  const taper=o.race?Math.min(G.taper,Math.max(0,N-2)):0,build=Math.min(8,Math.max(0,Math.round((N-taper)*.45))),base=N-taper-build;
+  /* nedtrappingen er de siste dagene til og med konkurransen, så den er like lang uansett ukedag: sju dager per uke målet trenger.
+     Er det kortere igjen enn det, er alt nedtrapping. Ukene som ligger helt inne i den, heter nedtrapping. Uka den starter midt i, hører til perioden før */
+  const R=o.race?diffDays(o.race,o.start):null,tDays=R!=null?7*G.taper:0,T0=tDays?Math.max(0,R-tDays+1):null,taper=T0!=null?N-Math.ceil(T0/7):0;
+  const build=Math.min(8,Math.max(0,Math.round((N-taper)*.45))),base=N-taper-build;
   const blocks=[];let w=1;const blk=(name,kind,n)=>{if(n>0){blocks.push({name,kind,from:w,to:w+n-1});w+=n}};
   blk('Grunntrening','base',base);blk('Bygging','build',build);blk('Nedtrapping','taper',taper);
   const items=[],weeks=[],wk=o.week||WEEK[G.sp],cnt={},grow=base+build,h0=+o.h0||5,h1=Math.max(h0,+o.h1||h0);
+  const tf=near=>G.taper===1?.5:[.45,.6,.75][Math.min(Math.floor((near-1)/7),2)];      // sju dager igjen: under halvparten. Lange nedtrappinger går gradvis
+  const cap=x=>x.role==='lang'?(G.long[x.sport]||(x.sport==='swim'?75:180)):x.role==='hard'?(x.sport==='swim'?70:90):x.sport==='ride'?120:x.sport==='run'?70:60;
+  const need=x=>x.sport==='swim'?(x.role==='lett'?25:30):x.role==='lett'?30:x.role==='hard'?40:45;
+  let peak=h0,cut=0;
   for(let n=1;n<=N;n++){
-    const b=blocks.find(x=>n>=x.from&&n<=x.to),ph=b.kind,left=N-n,easy=ph!=='taper'&&n>2&&(grow-n)%4===3;   // tre uker opp, én lett. Telles bakfra, så uka før nedtrappingen er en full uke
-    const top=h0+(h1-h0)*(grow>1?Math.min(1,(n-1)/(grow-1)):1),f=ph==='taper'?(taper===1?.5:[.45,.6,.75][Math.min(left,2)]):easy?.62:1,hours=top*f;
-    weeks.push({n,ph,easy,hours});
-    const L=[];wk.forEach((day,d)=>day.forEach(([sport,role],i)=>{
-      if(sport==='str'&&(ph==='taper'))return;
-      L.push({d,sport,role,i,w:sport==='str'?0:EASE[role]*SHARE[sport]*(easy&&role==='lang'?.9:1)})}));
-    const strMin=ph==='base'?45:30,nStr=L.filter(x=>x.sport==='str').length;let rest=Math.max(1,hours*60-nStr*strMin);
-    const cap=x=>x.role==='lang'?(G.long[x.sport]||(x.sport==='swim'?75:180)):x.role==='hard'?(x.sport==='swim'?70:90):x.sport==='ride'?120:x.sport==='run'?70:60;
-    let open=L.filter(x=>x.w);for(let t=0;t<5&&open.length;t++){const W=open.reduce((a,x)=>a+x.w,0),over=open.filter(x=>rest*x.w/W>cap(x));
-      if(!over.length){for(const x of open)x.min=Math.max(x.sport==='swim'?25:20,rest*x.w/W);break}for(const x of over){x.min=cap(x);rest-=x.min}open=open.filter(x=>!over.includes(x))}
+    const b=blocks.find(x=>n>=x.from&&n<=x.to),ph=b.kind,easy=ph!=='taper'&&n>2&&(grow-n)%4===3;   // tre uker opp, én lett. Telles bakfra, så uka før nedtrappingen er en full uke
+    /* timene går jevnt opp mot toppen, men aldri mer enn ti prosent fra uke til uke. Nedtrappingen regnes fra det planen faktisk kom opp i */
+    const top=ph==='taper'?peak:Math.min(grow>1?h0+(h1-h0)*(n-1)/(grow-1):h0,h0*Math.pow(1.1,n-1));peak=Math.max(peak,top);
+    weeks.push({n,ph,easy,hours:top*(ph==='taper'?tf(Math.max(1,R-(n-1)*7)):easy?.62:1)});
+    const L=[];wk.forEach((day,d)=>day.forEach(([sport,role],i)=>{const dn=(n-1)*7+d,near=R!=null?R-dn:99;L.push({d,dn,sport,role,i,near,tp:near<tDays,w:sport==='str'?0:EASE[role]*SHARE[sport]})}));
+    const strMin=ph==='base'?45:30,nStr=L.filter(x=>x.sport==='str').length,rest=Math.max(1,top*60-nStr*strMin);
+    /* en full uke fordeles først. Er det for få timer til alle øktene, tas de rolige ut før langturen og intervallene krympes */
+    let use=L.filter(x=>x.w);
+    const share=()=>{let r=rest,open=use.slice();for(const x of use)x.min=0;
+      for(let t=0;t<6&&open.length;t++){const W=open.reduce((a,x)=>a+x.w,0),over=open.filter(x=>r*x.w/W>cap(x));
+        if(!over.length){for(const x of open)x.min=r*x.w/W;return}for(const x of over){x.min=cap(x);r-=x.min}open=open.filter(x=>!over.includes(x))}};
+    for(;;){share();const soft=use.filter(x=>x.role==='lett');if(o.keep||use.length<=2||!soft.length||!use.some(x=>x.min<need(x)))break;
+      const out=soft.reduce((a,x)=>x.min<=a.min?x:a);out.cut=true;use=use.filter(x=>x!==out)}
+    if(L.some(x=>x.cut))cut++;
+    const hn={};
     for(const x of L){
-      const day=(n-1)*7+x.d,date=o.race?addDays(o.start,day):null;
-      if(date&&o.race&&date>=o.race)continue;
-      const near=date&&o.race?diffDays(o.race,date):99;if(near===1&&G.sp!=='swim'&&x.role!=='lett')continue;
-      if(x.sport==='str'){const T=o.str||[];const t=T.length?T[(cnt.str=(cnt.str||0)+1,cnt.str-1)%T.length]:null;items.push({day,cat:'WORKOUT',type:'WeightTraining',name:t?t.name:'Styrke',desc:t?t.desc:'',sec:t&&t.sec?t.sec:strMin*60,tags:[],seq:x.i});continue}
-      const key=x.sport+ph,k=x.role==='hard'?(easy?Math.max(0,(cnt[key]||1)-1):(cnt[key]=(cnt[key]||0)+1)-1):0;
-      let role=x.role;if(near<=3&&role!=='lett')role='lett';
-      const min=near<=3?Math.min(x.min,30):x.min,it=planned(x.sport,role,ph,k,min,o.cfg,easy);
-      const e=session(it,x.sport,o,{day,seq:x.i,...(x.role==='lang'&&x.sport==='ride'&&min>=90?{carbs:min>=150?60:45}:{})});
+      if(x.cut||x.near<=0)continue;                                                  // tatt ut, eller på og etter konkurransedagen
+      const day=x.dn;if(x.near===1&&G.sp!=='swim'&&x.role!=='lett')continue;
+      if(x.sport==='str'){if(x.tp)continue;const T=o.str||[];const t=T.length?T[(cnt.str=(cnt.str||0)+1,cnt.str-1)%T.length]:null;items.push({day,cat:'WORKOUT',type:'WeightTraining',name:t?t.name:'Styrke',desc:t?t.desc:'',sec:t&&t.sec?t.sec:strMin*60,tags:[],seq:x.i});continue}
+      /* hver økt ganges med sin egen faktor: lett uke, eller hvor mange dager det er igjen til konkurransen */
+      const p2=x.tp?'taper':ph;let role=x.role,list=p2,k=0,min=x.min*(x.tp?tf(x.near):easy?.62:1);
+      if(role==='hard'){
+        const no=hn[x.sport]=(hn[x.sport]||0)+1,step=key=>easy?Math.max(0,(cnt[key]||1)-1):(cnt[key]=(cnt[key]||0)+1)-1;
+        if(no===1)k=step(x.sport+p2);                                               // intervallene går ett steg fram i uka
+        else if(p2==='taper')role='lett';                                           // én hard økt i uka er nok når det trappes ned
+        else{const c=step(x.sport+'B'),n8=PROG[x.sport].base.length;list='base';k=ph==='base'?(c+4)%n8:4+c%(n8-4)}   // ukas andre harde økt er terskeldrag, så de to ikke blir like
+      }
+      if(x.tp&&x.near<=7&&role==='lang'){role='lett';min=Math.min(min,cap({...x,role:'lett'}))}   // siste uka: ingen langtur
+      if(x.near<=3){role='lett';min=Math.min(min,30)}
+      min=Math.max(x.sport==='swim'?25:20,min);
+      const it=planned(x.sport,role,role==='hard'?list:p2,k,min,o.cfg,easy);
+      const e=session(it,x.sport,o,{day,seq:x.i,...(role==='lang'&&x.sport==='ride'&&min>=90?{carbs:min>=150?60:45}:{})});
       if(role==='lang')e.name=e.name.replace(/^Rolig/,'Langtur');
       items.push(e);
-      if(o.brick&&G.sp==='tri'&&ph==='build'&&!easy&&x.sport==='ride'&&x.role==='lang'){
+      if(o.brick&&G.sp==='tri'&&ph==='build'&&!easy&&!x.tp&&x.sport==='ride'&&x.role==='lang'){
         const a=items[items.length-1];a.tags=[...a.tags,'brick'];
         const r=session([mk('run',o.cfg).even(clamp(round(min*.12,5),15,40)*60,2)],'run',o,{day,seq:x.i+.5});r.name='Brick: løp '+hm(r.sec);r.tags=[...r.tags,'brick'];items.push(r);
       }
     }
   }
-  if(blocks.length>1)for(const b of blocks){const from=(b.from-1)*7,to=o.race&&b.to===N?diffDays(o.race,o.start):b.to*7-1;items.push({day:from,days:Math.max(1,to-from+1),cat:'NOTE',type:'',name:b.name,desc:'',sec:0,tags:[],seq:-1})}
+  if(blocks.length>1)for(const b of blocks){
+    let from=(b.from-1)*7,to=b.to*7-1;if(T0!=null){if(b.kind==='taper'){from=T0;to=R}else to=Math.min(to,T0-1)}
+    if(to>=from)items.push({day:from,days:to-from+1,cat:'NOTE',type:'',name:b.name,desc:'',sec:0,tags:[],seq:-1})}
   items.sort((a,b)=>a.day-b.day||(a.seq||0)-(b.seq||0));
-  return {id:'p'+(o.id||'1'),name:o.name||G.n,note:'',weeks:N,blocks,items,hours:weeks,race:o.race?{goal:o.goal,day:diffDays(o.race,o.start)}:null};
+  return {id:'p'+(o.id||'1'),name:o.name||G.n,note:'',weeks:N,blocks,items,hours:weeks,peak,slow:h1-peak>.01,cut,race:o.race?{goal:o.goal,day:diffDays(o.race,o.start)}:null};
 }
 /* rader → oppføring med navn, tekst, tid, distanse, belastning og merke */
 function session(items,sport,o={},x={}){
@@ -716,7 +806,7 @@ function rebasePlan(p,f,start){
   p.weeks=Math.max(p.weeks,planWeeks(view(base,p.D),start));p.was=now;p.base=base;return r;
 }
 /* perioder i planen eller kalenderen: notater over minst en uke */
-const blocksOf=evs=>evs.filter(e=>e.cat==='NOTE'&&!e.week&&!e.cal&&diffDays(e.end||e.date,e.date)>=6).map(e=>({name:e.name,from:e.date,to:e.end}));
+const blocksOf=evs=>evs.filter(e=>e.cat==='NOTE'&&!e.week&&!e.cal&&diffDays(e.end||e.date,e.date)>=6).map(e=>({name:e.name,from:e.date,to:e.end,key:e.key}));
 const wName=x=>x.name||(x.cat==='NOTE'?'Notat':'Økt');
 const toWorkout=(x,folder)=>{const b={folder_id:folder,name:wName(x),description:x.desc||'',type:x.type||'Workout'};if(x.day!=null)b.day=x.day;if(x.sec)b.moving_time=x.sec;if(x.dist)b.distance=x.dist;if(x.tags&&x.tags.length)b.tags=x.tags;if(x.indoor)b.indoor=true;if(x.target&&x.target!=='AUTO')b.target=x.target;if(x.carbs)b.carbs_per_hour=x.carbs;if(x.days>1)b.days=x.days;if(x.time)b.time=x.time;if(x.color)b.color=x.color;if(x.week)b.for_week=true;if(x.load&&loose({...x,cat:x.cat||'WORKOUT'}))b.icu_training_load=Math.round(x.load);if(x.cat==='NOTE'){b.type='NOTE';delete b.moving_time}return b};
 /* det som er endret på en økt i en plan. o = økta slik den ligger der, only = feltene som er endret */
@@ -745,7 +835,7 @@ function fuel(r,f){
   const total=Math.round(f.carbs*H),ml=Math.round(f.fluid*1000*H/50)*50;
   for(const x of eat){
     const h=x.sec/3600,g=f.carbs*h,v=f.fluid*1000*h,bike=x.sport==='ride';
-    const bottles=bike?Math.max(0,Math.round(v/f.bottle)):0,fromDrink=bottles*f.drink,gels=Math.max(0,Math.round((g-fromDrink)/f.gel)),every=gels?x.sec/gels:0,at=[];
+    const bottles=bike&&f.bottle>0?Math.max(0,Math.round(v/f.bottle)):0,fromDrink=bottles*(f.drink||0),gels=f.gel>0?Math.min(60,Math.max(0,Math.round((g-fromDrink)/f.gel))):0,every=gels?x.sec/gels:0,at=[];
     for(let i=0;i<gels;i++)at.push(Math.round((x.at+every*(i+.5))/60)*60);
     rows.push({sport:x.sport,sec:x.sec,g:Math.round(g),ml:Math.round(v/50)*50,bottles,gels,at,got:fromDrink+gels*f.gel});
   }
@@ -757,7 +847,8 @@ const goalTxt=l=>l.sport==='ride'?nf(l.goal,1)+' km/t':mmss(l.goal)+(l.sport==='
 function raceText(r,f,note){
   const R=race(r),L=[];if(note)L.push(note.trim(),'');
   L.push('Konkurranseplan · '+mmss(R.sec));
-  R.rows.forEach(x=>L.push(x.k==='t'?x.n+' · '+mmss(x.sec):LEGN[x.sport]+' '+kmTxt(x.m)+' · '+goalTxt(x)+' · '+mmss(x.sec)));
+  const km=m=>m>=1000&&m%10?nf(m/1000,3)+' km':kmTxt(m);                // 21 097 m skal ikke bli 21,1 km når planen leses tilbake
+  R.rows.forEach(x=>L.push(x.k==='t'?x.n+' · '+mmss(x.sec):LEGN[x.sport]+' '+km(x.m)+' · '+goalTxt(x)+' · '+mmss(x.sec)));
   if(f){const F=fuel(r,f);L.push('','Ernæring · '+f.carbs+' g karbohydrat og '+nf(f.fluid,2)+' l væske i timen');
     L.push('Produkter · gel '+f.gel+' g, flaske '+f.bottle+' ml med '+f.drink+' g');
     for(const x of F.rows)L.push(LEGN[x.sport]+': '+[x.bottles?x.bottles+(x.bottles===1?' flaske':' flasker'):'',x.gels?x.gels+(x.gels===1?' gel':' gels')+' ved '+x.at.map(mmss).join(', ').replace(/, ([^,]+)$/,' og $1')+' fra start':'',x.sport==='run'&&x.ml?'drikke på stasjonene, ca. '+nf(x.ml/1000,1)+' l':''].filter(Boolean).join(', '))}
@@ -765,17 +856,20 @@ function raceText(r,f,note){
 }
 function raceRead(txt){
   const L=String(txt||'').split('\n'),i=L.findIndex(l=>/^Konkurranseplan · /.test(l));if(i<0)return null;
-  const r={legs:[],t:[]};let f=null,j=i+1;const S={Svøm:'swim',Sykkel:'ride',Løp:'run'},mt=t=>{const m=t.replace(/\u00a0/g,'').match(/^([\d,]+) (km|m)$/);return m?Math.round(+m[1].replace(',','.')*(m[2]==='km'?1000:1)):0};
+  const r={legs:[],t:[]},own=[];let f=null,j=i+1;const S={Svøm:'swim',Sykkel:'ride',Løp:'run'},mt=t=>{const m=t.replace(/\u00a0/g,'').match(/^([\d,]+) (km|m)$/);return m?Math.round(+m[1].replace(',','.')*(m[2]==='km'?1000:1)):0};
   for(;j<L.length&&L[j].trim();j++){let m;
     if(m=L[j].match(/^T\d · ([\d:]+)$/))r.t.push(readDur(m[1])||0);
-    else if(m=L[j].match(/^(Svøm|Sykkel|Løp) (.+?) · (.+?) · ([\d:]+)$/)){const sp=S[m[1]],g=m[3];r.legs.push({sport:sp,m:mt(m[2]),goal:sp==='ride'?+g.replace(' km/t','').replace(',','.'):readDur(g.split(' ')[0])||0})}else return null}
+    else if(m=L[j].match(/^(Svøm|Sykkel|Løp) (.+?) · (.+?) · ([\d:]+)$/)){const sp=S[m[1]],g=m[3];r.legs.push({sport:sp,m:mt(m[2]),goal:sp==='ride'?+g.replace(' km/t','').replace(',','.'):readDur(g.split(' ')[0])||0})}else own.push(L[j])}      // en linje Tråkk ikke kjenner igjen, er din egen: den følger med som notat
   for(;j<L.length;j++){let m;
     if(m=L[j].match(/^Ernæring · (\d+) g karbohydrat og ([\d,]+) l/))f={carbs:+m[1],fluid:+m[2].replace(',','.'),gel:25,bottle:500,drink:30};
-    else if(f&&(m=L[j].match(/^Produkter · gel (\d+) g, flaske (\d+) ml med (\d+) g/)))Object.assign(f,{gel:+m[1],bottle:+m[2],drink:+m[3]})}
-  return r.legs.length?{r,f,note:L.slice(0,i).join('\n').trim()}:null;
+    else if(f&&(m=L[j].match(/^Produkter · gel (\d+) g, flaske (\d+) ml med (\d+) g/)))Object.assign(f,{gel:+m[1],bottle:+m[2],drink:+m[3]});
+    else if(f&&/^(Svøm|Sykkel|Løp): .*(flaske|gel|drikke på stasjonene)/.test(L[j]));          // linjene Tråkk selv skriver om gel og flasker
+    else if(L[j].trim())own.push(L[j])}
+  /* det du har skrevet selv, over eller under planen, er notatet */
+  return r.legs.length?{r,f,note:[L.slice(0,i).join('\n').trim(),own.join('\n').trim()].filter(Boolean).join('\n\n')}:null;
 }
 /* CSS fra to tester: 400 og 200 meter alt du har */
-const cssOf=(t400,t200)=>t400>t200&&t200>0?(t400-t200)/2:null;
+const cssOf=(t400,t200)=>t200>0&&t400>2*t200?(t400-t200)/2:null;       // 400 m går saktere per 100 enn 200 m. Ellers er tidene byttet om eller feil
 
 /* ---------- se over og kontroller ---------- */
 const NAMES={date:'Dato',end:'Siste dag',time:'Klokkeslett',name:'Navn',desc:'Innhold',sec:'Varighet',dist:'Distanse',tags:'Merke',type:'Type',indoor:'Inne',target:'Mål',carbs:'Karbohydrat i timen',avail:'Trening',cat:'Slag',color:'Farge'};
@@ -814,6 +908,9 @@ function review(base,D,dt=dShort){
     if('sec' in m)w.push('Varighet: '+(e.sec?hm(e.sec):'ingen')+' → '+(m.sec?hm(m.sec):'ingen'));
     if('desc' in m)w.push('Innholdet er endret');
     if('tags' in m){const a=evTag(e),b=evTag({tags:m.tags});w.push(a!==b?'Merke: '+(a||'ingen')+' → '+(b||'ingen'):'Merkene er endret')}
+    if('dist' in m){const sp=sportOf(m.type||e.type),t=v=>v?kmTxt(v,sp):'ingen';w.push('Distanse: '+t(e.dist)+' → '+t(m.dist))}
+    if('load' in m)w.push('Belastning: '+(e.load?Math.round(e.load):'ingen')+' → '+(m.load?Math.round(m.load):'ingen'));
+    for(const q of ['target','color'])if(q in m)w.push(NAMES[q]+' er endret');
     for(const q of ['time','type','indoor','carbs','end','avail','cat'])if(q in m&&!(q==='end'&&m.date))w.push(NAMES[q]+(q==='indoor'?': '+(m.indoor?'ja':'nei'):q==='end'?': '+dt(m.end):q==='time'?': '+(m.time.slice(0,5)==='00:00'?'ingen':m.time.slice(0,5)):' er endret'));
     o.push({k:'mod',key:'e'+id,date:m.date||e.date,name:m.name??e.name,type:m.type||e.type,cat:e.cat,what:w})}
   for(const id in D.del){const e=by.get(id);if(e)o.push({k:'del',key:'e'+id,date:e.date,name:e.name,type:e.type,cat:e.cat,grp:(D.was[id]||{})._g||'',what:[]})}

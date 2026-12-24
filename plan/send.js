@@ -108,6 +108,7 @@ async function sendLib(){
     let f=P.homeF();if(!f)f=await req('/folders',{method:'POST',body:{type:'FOLDER',name:P.HOME,description:'Økter lagret fra Tråkk'}});
     if(!f||!f.id)throw new Error('intervals.icu lagde ikke mappa til øktene');
     const again=D.libTry,W=add.map(([,x])=>K.toWorkout({cat:'WORKOUT',...x},f.id));D.libTry=true;P.keep();const out=await addTo(f.id,W,again),ok=add.filter((x,i)=>!out.includes(W[i]));
+    const stars=ok.filter(([k])=>P.isFav(k)).map(([,x])=>({name:x.name,type:x.type||'Workout'}));if(stars.length)P.C.store.set('favNy',[...P.C.store.get('favNy',[]),...stars].slice(-40));
     for(const [k] of ok){P.setFav(k,false);delete D.lib[k]}delete D.libTry;P.keep();tick(ok.length);
   }
 }

@@ -48,6 +48,7 @@ const PARTS={
     await p.click('#home [data-s=bike]');
     ok(!(await p.isVisible('#home'))&&await p.isVisible('.dock')&&await txt(p,'okH')==='Sykkel','sykkel åpnes fra forsiden');
     await p.click('#cTr');await p.click('#cHr');await p.click('#cVp');
+    await p.waitForSelector('#tVp:not([hidden])',{state:'attached'});          // flisen for pust skyver lista ned når den kommer
     await p.click('#wlist .card:nth-child(2) [data-go]');          // 4 × 8 min terskel
     await p.click('#bStart');await p.clock.runFor(125000);
     ok(await txt(p,'vTime')==='2:05','klokka følger ekte tid',await txt(p,'vTime'));
@@ -187,7 +188,9 @@ const PARTS={
     ok(rest1==='1:30'&&await txt(p,'sbBig')==='1:45','pausen teller ned, og +15 gir lengre pause',rest1+' → '+await txt(p,'sbBig'));
     await p.click('[data-b=skip]');
     ok(/Neste: Knebøy · sett 2 av 3 · 60 kg × 8 reps/.test(await txt(p,'sbTxt')),'vekta følger med til neste sett',await txt(p,'sbTxt'));
-    await p.click('[data-b=done]');await p.click(row(0,2)+' [data-a=ok]');await p.click('[data-b=skip]');
+    await p.click('[data-b=done]');
+    ok(await txt(p,'qSets')==='1/15'&&await txt(p,'sbBtns')==='Ferdig','et dobbelttrykk når pausen hoppes over, logger ikke neste sett',await txt(p,'qSets'));
+    await p.clock.runFor(800);await p.click('[data-b=done]');await p.click(row(0,2)+' [data-a=ok]');await p.click('[data-b=skip]');
     ok(await txt(p,'qSets')==='3/15'&&/^1\s440\s*kg$/.test(await txt(p,'qVol')),'sett og volum telles',await txt(p,'qSets')+' · '+await txt(p,'qVol'));
     await p.click(row(1,0)+' [data-a=ok]');
     ok(await txt(p,'toast')==='Skriv inn vekta'&&!(await p.$(row(1,0)+'.done')),'sett uten vekt blir ikke krysset av');
@@ -289,7 +292,8 @@ const PARTS={
     console.log('7. Nettbrett: mølleøkt med steg, drag og tekst fra økta');
     const tab=async vp=>{const c=await browser.newContext({viewport:vp,isMobile:true,hasTouch:true});const t=await c.newPage();t.errs=[];t.on('pageerror',e=>t.errs.push(e.message));
       await t.clock.install();await t.addInitScript(mockDevices);await t.goto(srv.url);await settle(t);
-      await t.tap('#home [data-s=run]');for(const d of ['#cSt','#cHr','#cVp'])await t.tap(d);return {c,t}};
+      await t.tap('#home [data-s=run]');for(const d of ['#cSt','#cHr','#cVp'])await t.tap(d);
+      await t.waitForSelector('#tVp:not([hidden])',{state:'attached'});return {c,t}};          // flisen for pust skyver lista ned når den kommer: vent på den før noe trykkes der
     /* alt på én skjerm: ingen rulling, kontrollene synlige, ingenting stikker ut av flisene, og grafen har plass */
     const fit=t=>t.evaluate(()=>{const de=document.documentElement,out=[...document.querySelectorAll('.hero .tile *,.hero .ringcard *')].filter(e=>{const r=e.getBoundingClientRect();if(!r.width)return false;const c=e.closest('.tile,.ringcard').getBoundingClientRect();return r.right>c.right+1||r.left<c.left-1||r.bottom>c.bottom+1||r.top<c.top-1}).map(e=>e.id||e.tagName);
       return {ok:de.scrollHeight<=innerHeight&&de.scrollWidth<=innerWidth&&document.querySelector('.dock').getBoundingClientRect().bottom<=innerHeight&&!out.length,chart:Math.round(document.getElementById('chartWrap').getBoundingClientRect().height),out}});
@@ -337,6 +341,8 @@ const PARTS={
   ...require('./tyme')({ok,txt,settle}),
   ...require('./terskler')({ok,txt,settle}),
   ...require('./bluetooth')({open,ok,txt,settle}),
+  ...require('./uttover')({open,ok,txt,settle,waitFor,dbGet}),
+  ...require('./v1')({open,ok,txt,settle,waitFor,dbGet}),
   ...require('./importer')({open,ok,txt,settle,waitFor,decodeFit,saveDownload}),
   ...require('./kjerne')({ok}),
   ...require('./planlegg')({ok}),

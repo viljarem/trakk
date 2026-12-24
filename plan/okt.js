@@ -26,7 +26,7 @@ function open(o){
   H.innerHTML='';paint();
 }
 function read(txt){const P=K.parse(txt);B.items=P.items;B.note=P.note;B.odd=P.odd;if(P.pool){B.pool=P.pool;B.poolY=P.poolY}}
-function readEx(l){const x=C.planLine(l);if(!x)return null;const e=x.e;return {ex:e.id,n:e.n,sets:x.sets||3,v:x.v||C.tgV(C.defTg(e)),time:e.k==='t',sd:e.sd,kg:x.kg==null?null:Math.abs(x.kg),rest:x.rest,g:e.g}}
+function readEx(l){const x=C.planLine(l);if(!x)return null;const e=x.e;return {ex:e.id,n:e.n,sets:x.sets||3,v:x.v||C.tgV(C.defTg(e)),time:e.k==='t',sd:e.sd,kg:x.kg==null?null:Math.abs(x.kg),rest:x.rest,g:e.g,...(x.tail?{tail:x.tail}:{})}}
 const isDirty=()=>!!B&&state()!==B.start;
 function close(){B=null;if(H)H.innerHTML=''}
 /* forlate byggeren: spør hvis noe er endret */
@@ -78,12 +78,12 @@ function html(){
   const str=B.sport==='str',e=B.e,has=K.hasSteps(B.items);
   return `<div class="ob"><div class="obhd"><button class="lnk" data-a="cancel">Avbryt</button><span class="obt">${esc(B.o.title||(B.o.fresh?'Ny ':'Endre ')+NAVN[B.sport])}</span><button class="lnk obu" data-a="undo" aria-label="Angre"${B.undo.length?'':' disabled'}>${I.undo}</button><button class="btn" data-a="save">${B.o.fresh?'Legg til':'Ferdig'}</button></div>
   <div class="obn s-${B.sport}"><span class="sp">${SI(B.sport)}</span><input data-f="name" value="${esc(B.named?B.name:nameNow())}" aria-label="Navn på økta" autocomplete="off" enterkeyhint="done"></div>
-  <div class="obgrid"><div class="obm">${sums()}${str?strHtml():(has?graph():'')+(has&&B.asText?'':quickHtml(has))+(B.asText?textHtml():stepList())}</div><div class="obs">${side()}</div></div></div>`;
+  <div class="obgrid"><div class="obm" data-keyed>${[['sum',sums()],...(str?[['str',strHtml()]]:[['g',has?graph():''],['q',has&&B.asText?'':quickHtml(has)],[B.asText?'x':'l',B.asText?textHtml():stepList()]])].filter(x=>x[1]).map(([k,h])=>`<div class="obk" data-k="${k}">${h}</div>`).join('')}</div><div class="obs">${side()}</div></div></div>`;
 }
 function sums(){
   const str=B.sport==='str',has=K.hasSteps(B.items),M=has?meas():null,tl=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`,sec=lenNow();
   if(str){const X=exs();return !X.length?'':`<div class="sums">${tl(X.length,X.length===1?'øvelse':'øvelser')}${tl(X.reduce((a,x)=>a+(+x.sets||0),0),'sett')}${tl('≈ '+K.hm(sec),'varighet')}</div>`}
-  if(!has)return B.o.fresh&&!B.items.length?'':`<div class="card2 obfree"><div class="fr"><span>Varighet</span>${stp('sec',K.hm(B.sec),'Varighet')}</div>${B.sport==='ride'?'':`<div class="fr"><span>Distanse</span>${stp('dist',B.dist?K.kmTxt(B.dist,B.sport):'–','Distanse')}</div>`}</div>`;
+  if(!has)return B.o.fresh&&!B.items.length&&!B.asText&&!(B.txt||'').trim()?'':`<div class="card2 obfree"><div class="fr"><span>Varighet</span>${stp('sec',K.hm(B.sec),'Varighet')}</div>${B.sport==='ride'?'':`<div class="fr"><span>Distanse</span>${stp('dist',B.dist?K.kmTxt(B.dist,B.sport):'–','Distanse')}</div>`}</div>`;
   const dist=B.sport==='swim'||B.sport==='run';
   return `<div class="sums">${B.sport==='swim'?tl(K.kmTxt(K.round(M.m,25),'swim'),'distanse')+tl('≈ '+K.hm(K.round(sec,60)),'tid'):tl((M.est?'≈ ':'')+K.hm(sec),'tid')+(dist?tl('≈ '+K.nf(M.m/1000,1)+' km','distanse'):'')}${tl('≈ '+M.load,'belastning')}${tagNow()?tl(U.tagI(tagNow()),tagNow()):''}</div>`;
 }
@@ -143,7 +143,7 @@ function stepEd(s,p,inRep){
  ${rest?'':brief?`<p class="live">${lv}</p>`:`<div class="fr zc" role="group" aria-label="Sone">${[1,2,3,4,5].map(k=>`<button data-a="z:${p}:${k}" class="z${k}${t&&k===z?' act':''}" aria-pressed="${!!t&&k===z}" title="${K.INAME[k-1]}">I${k}</button>`).join('')}</div>
   <div class="fr"><span>${s.ramp?'Fra–til':'Mål'}</span>${t?`<div class="stp3 rng"><button data-a="aim:${p}:-1" data-rep aria-label="Lettere">${I.minus}</button><input data-f="a:${p}" value="${vTxt(t,t.a)}" inputmode="${t.u==='abs'&&t.m==='s'?'text':'numeric'}" aria-label="Mål fra" autocomplete="off"><u>–</u><input data-f="b:${p}" value="${vTxt(t,t.b)}" inputmode="${t.u==='abs'&&t.m==='s'?'text':'numeric'}" aria-label="Mål til" autocomplete="off"><button data-a="aim:${p}:1" data-rep aria-label="Hardere">${I.plus}</button></div>`:'<em class="nog">Uten mål</em>'}</div>
   <div class="fr lv"><p class="live">${lv}</p><select data-f="tg:${p}" aria-label="Måltype">${opts.map(([k,n])=>`<option value="${k}"${k===key?' selected':''}>${n}</option>`).join('')}<option value=""${t?'':' selected'}>Uten mål</option></select></div>`}
-  ${brief&&(!s.txt||/^(hvile|pause)$/i.test(s.txt))?'':`<div class="fr cue"><span>Tekst</span><input data-f="cue:${p}" value="${esc(s.txt)}" placeholder="Vises på klokka" autocomplete="off" aria-label="Tekst på klokka" enterkeyhint="done"></div>`}
+  ${brief&&(!s.txt||/^(hvile|pause)$/i.test(s.txt))&&!(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.f==='cue:'+p)?'':`<div class="fr cue"><span>Tekst</span><input data-f="cue:${p}" value="${esc(s.txt)}" placeholder="Vises på klokka" autocomplete="off" aria-label="Tekst på klokka" enterkeyhint="done"></div>`}
   ${sw&&s.kind!=='r'?`<div class="chips">${['Crawl','Rygg','Bryst','Bein','Pull','Padler','Teknikk'].map(c=>`<button data-a="cue:${p}:${c}"${new RegExp('(^| )'+c+'( |$)','i').test(s.txt)?' class="act"':''}>${c}</button>`).join('')}</div>`:''}
   ${B.more?`<div class="fr"><span>Slag</span>${seg('kind:'+p,[['','Vanlig'],['w',cap(U.kindTxt('w',B.sport))],['r',cap(U.kindTxt('r',B.sport))],['c',cap(U.kindTxt('c',B.sport))]],s.kind||'','Slag')}</div>
   ${sw?'':`<div class="fr"><span>${run?'Stegfrekvens':'Kadens'}</span><input class="cad" data-f="cad:${p}" value="${s.cad?s.cad[0]===s.cad[1]?s.cad[0]:s.cad.join('–'):''}" placeholder="${run?'170–180':'85–95'}" autocomplete="off" aria-label="${run?'Steg i minuttet':'Kadens, omdreininger i minuttet'}"><small>${run?'steg/min':'rpm'}</small></div>${t&&t.u!=='mmp'?`<label class="fr chk"><span>Rampe: øk eller senk jevnt gjennom steget</span><input type="checkbox" class="sw" data-f="ramp:${p}"${s.ramp?' checked':''}></label>`:''}`}`:''}
@@ -155,7 +155,7 @@ function repEd(x,i){
   <div class="pal sm"><button data-a="sub:${i}:d">${I.plus}Drag</button><button data-a="sub:${i}:r">${I.plus}${cap(U.kindTxt('r',B.sport))}</button><button data-a="more">${B.more?'Færre valg':'Flere valg'}</button></div>`;
 }
 function textHtml(){
-  return `<div class="card2 obx">${B.warn?`<p class="hint warn">${I.warn}${esc(B.warn)}</p>`:''}<textarea data-f="text" rows="14" spellcheck="false" autocapitalize="off" aria-label="Økta som tekst">${esc(desc())}</textarea>
+  return `<div class="card2 obx"><p class="hint warn"${B.warn?'':' hidden'}>${I.warn}${esc(B.warn||'')}</p><textarea data-f="text" rows="14" spellcheck="false" autocapitalize="off" aria-label="Økta som tekst">${esc(desc())}</textarea>
   ${B.odd.length?`<p class="hint warn">${I.warn}Leses ikke som steg: ${esc(B.odd.slice(0,3).join(' / '))}</p>`:''}<p class="hint">Ett steg per linje: <code>- 8m 95%</code>${B.sport==='swim'?', <code>- 100mtr 97% Pace</code>':B.sport==='run'?', <code>- 1km 4:20/km Pace</code>':''}. <code>4x</code> på linja over gjentar stegene.</p></div>`;
 }
 function side(){
@@ -254,9 +254,10 @@ function onClick(e){
   if(a==='mktpl'){const X=exs();C.addTpl({id:'t'+Date.now().toString(36),name:nameNow(),items:X.map(x=>({ex:x.ex,sets:+x.sets||3,v:+x.v||8,rest:x.rest??C.defRest(C.exById(x.ex)||{g:'s'})}))});C.toast('Lagret som mal under Styrke');return}
   if(a==='quick')return useQuick();
   mark(['inc','dec','aim'].includes(a)?b.dataset.a:'');
-  if(a==='idea'){const x=B.o.ideas[+p];read(x.desc);B.txt=x.desc;B.sel=null;if(x.name!==autoN()){B.name=x.name;B.named=true}}
+  if(a==='idea'){const x=B.o.ideas[+p];read(x.desc);B.txt=x.desc;B.sel=null;if(x.name!==autoN()){B.name=x.name;B.named=true}
+    if(x.carbs)B.carbs=x.carbs;if(x.indoor)B.indoor=true;const tg=(x.tags||[]).find(t=>K.TAGS.includes(t));if(tg&&tg!==tagNow()){B.tag=tg;B.tagOwn=true}}
   else if(a==='add'){noMain();place(make(p),p)}
-  else if(a==='sub'){const x=B.items[+p];x.steps.push(v==='r'?K.mk(B.sport,cfg()).rest(B.sport==='swim'?20:60):make('d'));edited()}
+  else if(a==='sub'){const x=B.items[+p],w=[...x.steps].reverse().find(s=>s.kind!=='r');x.steps.push(v==='r'?K.mk(B.sport,cfg()).rest(B.sport==='swim'?20:60):w?K.touch({...JSON.parse(JSON.stringify(w)),txt:''}):B.sport==='swim'?K.mk(B.sport,cfg()).swim(100,3):make('d'));edited()}
   else if(a==='del'){const [i,j]=p.split('.').map(Number);if(isNaN(j)){B.items.splice(i,1);B.sel=null}else{const x=B.items[i];x.steps.splice(j,1);if(!x.steps.length){B.items.splice(i,1);B.sel=null}}edited()}
   else if(a==='dup'){const x=JSON.parse(JSON.stringify(B.items[+p]));B.items.splice(+p+1,0,x);B.sel=String(+p+1);edited()}
   else if(a==='up'||a==='down')moveRow(+p,a==='up'?-1:1);
@@ -312,20 +313,25 @@ function onChange(e){
   else if(a==='dist'){const r=readLen(v,true);if(r&&r.m)B.dist=r.m;else bad='Skriv distansen som 2000 m eller 10 km'}
   else if(a==='carbs'){const n=parseInt(v,10);B.carbs=n>0?K.clamp(n,0,120):null}
   else if(a==='a'||a==='b'){const s=at(p),t=s.t,pace=t.u==='abs'&&t.m==='s',r=pace?readLen(v):{sec:parseFloat(v.replace(',','.'))},n=r&&r.sec;
-    if(n>0&&n<=(t.u==='z'?7:2000)){t[a]=t.u==='z'?Math.round(n):n;if(!s.ramp&&(pace?t.a<t.b:t.a>t.b))[t.a,t.b]=a==='a'?[n,n]:[n,n];poke(s)}else bad=pace?'Skriv farten som 4:30':'Skriv et tall'}
-  else if(a==='tg'){const s=at(p);if(!v){s.t=null;delete s.ramp;if(B.sport==='ride')s.free=true}else{const t=convert(s.t,v);if(t){s.t=t;delete s.free}else bad='Terskelen mangler. Legg den inn under Soner'}poke(s)}
+    if(n>0&&n<=(t.u==='z'?7:2000)){const inv=()=>pace?t.a<t.b:t.a>t.b,was=inv(),v2=t.u==='z'||t.u==='abs'&&!pace?Math.max(1,Math.round(n)):n;t[a]=v2;
+      /* et spenn som sto motsatt vei fra før (fart skrevet raskest først), snus i stedet for å bli ett tall */
+      if(!s.ramp){if(was)[t.a,t.b]=[t.b,t.a];if(inv())t.a=t.b=v2}poke(s)}else bad=pace?'Skriv farten som 4:30':'Skriv et tall'}
+  else if(a==='tg'){const s=at(p);if(!v){s.t=null;delete s.ramp;if(B.sport==='ride')s.free=true;poke(s)}else{const t=convert(s.t,v);if(t){s.t=t;delete s.free;poke(s)}else bad='Terskelen mangler. Legg den inn under Soner'}}
   else if(a==='ramp'){const s=at(p);s.ramp=el.checked;if(s.ramp&&s.t&&Math.abs(s.t.a-s.t.b)<10&&s.t.u==='%'){s.t.a=Math.max(20,s.t.a-10);s.t.b+=10}if(!s.ramp){delete s.ramp;if(s.t&&s.t.a>s.t.b)[s.t.a,s.t.b]=[s.t.b,s.t.a]}poke(s)}
-  else if(a==='cad'){const s=at(p),m=v.match(/^\s*(\d{2,3})(?:\s*[-–]\s*(\d{2,3}))?\s*$/);if(!v.trim())s.cad=null;else if(m){s.cad=[+m[1],+(m[2]||m[1])].sort((x,y)=>x-y);if(B.sport==='run')s.spm=true}else bad='Skriv kadensen som 90 eller 85–95';poke(s)}
+  else if(a==='cad'){const s=at(p),m=v.match(/^\s*(\d{2,3})(?:\s*[-–]\s*(\d{2,3}))?\s*$/);if(!v.trim())s.cad=null;else if(m){s.cad=[+m[1],+(m[2]||m[1])].sort((x,y)=>x-y);if(B.sport==='run')s.spm=true}else bad='Skriv kadensen som 90 eller 85–95';if(!bad)poke(s)}
   else if(a==='indoor')B.indoor=el.checked;
   else if(a==='date'){if(K.isDate(v))B.date=v;else bad='Velg en dato'}
   else if(a==='x'){const r=B.rows[+p],n=v.trim()===''?null:parseFloat(v.replace(',','.'));
-    if(n==null&&(k==='kg'||k==='rest'))r[k]=null;else if(n>=0&&n<1000&&(k!=='sets'||n>=1)&&(k!=='v'||n>=1))r[k]=k==='kg'?Math.round(n*100)/100:Math.round(n);else bad='Skriv et tall';delete r.raw}
-  if(bad){B.undo.pop();C.toast(bad);el.value=el.defaultValue}
+    if(n==null&&(k==='kg'||k==='rest'))r[k]=null;else if(n>=0&&n<1000&&(k!=='sets'||n>=1)&&(k!=='v'||n>=1))r[k]=k==='kg'?Math.round(n*100)/100:Math.round(n);else bad='Skriv et tall';if(!bad)delete r.raw}
+  /* en verdi som ikke godtas, endrer ingenting: økta settes tilbake, og feltet viser det som gjaldt */
+  if(bad){const s=B.undo.pop();if(s)JSON.parse(s).forEach((v,i)=>B[KEEP[i]]=v);B.last='';B.bad=Date.now();C.toast(bad);if(el.tagName==='SELECT'){const o=[...el.options].find(q=>q.defaultSelected);if(o)o.selected=true}else el.value=el.defaultValue}
+  else B.bad=0;                       // en endring som ble godtatt: da er det ikke noe å se over
   paint();
 }
 function onKey(e){
   if(!B)return;
   if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();if(e.target.id==='obQ')useQuick();else e.target.blur()}
+  else if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('[data-mu]')){e.preventDefault();e.target.closest('[data-mu]').dispatchEvent(new MouseEvent('click',{bubbles:true}))}
   else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!e.target.matches('input,textarea')){e.preventDefault();undo()}
 }
 /* dra: rekkefølgen i lista, lengden i kanten av blokka og innsatsen i toppen */
@@ -355,6 +361,8 @@ function onDown(e){
 }
 function save(){
   if(document.activeElement&&H.contains(document.activeElement))document.activeElement.blur();
+  /* feltet du sto i da du trykket, hadde en verdi som ikke kan brukes: dette trykket lagrer ikke, så du får sett over. Neste trykk lagrer */
+  if(B.bad&&Date.now()-B.bad<1500){B.bad=0;return}
   /* en ny økt må ha innhold eller varighet. En som finnes fra før, kan alltid lagres, også når den bare har et navn */
   const r=result(),str=B.sport==='str';if(B.o.fresh&&!r.desc.trim()&&!(str?B.secOwn&&B.sec:B.sec))return C.toast(str?'Legg til minst én øvelse':'Legg til minst ett steg');
   const o=B.o,same=!o.fresh&&!isDirty();close();if(same)o.cancel();else o.save(r);

@@ -91,6 +91,21 @@ const wordList=(items,sport,th,cfg)=>(items||[]).filter(x=>!(x.k==='t'&&/^hovedd
 function morph(a,b){
   for(const {name,value} of [...b.attributes])if(a.getAttribute(name)!==value)a.setAttribute(name,value);
   for(const {name} of [...a.attributes])if(!b.hasAttribute(name))a.removeAttribute(name);
+  /* data-keyed: barna har data-k og beholder sin egen node selv om noe kommer til eller blir borte foran dem. Da mister ikke feltet du skriver i, tastaturet */
+  if(a.dataset&&a.dataset.keyed!=null){
+    const N=[...b.childNodes].filter(y=>y.nodeType===1),want=new Set(N.map(y=>y.dataset.k));
+    for(const x of [...a.childNodes])if(x.nodeType!==1||!want.has(x.dataset.k))x.remove();
+    N.forEach((y,i)=>{
+      const f=[...a.children].find(c=>c.dataset.k===y.dataset.k),at=a.children[i]||null;
+      if(!f){a.insertBefore(y,at);return}
+      if(f!==at){
+        /* flytt det som står foran, bak, i stedet for å flytte noden som kan ha fokus */
+        while(a.children[i]&&a.children[i]!==f)a.append(a.children[i]);
+      }
+      if(!f.isEqualNode(y))morph(f,y);
+    });
+    return;
+  }
   const A=[...a.childNodes],B=[...b.childNodes];
   B.forEach((y,i)=>{
     const x=A[i];

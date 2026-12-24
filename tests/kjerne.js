@@ -66,7 +66,7 @@ module.exports=({ok})=>({
     const sp=K.parse(sw);
     ok(sp.pool===25&&sp.items[0].txt===''&&sp.items[0].auto&&K.write(strip(sp),{sport:'swim',css:105})===sw,'farten kjennes igjen og skrives likt tilbake');
     ok(K.write(strip(sp),{sport:'swim',css:100}).includes('Fart 1.41-1.44 per 100 100mtr'),'ny CSS gir ny fart i teksten');
-    ok(K.cssOf(480,230)===125&&K.cssOf(200,210)===null,'CSS fra 400 og 200 meter');
+    ok(K.cssOf(480,230)===125&&K.cssOf(200,210)===null&&K.cssOf(300,160)===null,'CSS fra 400 og 200 meter, og tider som ikke henger sammen, gir ingen CSS');
 
     /* soner og tall */
     ok([60,75,95,105,115].map(v=>K.zoneOf('ride','p',v)).join()==='1,2,3,4,5'&&K.zoneOf('ride','p',95,{ride:{p:[55,75,90,105]}})===4,'I1–I5, også med egne grenser');
@@ -89,6 +89,29 @@ module.exports=({ok})=>({
       ['1,5 t I2','ride','- 1h30m 68-76%'],['1 t 30 min rolig','ride','- 1h30m 55-61%'],['tull','ride','nei: tull']];
     const qb=quick.filter(([t,s,e])=>Q(t,s)!==e);
     ok(!qb.length,quick.length+' korte skrivemåter blir til økter',qb.map(([t,s,e])=>t+' → '+Q(t,s)).join(' ; '));
+    /* ingenting av det som skrives, faller stille bort: enten er det med i økta, eller så står det som «Forstår ikke» */
+    const whole=[['15 min rolig og 4x8 min I3 p 2 min','ride','Warmup - 15m 55-61% 4x - 8m 88-96% - 2m 45-60% intensity=rest'],['15 min rolig. 4x8 min I3 p 2 min','ride','Warmup - 15m 55-61% 4x - 8m 88-96% - 2m 45-60% intensity=rest'],
+      ['75 min I2 med 3x5 min I4','ride','- 1h15m 68-76% 3x - 5m 102-107% - 3m 45-60% intensity=rest'],['4x8 min I3, 2 min pause','ride','4x - 8m 88-96% - 2m 45-60% intensity=rest'],
+      ['20 min I2 90 rpm','ride','- 20m 68-76% 90rpm'],['4x8 min I3 kadens 85','ride','4x - 8m 88-96% 85rpm - 2m 45-60% intensity=rest'],['20 min z3','ride','- 20m 88-96%'],['20 min puls 150','ride','- 20m 150bpm'],
+      ['20 min I2, 10 min pause, 20 min I2','ride','- 20m 68-76% - 10m 45-60% intensity=rest - 20m 68-76%'],['20 min 4:30','ride','nei: 20 min 4:30'],['10 x 400 m 30 s','run','nei: 10 x 400 m 30 s']];
+    const wb=whole.filter(([t,s,e])=>Q(t,s)!==e);
+    ok(!wb.length,'det som skrives, er enten med i økta eller meldt som ikke forstått',wb.map(([t,s,e])=>t+' → '+Q(t,s)).join(' ; '));
+    const units=[['4x8/2 min','ride','4x - 8m 88-96% - 2m 45-60% intensity=rest'],['8x1/1','ride','8x - 1m 112-120% - 1m 45-60% intensity=rest'],['1:30:00 rolig','ride','- 1h30m 55-61%'],['1 t 15 I2','ride','- 1h15m 68-76%'],['1:45 t rolig','ride','- 1h45m 55-61%'],
+      ['20x200/200','run','20x - 200mtr 108-114% Pace - 200mtr 50-73% Pace intensity=rest'],['8x100 p 100 rolig','swim','8x - 100mtr 96-99% Pace - 100mtr 70-83% Pace intensity=rest'],['8x100 p 20','swim','8x - 100mtr 96-99% Pace - Hvile 20s intensity=rest']];
+    const ub=units.filter(([t,s,e])=>Q(t,s)!==e);
+    ok(!ub.length,'enhetene leses riktig: «8/2 min», «1/1», timer med kolon og pause i meter',ub.map(([t,s,e])=>t+' → '+Q(t,s)).join(' ; '));
+    const paces=[['10 x 400 m på 1:30 p 1 min','run','10x - 400mtr 120% Pace - 1m 50-73% Pace intensity=rest'],['10 x 400 m 90 s p 1 min','run','10x - 400mtr 120% Pace - 1m 50-73% Pace intensity=rest'],['5 km på 25:00','run','- 5km 90% Pace'],
+      ['400 m på 7:00','swim','- 400mtr 100% Pace'],['6 x 1000 m 4:20/km p 1 min','run','6x - 1km 104% Pace - 1m 50-73% Pace intensity=rest'],['21,1 km på 1:45:00','run','- 21.1km 90% Pace']];
+    const pb=paces.filter(([t,s,e])=>Q(t,s)!==e);
+    ok(!pb.length,'«400 m på 1:30» er tida på distansen, «4:20/km» er fart',pb.map(([t,s,e])=>t+' → '+Q(t,s)).join(' ; '));
+    const noTh=K.quick('400 m på 7:00','swim',{}),mNo=K.measure(noTh.items,'swim',{});
+    ok(noTh.items[0].t.u==='abs'&&noTh.items[0].t.a===105&&Math.round(mNo.sec)===420,'uten terskel står farten som den er skrevet, og tida regnes av den',JSON.stringify(noTh.items[0].t)+' '+mNo.sec);
+    const nm=(t,s)=>K.autoName(K.parse(t).items,s,TH),names2=[['- 4m 105%\n- 3m 105%\n- 2m 105%\n- 1m 105%','ride','4-3-2-1 min I4'],['- 5m 105%\n- 5m 105%\n- 5m 105%','ride','3 × 5 min I4'],['- 3km 110% Pace\n- 2km 110% Pace\n- 1km 110% Pace','run','3-2-1 km I5'],
+      ['3x\n- 12m 92%\n- 3m 50% intensity=rest\n\n6x\n- 30s 115%\n- 30s 50% intensity=rest','ride','3 × 12 min I3 + 6 × 30/30 s I5'],['- 29s 50%','ride','Rolig 29 s'],['- 4m30s 105%\n- 3m 105%','ride','2 drag I4, 8 min']];
+    const nb=names2.filter(([t,s,e])=>nm(t,s)!==e);
+    ok(!nb.length,'navnet beskriver økta som den er: ulike drag, to blokker og helt korte økter',nb.map(([t,s,e])=>e+' ≠ '+nm(t,s)).join(' ; '));
+    const swR=K.measure(K.parse('8x\n- 100mtr 97% Pace\n- 50mtr intensity=rest').items,'swim',TH);
+    ok(swR.m===1200&&swR.sec>1300&&swR.sec<1600,'en pause som svømmes, tar også tid',Math.round(swR.sec)+' s');
 
     /* kalenderen: endringer ligger i et eget lag, og ingenting endres om alt settes tilbake */
     const ev=(id,date,type,tag,x={})=>K.fromIcu({id,category:'WORKOUT',start_date_local:date+'T00:00:00',type,name:'Økt '+id,moving_time:3600,icu_training_load:50,tags:tag?[tag]:[],description:'- 1h 70%',...x});
@@ -102,6 +125,8 @@ module.exports=({ok})=>({
     K.change(D,base,'e2',{date:'2027-01-05',end:'2027-01-05'});ok(K.count(D)===0,'flyttet tilbake er ingen endring');
     K.remove(D,'e1',base);K.change(D,base,'e4',{name:'Nytt navn',sec:4500});
     ok(K.review(base,D).map(x=>x.k).join()==='del,mod'&&/60 min|1 t → 1 t 15 min/.test(K.review(base,D)[1].what.join()),'fjernet og endret i oversikten',K.review(base,D)[1].what.join(' · '));
+    const Dl=K.EMPTY();K.change(Dl,base,'e3',{dist:12000,load:55});const wRev=(K.review(base,Dl)[0]||{what:[]}).what;
+    ok(wRev.some(t=>/^Distanse: .* → 12 km$/.test(t))&&wRev.some(t=>/^Belastning: .* → 55$/.test(t)),'er bare distansen eller belastningen endret, står det også i oversikten',wRev.join(' · '));
     /* kalenderen er hentet på nytt, og noe er endret på intervals.icu i mellomtiden */
     const D2=JSON.parse(JSON.stringify(D));K.change(D2,base,'e3',{date:'2027-01-09',end:'2027-01-09'});K.change(D2,base,'e2',{name:'Borte'});
     const nyere=[ev(1,'2027-01-04','Ride','lett',{name:'Omdøpt'}),ev(3,'2027-01-06','Swim','lett',{description:'- 500mtr 90% Pace'}),ev(4,'2027-01-08','Ride','moderat',{name:'Nytt navn',moving_time:5000})],rs=K.rebase(nyere,D2);
@@ -138,11 +163,28 @@ module.exports=({ok})=>({
     const raceEv=K.fromIcu({id:99,category:'RACE_A',start_date_local:'2027-01-09T00:00:00',type:'Run',name:'Løp'}),r3=K.restDay([...wk.slice(3),raceEv],'2027-01-08');
     ok(!r3.moves.length&&r3.drops.map(x=>x.key).join()==='e4','konkurransen flyttes ikke, og ingen økt havner på konkurransedagen',JSON.stringify(r3));
     const t1=K.timeOff([...wk,raceEv],'2027-01-04','2027-01-05','push'),t2=K.timeOff([...wk,raceEv],'2027-01-04','2027-01-05','drop');
-    ok(t1.moves.map(m=>m.key+'>'+m.to.slice(8)).join()==='e1>06,e2>07,e3>08'&&t1.drops.map(x=>x.key).join()==='e4','ferie skyver øktene, men aldri forbi konkurransen',JSON.stringify(t1));
+    ok(!t1.moves.length&&t1.drops.map(x=>x.key).join()==='e1,e2'&&t1.zone==='2026-12-26','de siste to ukene før en konkurranse skyves ingenting: øktene du er borte fra, tas ut, resten står',JSON.stringify(t1));
+    /* ni uker med økt tirsdag, torsdag og søndag, konkurranse siste søndag og en oppvarming samme dag */
+    const D0='2027-01-04',nine=[],rc=K.fromIcu({id:900,category:'RACE_A',start_date_local:K.addDays(D0,62)+'T00:00:00',type:'Run',name:'Løp'});
+    for(let u=0;u<9;u++)for(const d of [1,3,6])if(u*7+d<62)nine.push(ev(100+u*7+d,K.addDays(D0,u*7+d),'Run',d===1?'hard':'lett'));
+    nine.push(ev(162,K.addDays(D0,62),'Run','lett'));
+    const p1=K.timeOff([...nine,rc],K.addDays(D0,8),K.addDays(D0,9),'push'),zone=K.addDays(D0,48);
+    ok(p1.zone===zone&&p1.moves.length===5&&p1.moves.every(m=>K.wday(m.from)===1&&K.diffDays(m.to,m.from)===7&&m.to<zone)&&p1.drops.map(x=>x.key).join()==='e143','borte tirsdag og onsdag: tirsdagsøktene tas en uke senere, og beholder ukedagen',p1.moves.map(m=>m.from.slice(5)+'>'+m.to.slice(5)).join(' ')+' · ut: '+p1.drops.map(x=>x.from).join());
+    ok(![...p1.moves,...p1.drops].some(m=>m.from>=zone),'nedtrappingen og økta på konkurransedagen står urørt');
+    const p2=K.timeOff(nine,K.addDays(D0,7),K.addDays(D0,13),'push'),late=nine.filter(e=>e.date>=K.addDays(D0,7));
+    ok(!p2.zone&&p2.moves.length===late.length&&!p2.drops.length&&p2.moves.every(m=>K.diffDays(m.to,m.from)===7),'en hel uke borte uten konkurranse skyver alt en uke',p2.moves.length+' økter');
+    const p3=K.timeOff([...nine,rc],K.addDays(D0,7),K.addDays(D0,13),'push');
+    ok(p3.moves.length===14&&p3.drops.map(x=>x.from).sort().join()===[41,43,45].map(d=>K.addDays(D0,d)).sort().join(),'med konkurranse: uka som ikke får plass før de siste 14 dagene, tas ut',p3.drops.map(x=>x.from).join());
+    const tpn=K.fromIcu({id:901,category:'NOTE',start_date_local:K.addDays(D0,42)+'T00:00:00',end_date_local:K.addDays(D0,63)+'T00:00:00',name:'Nedtrapping'});
+    ok(K.timeOff([...nine,rc,tpn],K.addDays(D0,7),K.addDays(D0,13),'push').zone===K.addDays(D0,42),'er nedtrappingen merket som periode, står hele den urørt');
+    /* varsel om belastning: uka etter en lett uke er ikke et hopp */
+    const ld=(a)=>a.flatMap((v,i)=>[ev(300+i,K.addDays(D0,7*i),'Ride','lett',{icu_training_load:v})]),wl=a=>K.warnings(ld(a),K.addDays(D0,21),K.addDays(D0,27)).filter(w=>w.k==='load').map(w=>w.t).join();
+    ok(wl([300,330,205,363])===''&&/øker 27 %/.test(wl([300,330,205,420])),'uka etter en lett uke varsles ikke, et virkelig hopp gjør det',wl([300,330,205,420]));
     ok(t2.drops.map(x=>x.key).join()==='e1,e2'&&!t2.moves.length,'ferie kan også ta bort øktene');
 
     /* planer */
     const P=K.buildPlan({goal:'oly',start:'2026-12-28',race:'2027-05-30',h0:6,h1:10,th:TH,brick:true}),wkOf=x=>Math.floor(x.day/7)+1;
+    let qn=0;
     ok(P.weeks===22&&P.blocks.map(b=>b.name+' '+b.from+'–'+b.to).join()==='Grunntrening 1–12,Bygging 13–20,Nedtrapping 21–22','plan bakover fra konkurransen',P.blocks.map(b=>b.name+' '+b.from+'–'+b.to).join());
     const hrs=Array.from({length:22},(_,i)=>P.items.filter(x=>wkOf(x)===i+1).reduce((a,x)=>a+x.sec,0)/3600);
     ok(hrs[0]>5.5&&hrs[0]<6.5&&hrs[19]>9.4&&hrs[19]<10.5&&hrs[20]<7&&hrs[21]<3.5&&hrs[16]<hrs[15]*.75,'timene stiger mot toppen, med lette uker og nedtrapping',hrs.map(h=>h.toFixed(1)).join(' '));
@@ -151,6 +193,27 @@ module.exports=({ok})=>({
     ok(P.items.filter(x=>x.tags.includes('brick')).length>=8&&P.items.every(x=>x.cat==='NOTE'||x.type==='WeightTraining'||!K.parse(x.desc).odd.length&&K.hasSteps(K.parse(x.desc).items)),'brick i byggeperioden, og alle øktene har steg');
     const low=K.buildPlan({goal:'r10',start:'2026-12-28',race:'2027-03-06',h0:3,h1:5,th:TH});
     ok([1,2,3].every(w=>low.items.filter(x=>wkOf(x)===w).reduce((a,x)=>a+x.sec,0)/3600<low.hours[w-1].hours*1.15),'få timer i uka gir korte harde økter');
+    /* planbyggeren sett med trenerøyne */
+    const mkP=o=>K.buildPlan({th:TH,str:[{name:'Styrke A',desc:'- Knebøy 3x8 60 kg\n- Markløft 3x5 80 kg',sec:2700}],...o}),isWo=x=>x.cat==='WORKOUT',spOf=x=>K.sportOf(x.type),hWk=(p,w)=>p.items.filter(x=>isWo(x)&&wkOf(x)===w).reduce((a,x)=>a+x.sec,0)/3600,lng=(p,w)=>Math.max(0,...p.items.filter(x=>isWo(x)&&wkOf(x)===w&&spOf(x)!=='str').map(x=>x.sec/60));
+    const m3=mkP({goal:'r42',start:'2027-03-01',race:'2027-03-21',h0:6,h1:8.4});
+    ok(m3.blocks.map(b=>b.kind).join()==='taper'&&hWk(m3,1)<4.6&&hWk(m3,2)<hWk(m3,1)&&hWk(m3,3)<hWk(m3,2)&&lng(m3,1)<=70&&m3.slow,'maraton om tre uker: alt er nedtrapping fra dagens nivå, ingen opptrapping',[1,2,3].map(w=>hWk(m3,w).toFixed(1)).join(' ')+' t, lengste '+lng(m3,1)+' min');
+    const k2=mkP({goal:'r10',start:'2027-03-01',race:'2027-03-14',h0:5,h1:7}),k1=mkP({goal:'r10',start:'2027-03-01',race:'2027-03-06',h0:5,h1:7});
+    ok(k2.blocks.map(b=>b.kind).join()==='base,taper'&&hWk(k2,1)<5.3&&hWk(k2,2)<2.6&&k1.blocks.map(b=>b.kind).join()==='taper'&&hWk(k1,1)<2.6,'løp om to uker eller denne uka: siste sju dager er alltid nedtrapping, og uka før planlegges ikke på toppnivå',hWk(k2,1).toFixed(1)+' '+hWk(k2,2).toFixed(1)+' · '+hWk(k1,1).toFixed(1));
+    const th=mkP({goal:'r5',start:'2027-03-01',race:'2027-04-08',h0:4,h1:6}),rd=th.race.day,last=th.items.filter(x=>isWo(x)&&rd-x.day<=6);
+    ok(last.length>=3&&last.every(x=>K.evTag(x)!=='hard'&&x.sec<=70*60)&&th.items.find(x=>x.cat==='NOTE'&&x.name==='Nedtrapping').day===rd-6,'konkurranse på en torsdag: nedtrappingen er de siste sju dagene, ikke bare mandag til onsdag',last.map(x=>(rd-x.day)+' d: '+x.name).join(' · '));
+    ok(Math.abs(th.peak-4*Math.pow(1.1,4))<.01&&th.slow&&th.hours.slice(0,5).every((h,i,a)=>!i||h.easy||a[i-1].easy||h.hours<=a[i-1].hours*1.1+.01),'timene øker aldri mer enn ti prosent fra uke til uke',th.hours.map(h=>h.hours.toFixed(1)).join(' '));
+    const mb=mkP({goal:'r42',start:'2027-03-01',race:'2027-06-20',h0:10,h1:15}),sun=w=>(mb.items.find(x=>isWo(x)&&x.day===w*7-1)||{sec:0}).sec/60;
+    ok(sun(13)===150&&sun(14)<=95&&sun(14)>=80&&sun(15)<=70&&hWk(mb,14)<hWk(mb,13)*.75&&hWk(mb,15)<hWk(mb,14)&&hWk(mb,16)<hWk(mb,15),'mange timer: nedtrappingen kutter virkelig, og siste langtur er tre uker før',[13,14,15,16].map(w=>hWk(mb,w).toFixed(1)).join(' ')+' t · søndager '+[13,14,15].map(sun).join('/'));
+    const fw=mkP({goal:'r42',start:'2027-03-01',race:'2027-05-23',h0:3,h1:3}),w1=fw.items.filter(x=>isWo(x)&&wkOf(x)===1);
+    ok(w1.filter(x=>spOf(x)==='run').length===3&&lng(fw,1)>=60&&hWk(fw,1)<3.3,'få timer: de rolige øktene tas ut før langturen krympes, og uka holder seg til timene',w1.map(x=>x.name).join(' · ')+' = '+hWk(fw,1).toFixed(1)+' t');
+    const rp=mkP({goal:'r21',start:'2027-03-01',race:'2027-06-13',h0:5,h1:7.5}),rpE=K.placePlan(rp,'2027-03-01',()=>'q'+(++qn)),rdp=mkP({goal:'ride',start:'2027-03-01',race:'2027-05-09',h0:6,h1:9});
+    ok(!K.warnings(rpE,'2027-03-01','2027-06-13').some(w=>w.k==='legs'||w.k==='hard')&&!K.warnings(K.placePlan(rdp,'2027-03-01',()=>'q'+(++qn)),'2027-03-01','2027-05-09').some(w=>w.k==='legs'||w.k==='hard'),'planens egne uker gir ingen varsler om beinstyrke før hard økt eller harde dager på rad');
+    const two=w=>rp.items.filter(x=>isWo(x)&&wkOf(x)===w&&/ × /.test(x.name)&&!/^Rolig/.test(x.name)).map(x=>x.name);
+    ok([1,4,8,12].every(w=>two(w).length===2&&two(w)[0]!==two(w)[1])&&/I4/.test(two(9)[0])&&/I3/.test(two(9)[1])&&two(8)[0]!==two(9)[0],'to harde økter i uka er ulike, og intervallene går ett steg fram per uke',[8,9].map(w=>two(w).join(' + ')).join(' · '));
+    const lr=rp.items.find(x=>/^Langtur/.test(x.name)),er=rp.items.find(x=>/^Rolig/.test(x.name)&&spOf(x)==='run');
+    ok(K.parse(lr.desc).items[0].t.a===K.parse(er.desc).items[0].t.a,'lange løpeturer går i samme rolige sone som de rolige turene',lr.desc.trim());
+    const tg=t=>K.tagOf(K.measure(K.parse(t).items,'ride',TH).z);
+    ok(tg('- 15m 60%\n\n6x\n- 30s 200%\n- 4m 50%\n\n- 10m 55%')==='hard'&&tg('- 15m 60%\n\n3x\n- 15s 200%\n- 4m 50%')==='lett'&&tg('- 10m 60%\n\n4x\n- 5m 95% MMP 5m\n- 5m 50%')==='hard','spurter langt over terskel og drag i prosent av beste gjør økta hard, tre korte spurter gjør det ikke');
     let n=0;const pl=K.placePlan(P,'2026-12-28',()=>'u'+(++n));
     ok(pl[0].date==='2026-12-28'&&new Set(pl.map(x=>x.uid)).size===pl.length&&!('day' in pl[0]),'planen legges ut fra en mandag');
     const bl=K.blocksOf(pl),bk=K.toPlan(pl,'2026-12-28',{name:P.name,weeks:1});
@@ -171,5 +234,8 @@ module.exports=({ok})=>({
     const rt=K.raceText(R,F,'Mål: under 2:45'),rb=K.raceRead(rt);
     ok(rb&&rb.note==='Mål: under 2:45'&&JSON.stringify(rb.r)===JSON.stringify(R)&&JSON.stringify(rb.f)===JSON.stringify(F),'konkurranseplanen leses tilbake fra teksten',rt.split('\n').slice(2,5).join(' ⏎ '));
     ok(K.raceRead('Helt vanlig tekst')===null,'annen tekst røres ikke');
+    const hm={legs:[{sport:'run',m:21097,goal:300}],t:[]},ht=K.raceText(hm,null,'Husk nummerlapp'),h1=K.raceRead(ht),h2=K.raceRead(ht+'\n\nEgen linje under planen'),h3=K.raceRead(ht.replace(/\n(Løp )/,'\nHusk drikke\n$1')),h4=K.raceRead(rt+'\nMin egen huskelapp\n');
+    ok(h1&&h1.r.legs[0].m===21097&&/Løp 21,097 km/.test(ht),'en halvmaraton er 21 097 meter også etter at planen er lest tilbake',ht.split('\n')[3]);
+    ok(h2&&h2.note==='Husk nummerlapp\n\nEgen linje under planen'&&h3&&h3.r.legs.length===1&&/Husk drikke/.test(h3.note)&&h4&&h4.note==='Mål: under 2:45\n\nMin egen huskelapp'&&JSON.stringify(h4.f)===JSON.stringify(F),'det du skriver selv over, under eller midt i konkurranseplanen, følger med som notat',JSON.stringify([h2&&h2.note,h3&&h3.note,h4&&h4.note]));
   }
 });

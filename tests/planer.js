@@ -145,6 +145,84 @@ module.exports=({ok,start})=>{
     ok(!clean(h),'ingen feil',clean(h));await h.c.close();
   },
 
+  async planretting({browser,srv}){
+    console.log('Planer: konkurransen legges ikke inn to ganger, angre gir planen tilbake, og uker som settes inn, flytter konkurransedagen');
+    const h=await start(browser,srv.url,{vp:{width:1280,height:900}}),{p,s,w}=h,T=tools(h),D=()=>h.draft(),races=async()=>Object.values((await D()).add).filter(x=>/^RACE/.test(x.cat));
+    /* veiviseren foreslår løpet som står i kalenderen. Da ligger det der alt */
+    await h.a('tab:plan');await p.waitForSelector('.pr');await h.a('wiz');const rd=await p.inputValue('[data-f="w:race"]');await h.a('wzok');await w(100);
+    const nm=await T.name();await h.a('pplace');await w(80);const pt=(await p.innerText('#xsB')).replace(/\s+/g,' '),box=await p.$('#xs [data-f="race"]');await h.x('ok');await w(150);
+    const n1=Object.keys((await D()).add).length;
+    ok(rd==='2027-04-17'&&/«Fjordtriatlon» ligger alt i kalenderen/.test(pt)&&!box&&n1>20&&!(await races()).length,'står konkurransen alt i kalenderen den dagen, legges den ikke inn en gang til',pt.slice(0,160));
+    /* angre: øktene går ut av kalenderen, og planen åpnes igjen */
+    await p.keyboard.press('Control+z');await w(100);
+    ok(await T.name()===nm&&/Planen er åpnet igjen/.test(await h.toast())&&!Object.keys((await D()).add).length,'angre etter «Legg i kalenderen» tar øktene ut og åpner planen igjen',await h.toast());
+    /* planen starter i uka du er i: øktene på mandag og tirsdag er passert, og legges ikke inn */
+    await h.a('pplace');await w(80);await p.selectOption('#xs [data-f="start"]','2027-01-11');await w(80);const pt2=(await p.innerText('#xsB')).replace(/\s+/g,' ');await h.x('ok');await w(150);
+    const W2=Object.values((await D()).add).filter(x=>!x.cat||x.cat==='WORKOUT'),old2=W2.filter(x=>x.date<'2027-01-13'),wk2a=W2.filter(x=>x.date>='2027-01-13'&&x.date<='2027-01-17');
+    ok(/\d+ økt(er)? ligger på dager som er passert, og legges ikke inn/.test(pt2)&&!old2.length&&wk2a.length>0&&W2.length>20,'starter planen i uka du er i, legges ikke øktene på dagene som er passert, inn',pt2.slice(0,150)+' · '+old2.length+' / '+wk2a.length);
+    await p.keyboard.press('Control+z');await w(100);
+    /* en uke settes inn foran: konkurransen kommer en uke senere, og angre flytter den tilbake */
+    const day0=await p.evaluate(()=>TraakkPlanDel.st.ed.p.race.day),wk0=await p.evaluate(()=>TraakkPlanDel.st.ed.p.weeks);
+    await p.locator('#plan [data-a^="wm:"]').first().click();await w(60);await h.x('ins');await w(80);
+    const day1=await p.evaluate(()=>TraakkPlanDel.st.ed.p.race.day),wk1=await p.evaluate(()=>TraakkPlanDel.st.ed.p.weeks);
+    await h.a('pplace');await w(80);const end1=await p.inputValue('#xs [data-f="end"]');
+    /* løpet går en annen ukedag enn i planen: arket sier hvor konkurransen havner */
+    const other=await p.evaluate(d=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+1);return x.toISOString().slice(0,10)},end1);await p.fill('#xs [data-f="end"]',other);await w(100);
+    const pk=(await p.innerText('#xsB')).replace(/\s+/g,' ');
+    ok(/I planen ligger konkurransen på en (man|tirs|ons|tors|fre|lør|søn)dag, så den havner /.test(pk),'velger du en konkurransedato på en annen ukedag enn planens, sier arket hvor konkurransen havner',pk.slice(pk.indexOf('I planen'),pk.indexOf('I planen')+130));
+    await h.close();
+    await p.keyboard.press('Control+z');await w(80);const day2=await p.evaluate(()=>TraakkPlanDel.st.ed.p.race.day),wk2=await p.evaluate(()=>TraakkPlanDel.st.ed.p.weeks);
+    ok(day1===day0+7&&wk1===wk0+1&&day2===day0&&wk2===wk0&&end1!==rd,'en uke som settes inn foran konkurransen, flytter konkurransedagen med, og angre flytter den tilbake',[day0,day1,day2,end1].join(' · '));
+    /* biblioteket ved siden av planen: økta havner i planen, og planen blir stående åpen */
+    if(!(await p.$('.sidep')))await h.a('side');await p.waitForSelector('.sidep .lr');
+    const libName=(await p.innerText('.sidep .lr b')).trim();await p.locator('.sidep .lr').first().click();await w(80);
+    const put=(await p.innerText('#xs [data-x="put"]')).trim();await h.x('put');await w(80);await p.locator('#xs [data-x^="d:2001-01-0"]').nth(2).click();await w(120);
+    const inPlan=await p.evaluate(n=>Object.values(TraakkPlanDel.st.ed.D.add).filter(x=>x.name===n).map(x=>x.date),libName),cal=Object.values((await D()).add);
+    ok(put==='Legg i planen'&&await T.name()===nm&&inPlan.length>=1&&inPlan.every(d=>d<'2002')&&!cal.length,'en økt fra biblioteket ved siden av planen havner i planen, ikke i kalenderen',put+' · '+J(inPlan));
+    await h.a('psave');await w(100);const pl=await T.plans();
+    /* «Lagre» og så angre: planen åpnes igjen i stedet for å bli borte */
+    await h.a('tab:kal');await p.keyboard.press('Control+z');await w(100);
+    ok(pl.length===1&&await T.name()===nm&&!(await T.plans()).length,'angre etter «Lagre» åpner planen igjen i stedet for å la den bli borte',pl.length+' → '+(await T.plans()).length);
+    await h.a('pclose');await p.click('#shAlt');await w(80);
+    /* et utkast som er delvis sendt, husker mappa si når det endres */
+    const two=await p.evaluate(()=>{const P=TraakkPlanDel,st=P.st;st.D.plans.px={name:'Halvveis',note:'',weeks:1,items:[{cat:'WORKOUT',type:'Ride',name:'Rolig',desc:'- 30m 60%',sec:1800,day:0,tags:[]}],fid:4242,sent:true};P.keep();return Object.keys(st.D.plans).length});
+    await h.a('tab:plan');await p.locator('[data-a^="pdraft:"]',{hasText:'Halvveis'}).first().click();await w(60);await h.x('open');await w(80);
+    await p.fill('[data-f="pname"]','Halvveis 2');await p.keyboard.press('Tab');await w(60);await h.a('psave');await w(100);
+    const kept=(await T.plans()).find(x=>/Halvveis/.test(x.name));
+    ok(two===1&&kept&&kept.fid===4242&&kept.sent===true&&kept.name==='Halvveis 2','et utkast som er delvis sendt, husker mappa si når du endrer det, så planen ikke lages to ganger',kept&&J([kept.name,kept.fid,kept.sent]));
+    await p.evaluate(()=>{const P=TraakkPlanDel;delete P.st.D.plans.px;P.keep();P.paint()});await w(60);
+    /* perioden i årshjulet kan åpnes, og lange oppføringer fra kalendere du abonnerer på, står på dagene */
+    await h.a('tab:kal');await p.locator('.blks button',{hasText:'Grunntrening'}).first().click();await w(100);
+    const per=await p.isVisible('#xs')?(await p.innerText('#xs')).replace(/\s+/g,' '):'';await h.close();
+    ok(/Grunntrening/.test(per),'en periode i årshjulet kan åpnes med et trykk',per.slice(0,80));
+    const vis=await p.evaluate(()=>{const P=TraakkPlanDel,st=P.st,m=st.mon,K=P.K;st.base.push({key:'cx',id:'cx',cat:'NOTE',type:'',name:'Ferie fra jobbkalenderen',desc:'',date:K.addDays(m,1),end:K.addDays(m,9),time:'00:00:00',tags:[],cal:{name:'Jobb'},lock:true});P.paint();
+      return [1,5,9].map(i=>[...document.querySelectorAll('[data-d="'+K.addDays(m,i)+'"] .ev')].some(e=>/Ferie fra jobbkalenderen/.test(e.textContent)))});
+    ok(vis.every(Boolean),'en lang oppføring fra en kalender du abonnerer på, står på hver av dagene',J(vis));
+    /* Ctrl+Z utenfor kalenderen angrer ikke noe du ikke ser */
+    await h.a('go:2027-01-11');await h.plus('2027-01-15');await h.x('note');await p.fill('#xs [data-f="name"]','Husk lykt');await h.x('ok');await w(80);const c1=await h.count();await h.a('tab:bib');await p.keyboard.press('Control+z');await w(80);const c2=await h.count();await h.a('tab:kal');await p.keyboard.press('Control+Shift+z');await w(60);const c3=await h.count();await p.keyboard.press('Control+z');await w(80);
+    ok(c1>=1&&c2===c1&&c3===c1&&await h.count()<c1,'Ctrl+Z angrer bare der du ser hva som angres, og ikke med Shift',[c1,c2,c3,await h.count()].join(' · '));
+    /* langt fram i kalenderen virker pilene fortsatt */
+    const far=await p.evaluate(()=>{const P=TraakkPlanDel,K=P.K;P.st.mon=K.addDays(K.monday(P.today()),7*70);P.paint();return P.st.mon});
+    await h.a('wk:-1');const far2=await p.evaluate(()=>TraakkPlanDel.st.mon);await h.a('wk:1');await h.a('wk:1');const far3=await p.evaluate(()=>TraakkPlanDel.st.mon);
+    ok(await p.evaluate(([a,b,c])=>{const K=TraakkPlanDel.K;return K.diffDays(a,b)===7&&K.diffDays(c,a)===7},[far,far2,far3]),'langt fram i kalenderen går «Uka før» og «Uka etter» én uke om gangen',[far,far2,far3].join(' · '));
+    await h.a('now');
+    /* biblioteket: stjerna følger en ny økt når den er sendt, og endringer på en sendt økt vises med en gang */
+    await h.a('tab:bib');await h.a('newlib');await h.x('s:ride');await p.waitForSelector('#plan .ob');await p.fill('#obQ','30 min I2');await h.a('quick');await p.fill('[data-f="name"]','Min rulleøkt');await p.keyboard.press('Tab');await h.save();await w(100);
+    const star0=await p.evaluate(()=>{const x=TraakkPlanDel.library().find(x=>x.name==='Min rulleøkt');return x&&x.fav});await T.send();
+    await p.waitForFunction(()=>{const x=TraakkPlanDel.library().find(x=>x.name==='Min rulleøkt');return x&&x.wid},null,{timeout:8000}).catch(()=>{});
+    const L1=await p.evaluate(()=>{const x=TraakkPlanDel.library().find(x=>x.name==='Min rulleøkt');return x&&{wid:!!x.wid,fav:x.fav,src:x.src,id:x.id}});
+    ok(star0&&L1&&L1.wid&&L1.fav&&L1.src==='mine','en ny bibliotekøkt er favoritt, og beholder stjerna når den er sendt',J(L1));
+    await h.a('tab:bib');await p.locator('.lr',{hasText:'Min rulleøkt'}).first().click();await w(60);await h.x('edit');await p.waitForSelector('#plan .ob');await p.fill('[data-f="name"]','Min rulleøkt 2');await p.keyboard.press('Tab');await h.save();await w(100);
+    const L2=await p.evaluate(()=>TraakkPlanDel.library().filter(x=>/^Min rulleøkt/.test(x.name)).map(x=>[x.name,!!x.fresh,x.id]));
+    await p.locator('.lr',{hasText:'Min rulleøkt 2'}).first().click();await w(60);await h.x('edit');await p.waitForSelector('#plan .ob');await p.check('[data-f="indoor"]');await h.save();await w(100);
+    const L3=Object.values((await D()).lib);
+    ok(L2.length===1&&L2[0][0]==='Min rulleøkt 2'&&L2[0][1]&&L2[0][2]===L1.id&&L3.length===1&&L3[0].name==='Min rulleøkt 2'&&L3[0].indoor===true,'en endret bibliotekøkt vises med det nye navnet før den er sendt, og neste endring bygger på den første',J(L2)+' · '+J(L3.map(x=>[x.name,x.indoor])));
+    /* farten som foreslås på sykkel i en konkurranse, følger FTP og distansen */
+    const V=await p.evaluate(()=>{const P=TraakkPlanDel,f0=P.S.ftp,at=(f,m)=>{P.S.ftp=f;return P.goalOf('ride',m,true)},r=[at(180,40000),at(250,40000),at(320,40000),at(250,90000),at(250,180000),at(0,40000)];P.S.ftp=f0;return r});
+    ok(V[0]<V[1]&&V[1]<V[2]&&V[4]<V[3]&&V[3]<V[1]&&V.every(v=>v>=25&&v<=42&&v*2===Math.round(v*2)),'foreslått sykkelfart i en konkurranse øker med FTP og synker med distansen',V.join(' · '));
+    ok(!p.errs.length&&!s.bad.length,'ingen feil i nettleseren',[...p.errs,...s.bad].join(' | '));
+  },
+
   async egenplan({browser,srv}){
     console.log('21. Planer: endre en plan som ligger på intervals.icu');
     let e=anyPlan(700,2027);ok(!e,'700 tilfeldige planer blir nøyaktig som vist, også etter brudd og når noe annet er endret der',e.slice(0,900));
@@ -198,8 +276,11 @@ module.exports=({ok,start})=>{
     // lagt i kalenderen med endringer: du velger om planen også skal endres
     await T.open('Åtte uker');await h.se('2001-01-05','Terskel');await h.x('del');await h.a('pplace');await p.selectOption('#xs [data-f="start"]','2027-04-19');await w(60);const on=await p.isChecked('#xs [data-f="save"]');await p.uncheck('#xs [data-f="save"]');await h.x('ok');await w(120);
     const A=Object.values((await h.draft()).add);ok(on&&!(await T.plans()).length&&A.length>20&&A.filter(x=>x.cat==='WORKOUT').every(x=>x.tags.length)&&A.every(x=>!('id' in x)),'endringer kan gjelde bare kalenderen, og øktene merkes når de legges inn',A.length+' oppføringer');
-    await p.keyboard.press('Control+z');await w(80);await h.a('tab:plan');await T.open('Åtte uker');await h.se('2001-01-05','Terskel');await h.x('del');await h.a('pplace');await h.x('ok');await w(120);ok((await T.plans()).length===1&&Object.keys((await h.draft()).add).length>20,'eller begge deler');
     await p.keyboard.press('Control+z');await w(80);
+    const bk=await p.inputValue('[data-f="pname"]').catch(()=>''),bkT=await h.toast(),bkN=await h.names('2001-01-05');
+    ok(/^Åtte uker/.test(bk)&&/Planen er åpnet igjen/.test(bkT)&&!bkN.includes('Terskel')&&!Object.keys((await h.draft()).add).length,'angrer du innleggingen, åpnes planen igjen med endringene dine, så ingenting er tapt',bk+' · '+bkT);
+    await h.a('pplace');await h.x('ok');await w(120);ok((await T.plans()).length===1&&Object.keys((await h.draft()).add).length>20,'eller begge deler');
+    await p.keyboard.press('Control+z');await w(80);await h.a('pclose');await p.click('#shAlt');await w(80);
 
     // en økt lagres i biblioteket mens planen er åpen
     await h.a('tab:plan');await T.open('Åtte uker');await h.se('2001-01-05','Terskel');await h.x('edit');await h.a('lib');await w(80);const B1=await h.draft(),E2=await dbGet(p,'kv','planE');await h.a('cancel');await h.a('pclose');

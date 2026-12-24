@@ -19,7 +19,7 @@ function startServer(){
    bedt om, og en rulle som svarer på hver kommando og krever at appen har bedt om kontroll. Testene styrer enhetene med window.__bt. */
 function mockDevices(){
   window.__said=[];window.__wake=0;window.__awake=false;
-  Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[],cancel(){},speak:u=>window.__said.push(u.text)},configurable:true});
+  Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[],cancel(){},speak:u=>{if(u.text.trim())window.__said.push(u.text)}},configurable:true});
   window.SpeechSynthesisUtterance=function(t){this.text=t};
   Object.defineProperty(navigator,'wakeLock',{value:{request:async()=>{window.__wake++;window.__awake=true;return {addEventListener(){},release:async()=>{window.__awake=false}}}},configurable:true});
 

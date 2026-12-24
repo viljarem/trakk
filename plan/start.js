@@ -7,21 +7,22 @@ const isShown=()=>!!P.el&&!P.el.hidden;
 /* hvem kalenderen hører til, uten å lagre nøkkelen en gang til */
 const who=()=>{let h=2166136261;for(const c of (P.S.key||'')+'|'+(P.S.ath||'0'))h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0).toString(36)};
 /* ny nøkkel eller annen utøver: det som er hentet, og endringer på økter som ligger der, gjelder ikke lenger. Nye økter beholdes, og en plan du har endret, blir en ny plan */
-function fresh(){st.base=[];st.acts=P.S.key?[]:local();st.fold=null;st.fAt=st.fBad=0;st.at=0;st.err='';st.undo=[];Object.assign(st.D,{mod:{},del:{},was:{},clash:{}});for(const k in st.D.lib)if(st.D.lib[k].wid)delete st.D.lib[k];for(const k in st.D.plans)st.D.plans[k]=P.whole(st.D.plans[k]);if(st.ed&&st.ed.on){P.loose(st.ed);P.keepEd()}P.keep();seen=who();P.C.DB.put('kv',seen,'planWho').catch(()=>{});delete P.Z.icu;P.saveZ()}
+function fresh(){st.gen++;st.back=null;for(const k of ['planCal','planFold'])P.C.DB.put('kv',null,k).catch(()=>{});st.base=[];st.acts=P.S.key?[]:local();st.fold=null;st.fAt=st.fBad=0;st.at=0;st.err='';st.undo=[];Object.assign(st.D,{mod:{},del:{},was:{},clash:{}});for(const k in st.D.lib)if(st.D.lib[k].wid)delete st.D.lib[k];for(const k in st.D.plans)st.D.plans[k]=P.whole(st.D.plans[k]);if(st.ed&&st.ed.on){P.loose(st.ed);P.keepEd()}P.keep();seen=who();P.C.DB.put('kv',seen,'planWho').catch(()=>{});delete P.Z.icu;P.saveZ()}
 /* uten nøkkel er det øktene på enheten som teller som gjort */
 const local=()=>P.C.hist().map(m=>{const d=new Date(m.start),p=n=>String(n).padStart(2,'0');return {id:m.id,date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),time:p(d.getHours())+':'+p(d.getMinutes())+':00',type:m.sport==='run'?'Run':m.sport==='str'?'WeightTraining':'VirtualRide',name:m.name||'',sec:m.dur||0,dist:m.dist||0,load:0,ev:null}});
 
 /* ---------- trykk ---------- */
 const tab=t=>{st.tab=t;st.wz=null;st.q='';P.paint();scrollTo(0,0)};
 const go=m=>{const v=P.V();v.mon=m;P.paint()};
-const step=d=>{const v=P.V(),M=P.mondays(P.evs()),i=M.indexOf(v.mon)+d;if(M[i])go(M[i])};
+const step=d=>{const v=P.V(),M=P.mondays(P.evs());let i=M.indexOf(v.mon);if(i<0){i=M.findIndex(m=>m>v.mon);i=i<0?M.length:i;if(d>0)i--}i+=d;if(M[i])go(M[i]);
+  else if(d>0&&!st.ed&&K.diffDays(v.mon,K.monday(P.today()))<7*109)go(K.addDays(v.mon,7))};      // står du utenfor det som vises, går du til nærmeste uke. Framover kan du alltid gå, to år fram
 const ACT={
   tab,go,wk:d=>step(+d),now:()=>go(K.monday(P.today())),side:()=>{st.side=!st.side;P.C.store.set('planSide',st.side);if(st.side)P.loadFolders();P.paint()},load:()=>P.load(),folders:()=>P.loadFolders(true),wm:m=>P.weekSheet(m),key:()=>P.keySheet(),claude:()=>P.claudeSheet(),
   plus:d=>P.plusSheet(d),ev:k=>P.evSheet(k),lib:id=>P.libItem(id),sp:k=>{st.sp=k;P.paint()},undo:()=>P.undo(),review:()=>P.review(),newlib:()=>P.newLib(),
   open:k=>{const d=k.startsWith('b:')&&/^b:(Favoritter|Mine økter|Styrkemaler|Standardøkter)$/.test(k);st.open[k]=!(st.open[k]??d);P.paint()},
   popen:id=>{const f=(st.fold||[]).find(x=>String(x.id)===id);if(f)P.openIcu(f)},pdup:()=>P.dupPlan(P.outPlan()),pcopy:id=>{const f=(st.fold||[]).find(x=>String(x.id)===id);if(f)P.dupPlan(K.planFromIcu(f))},pdraft:k=>{const p=st.D.plans[k];if(p)draftSheet(k,p)},
   wiz:()=>{st.wz=P.wzNew();P.paint();scrollTo(0,0)},wzx:()=>{st.wz=null;P.paint()},wzok:()=>{const w=st.wz,p=P.wzPlan(w);if(p){P.C.store.set('mal',w.goal);P.openPlan(p,{start:w.start})}},wzstd:()=>{st.wz.week=null;P.paint()},
-  wn:v=>{const [f,d]=v.split(':'),w=st.wz;if(f==='weeks')w.weeks=K.clamp(w.weeks+ +d,2,52);else{w[f]=K.clamp(w[f]+d*.5,1,30);if(w.h1<w.h0)w[f==='h0'?'h1':'h0']=w[f]}P.paint()},
+  wn:v=>{const [f,d]=v.split(':'),w=st.wz;if(f==='weeks')w.weeks=K.clamp(w.weeks+ +d,2,52);else{w[f]=K.clamp(w[f]+d*.5,1,30);w.set=true;if(w.h1<w.h0)w[f==='h0'?'h1':'h0']=w[f]}P.paint()},
   wv:m=>{st.wz.view=Math.max(0,Math.round(K.diffDays(m,st.wz.start)/7));P.paint()},
   pout:id=>P.outSheet(id),pclose:()=>P.closeSheet(),psave:()=>P.savePlan(),pplace:()=>P.placeSheet(),addwk:()=>P.edit(D=>{st.ed.p.weeks++},'La til en uke på slutten'),
   zuse:k=>P.zUse(k),zstd:s=>{delete P.Z.cfg[s];P.saveZ();P.paint()},cssuse:()=>{const c=P.cssNow();if(c){P.Z.swim.css=Math.round(c);st.t400=st.t200='';P.saveZ();P.paint()}},csssend:()=>P.cssSend()
@@ -38,7 +39,7 @@ function onClick(e){
 function onInput(e){const f=e.target.dataset.f;if(f==='q'){st.q=e.target.value;P.paint()}else if(f==='pstart')P.setStart(e.target.value);else if(f==='pname'){st.ed.p.name=e.target.value;st.ed.named=true;P.keepEd();P.paint()}}
 function onChange(e){
   const el=e.target,f=el.dataset.f||'',[a,b,c,d]=f.split(':'),w=st.wz;let bad='';
-  if(a==='w'){if(b==='brick')w.brick=el.checked;else{w[b]=el.value;if(b==='goal'){w.week=null;w.view=0}}P.paint()}
+  if(a==='w'){if(b==='brick')w.brick=el.checked;else{w[b]=el.value;if(b==='goal'){w.week=null;w.view=0;if(!w.set)P.wzHours(w)}}P.paint()}   // nytt mål: timene regnes på nytt, hvis du ikke har satt dem selv
   else if(a==='wd'){const W=JSON.parse(JSON.stringify(P.wzWeek(w))),L=W[+b];if(el.value)L[+c]=el.value.split(':');else L.splice(+c,1);w.week=W;P.paint()}
   else if(a==='wt'){const all=P.C.tpls().map(t=>t.id),cur=w.tpl||all,x=f.slice(3);w.tpl=el.checked?[...cur,x]:cur.filter(t=>t!==x);P.paint()}
   else if(a==='z')bad=P.zSet(b,el.value);
@@ -47,8 +48,9 @@ function onChange(e){
 }
 
 /* ---------- dra og slipp ----------
-   Mus: dra. Fingeren: hold inne litt først, så siden fortsatt kan rulles. «Flytt til …» i arket gjør det samme uten å dra. */
-let g=null;
+   Mus: dra. Fingeren: hold inne litt først, så siden fortsatt kan rulles. «Flytt til …» i arket gjør det samme uten å dra.
+   En finger som settes ned mens siden ennå glir etter et sveip, stopper bare glidet: nettleseren lar oss ikke ta over den berøringen. */
+let g=null,rolled=-1e9;
 const edge=()=>{if(!g||!g.on)return;const h=innerHeight,y=g.y,v=y<90&&y<g.y0-12?-Math.min(14,(90-y)/6):y>h-110&&y>g.y0+12?Math.min(14,(y-h+110)/6):0;     // siden ruller først når du drar mot kanten, ikke når økta bare ligger der
   if(v)scrollBy(0,v);g.raf=requestAnimationFrame(edge);if(v)over()};
 function lift(){
@@ -71,7 +73,8 @@ function drop(ok){
 }
 function down(e){
   if(e.button||g||!isShown()||O.isOpen())return;const c=e.target.closest('[data-k],[data-lib]');
-  if(c&&P.body.contains(c)&&(c.dataset.k||P.body.querySelector('[data-d]'))){g={el:c,k:c.dataset.k,lib:c.dataset.lib,id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,touch:e.pointerType!=='mouse',on:false};if(g.touch)g.t=setTimeout(()=>{if(g)lift()},320);return}
+  if(c&&P.body.contains(c)&&(c.dataset.k||P.body.querySelector('[data-d]'))){const touch=e.pointerType!=='mouse';if(touch&&performance.now()-rolled<120)return;
+    g={el:c,k:c.dataset.k,lib:c.dataset.lib,id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,touch,on:false};if(touch)g.t=setTimeout(()=>{if(g)lift()},320);return}
   /* årshjulet: dra bortover for å bla */
   const s=e.target.closest('[data-strip]');if(!s||!P.body.contains(s))return;const n=s.querySelectorAll('button').length;let last=null;
   const at=x=>{const r=P.body.querySelector('[data-strip]').getBoundingClientRect(),i=K.clamp(Math.floor((x-r.left)/r.width*n),0,n-1),b=P.body.querySelectorAll('[data-strip] button')[i];if(b&&b.dataset.a!==last){last=b.dataset.a;b.click()}};
@@ -90,14 +93,15 @@ async function restore(){
   /* notater fra planer på intervals.icu ble tidligere tatt for å være økter */
   const fix=L=>{for(const x of L)if(x.cat==='WORKOUT'&&K.isNote(x)){x.cat='NOTE';x.type=''}};
   if(d){st.D=Object.assign(K.EMPTY(),d);fix(Object.values(st.D.add));for(const p of Object.values(st.D.plans))if(p.items)fix(p.items)}
-  if(w&&w!==me){fresh();return}
-  seen=me;if(w!==me)DB.put('kv',me,'planWho').catch(()=>{});
-  if(P.S.key&&c&&c.base){st.base=c.base;st.acts=c.acts||[];st.at=c.at||0}
-  if(P.S.key&&f&&f.fold){st.fold=f.fold;st.fAt=f.at||0}
+  const other=!!(w&&w!==me);            // ny nøkkel siden sist: det som var hentet, gjelder ikke. Planen du holdt på med, åpnes likevel
+  if(!other){seen=me;if(w!==me)DB.put('kv',me,'planWho').catch(()=>{});
+    if(P.S.key&&c&&c.base){st.base=c.base;st.acts=c.acts||[];st.at=c.at||0}
+    if(P.S.key&&f&&f.fold){st.fold=f.fold;st.fAt=f.at||0}}
   /* en plan som sto åpen fra før «Dupliser» fantes, og som ikke er endret, åpnes heller på nytt fra lista */
   const old=e&&e.p&&e.src&&!('by' in e)&&P.sig(e)===e.sig;if(old){st.tab='plan';DB.put('kv',null,'planE').catch(()=>{})}
   if(e&&e.p&&!old){st.ed={base:[],...e,undo:[]};fix(Object.values(e.D.add));st.tab='plan';
     if(Object.keys(e.D.lib||{}).length){st.D.lib={...e.D.lib,...st.D.lib};e.D.lib={};P.keep();P.keepEd()}}                                             // før havnet økter til biblioteket i planen, og ble aldri sendt
+  if(other)fresh();
   P.C.store.set('planN',K.count(st.D));
 }
 async function show(){
@@ -118,11 +122,12 @@ root.TraakkPlan={start(ctx){
   U.hold(ctx.xsBody);
   P.body.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();e.target.blur()}});
   document.addEventListener('pointerdown',down);addEventListener('pointermove',moveP);addEventListener('pointerup',e=>{if(g&&e.pointerId===g.id)drop(true)});addEventListener('pointercancel',e=>{if(g&&e.pointerId===g.id)drop(false)});
-  document.addEventListener('touchmove',e=>{if(g&&g.on)e.preventDefault()},{passive:false});document.addEventListener('contextmenu',e=>{if(g)e.preventDefault()});
+  addEventListener('scroll',()=>{rolled=performance.now()},{passive:true,capture:true});
+  document.addEventListener('touchmove',e=>{if(g&&g.on){if(e.cancelable)e.preventDefault();else drop(false)}},{passive:false});document.addEventListener('contextmenu',e=>{if(g)e.preventDefault()});
   document.addEventListener('keydown',e=>{
     if(!isShown()||O.isOpen()||!document.getElementById('xs').hidden||!document.getElementById('sheet').hidden)return;
     if(e.key==='Escape'&&g){drop(false);return}if(e.target.matches('input,textarea,select'))return;
-    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();P.undo()}
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){if(e.shiftKey||!(st.ed||st.tab==='kal'))return;e.preventDefault();P.undo()}            // bare der du ser hva som angres
     else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&(st.ed||st.tab==='kal')){e.preventDefault();const f=document.activeElement&&document.activeElement.closest('[data-strip]');step(e.key==='ArrowLeft'?-1:1);if(f){const b=P.body.querySelector('[data-strip] [tabindex="0"]');if(b)b.focus()}}
   });
   let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(isShown()&&!O.isOpen())P.paint()},120)});
