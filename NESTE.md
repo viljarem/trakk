@@ -18,20 +18,25 @@ Prøves på ekte rulle, med Zwift Click eller Shimano Di2.
 
 ### 2. Notatfelt mens du planlegger
 
-Ett tekstfelt med Markdown som hører til planen eller perioden, så du husker hva du tenkte når du planlegger over flere økter. I dag finnes bare korte notater på enkeltdager og perioder.
+En arbeidslapp med Markdown som hører til planen, så du husker hva du tenkte når du planlegger i flere omganger. For eksempel «Planlagt til og med uke 2» og «Vurder konkurranseuke». I dag finnes bare korte notater på enkeltdager og perioder, og de er en del av selve planen.
+
+Avklart: lappen er bare til deg. Den ligger på enheten og sendes ikke til intervals.icu.
 
 - [ ] Feltet er lett å nå mens planen bygges, og lagres av seg selv
-- [ ] Avklare: ett notat per plan, eller også ett for kalenderen utenom planer?
-- [ ] Avklare: bare på enheten, eller også til intervals.icu så det følger med til andre enheter?
+- [ ] Ett notat per plan, og ett for kalenderen når du planlegger uten plan
+- [ ] Notatet blir liggende når planen er sendt, og følger med når planen dupliseres
+- [ ] Står tydelig at det ikke sendes, og at det slettes med dataene på enheten
 
 ### 3. CTL og belastning mens du planlegger
 
 I dag vises planlagt belastning per uke, som anslag. Det mangler hvordan form og tretthet utvikler seg.
 
-- [ ] Vise beregnet CTL (form), ATL (tretthet) og differansen framover, ut fra de planlagte øktene
+Avklart: en liten graf over hele perioden, og ett tall per uke.
+
+- [ ] Graf over perioden med beregnet CTL (form) og ATL (tretthet), ut fra de planlagte øktene
+- [ ] Ett tall per uke: CTL ved slutten av uka
 - [ ] Starte fra dagens verdier på intervals.icu, så tallene stemmer med dem der
 - [ ] Oppdatere når en økt flyttes, endres eller tas bort
-- [ ] Avklare: en graf over hele planen, tall per uke, eller begge? Det skal være enkelt å lese
 
 ## Innboks
 
