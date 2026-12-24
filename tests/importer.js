@@ -60,7 +60,7 @@ module.exports=({open,ok,txt,settle,waitFor,decodeFit,saveDownload})=>({
     await paste('Mal: helkropp b\nKnebøy: 3 × 5\n\n3.2.2023 Helkropp B\nKnebøy: 85 kg × 5\n\n3.2.2023 Kveldsøkt\nPlanke: 1:00');
     ok(/2 økter 3\. feb\. 2023, 2 sett\. 1 ligger der fra før og blir erstattet/.test(await prev())&&/Den du har fra før, blir erstattet/.test(await prev()),'forhåndsvisningen sier hva som erstattes',await prev());
     await save();r=await rides();
-    ok(r.length===4&&vals(r[0].items[0])[0][0]===85&&r[1].name==='Kveldsøkt'&&(await p.$$('#slist [data-st]')).length===4,'samme dag og navn erstattes, en annen økt samme dag legges til',r.map(x=>x.name).join());
+    ok(r.length===4&&vals(r[0].items[0])[0][0]===85&&r[1].name==='Kveldsøkt'&&(await p.$$('#slist [data-st]')).length===5,'samme dag og navn erstattes, en annen økt samme dag legges til',r.map(x=>x.name).join());
 
     /* ny økt fra malen, med avlastning */
     const d=new Date(Date.now()-3*864e5),dag=d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear();

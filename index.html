@@ -812,7 +812,7 @@ let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('s
 /* ---------- filer som hentes først når de trengs ----------
    Tallet etter fila er en kontrollsum (SHA-256) av innholdet, så nettleseren aldri blander gammelt og nytt: en fil med annet innhold enn det siden er laget for, kjøres ikke.
    Det skjer når siden har stått åpen mens Tråkk ble oppdatert. Da får du beskjed om å laste siden på nytt. «npm run sum» oppdaterer summene, og npm test sjekker at de stemmer. */
-const FILES={'plan/stil.css':'4afe183936936f868e01e0bd269f44f7ac6acd28a023c8b41c0cd157ebd6741f','plan/figur.js':'658d1c070b784e94b06ea28293e0da0bee6dfb707656a143d244f19a1a011336','plan/kjerne.js':'35126ee1d5d2efe51dee481d6a3ea9b3a4cc088399b2b7883174378c5ec83245','plan/felles.js':'6db56147e8c44df2aa5a32f94238638bad800eca91377cea4413fab5badd2fcd','plan/okt.js':'5897b423aa9d1304cc17be96453c2c8800c3bb867e3c78a433d3e0d157fccc28','plan/skjerm.js':'a2618668a9fbd955331c82d31b0a18ae0d3d7fdcf9c9da1a5ca47a1d400db513','plan/ark.js':'f5d6c60d6ea7505a5f7958d4265e4c36f799770709eded06cc88f4c86f434890','plan/planer.js':'36cc671a42248deb8ce6bf2e341b46075e08b76d2dff24acace74c34bcef7ee2','plan/send.js':'6362001d3a5f6ab290ec6031eff124b98a6bd95f36ecca764567137c6ff4d3a9','plan/claude.js':'a97af1302ceb53df5a0baac09f0bbac22c3009ce1b84a7d9c80dfcb45b23126f','plan/start.js':'6e9672c66411e579bfd40d0deecc37bd9347669f4d11fb95b99a02268b8ecf3d','plan/tyme.js':'9d78485bda580c367d600db7ae7fa0eb89f29fb55de77f92bc88e97185e7a2a2'};
+const FILES={'plan/stil.css':'4afe183936936f868e01e0bd269f44f7ac6acd28a023c8b41c0cd157ebd6741f','plan/figur.js':'bc61d53de745fa58a8cc08937c79acf6718f4b8535c03f329772e336fa789776','plan/kjerne.js':'7601cb0255db1b712ef307548acf3712cbd240c4d1784e117c0af62155b37713','plan/felles.js':'6db56147e8c44df2aa5a32f94238638bad800eca91377cea4413fab5badd2fcd','plan/okt.js':'b870b353caab6b5b3da1cffbdfad8b2fa9e905f01a59eb1592d68d9c19427358','plan/skjerm.js':'f858bda2ea4ba8e8dc1c9998b5b9dcb002706764da612b4d8920fe41f60a2e7b','plan/ark.js':'f5d6c60d6ea7505a5f7958d4265e4c36f799770709eded06cc88f4c86f434890','plan/planer.js':'c0179e22be8270e24654e67b2ab233703a1b46c50afd42fca2df41357cf7ba0c','plan/send.js':'6362001d3a5f6ab290ec6031eff124b98a6bd95f36ecca764567137c6ff4d3a9','plan/claude.js':'a97af1302ceb53df5a0baac09f0bbac22c3009ce1b84a7d9c80dfcb45b23126f','plan/start.js':'dc998d0873e12165173c4d6353767d7bf375bbde76926e795ebd342b886eacfc','plan/tyme.js':'9d78485bda580c367d600db7ae7fa0eb89f29fb55de77f92bc88e97185e7a2a2'};
 const got={};
 const hent=f=>got[f]||(got[f]=new Promise((res,rej)=>{
   const css=f.endsWith('.css'),e=document.createElement(css?'link':'script'),h=FILES[f],u=f+'?v='+h.slice(0,10);
@@ -2833,6 +2833,7 @@ const STR_EX=[
   ['hacksquat','Hack squat','w','s',0,[28,9],'hacklift'],
   ['legext','Kneekstensjon','w','s',0,[6,34],'leg extension|leg extensions|legextension|beinspark'],
   ['bulgarian','Bulgarsk utfall','w','s',1,[17,18],'bulgarian split squat|split squat'],
+  ['pistol','Pistol squat','b','s',1,[28,47],'pistol squats|one-legged squat|one legged squat|single leg squat|single-leg squat|ettbeins knebøy'],
   ['lunge','Utfall','w','s',0,[17,21],'lunges|lunge'],
   ['stepup','Step-up','w','s',1,[28,32],'step up'],
   ['boxjump','Kassehopp','b','s',0,[20,29],'box jump|box jumps'],
@@ -2984,9 +2985,15 @@ function qItem(e,o={}){
 
 /* maler */
 const TPL0=[{id:'t1',name:'Helkropp styrke',items:[['squat',3,8,120],['bench',3,8,120],['row',3,10,90],['rdl',3,8,120],['plank',3,45,45]]},
-  {id:'t2',name:'Kjerne',items:[['plank',3,45,30],['sideplank',2,30,30],['deadbug',3,10,30],['birddog',2,10,30],['bridge',3,15,30],['rtwist',3,20,30]]}];
-let tpls=store.get('strTpl',null)||TPL0.map(t=>({...t,items:t.items.map(([ex,sets,v,rest])=>({ex,sets,v,rest}))}));
-const saveTpls=()=>store.set('strTpl',tpls);
+  {id:'t2',name:'Kjerne',items:[['plank',3,45,30],['sideplank',2,30,30],['deadbug',3,10,30],['birddog',2,10,30],['bridge',3,15,30],['rtwist',3,20,30]]},
+  /* opt: planbyggeren bruker den bare når du har krysset av for den. note: vises øverst i økta. tip (sist i øvelsen): vises under navnet */
+  {id:'t3',name:'Ettbeins beinstyrke',opt:true,note:'Varm opp med 10 min sykling eller løping.\nTa alle settene i én øvelse før du går videre til den neste.\nNår du er vant med økta: senk deg sakte. Senere kan du også reise deg raskt.',
+    items:[['pistol',4,15,120,'til nær utmattelse, ofte 10–40 reps'],['calf1',4,15,120,'til nær utmattelse, ofte 10–40 reps']]}];
+const tplOf=t=>({...t,items:t.items.map(([ex,sets,v,rest,tip])=>({ex,sets,v,rest,...(tip?{tip}:{})}))});
+let tpls=store.get('strTpl',null)||TPL0.map(tplOf);
+const saveTpls=()=>{store.set('strTpl',tpls);store.set('strTpl3',true)};
+/* har du egne maler fra før, legges den nye til én gang. Sletter du den, kommer den ikke tilbake */
+if(store.get('strTpl',null)&&!store.get('strTpl3',false)){tpls.push(tplOf(TPL0[2]));saveTpls()}
 let plannedStr=[];
 function renderStrHome(){
   if(!STR())return;
@@ -3002,7 +3009,7 @@ $('slist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(b.dataset.se)editTpl(b.dataset.se)});
 $('bNewTpl').addEventListener('click',()=>editTpl(null));
 function startTpl(id){const t=tpls.find(x=>x.id===id);if(!t)return;
-  strStart({name:t.name,tpl:t.id,items:t.items.map(x=>{const e=exById(x.ex);return e?qItem(e,{sets:+x.sets||3,v:+x.v||null,rest:+x.rest}):null}).filter(Boolean)})}
+  strStart({name:t.name,tpl:t.id,note:t.note||'',items:t.items.map(x=>{const e=exById(x.ex);if(!e)return null;const it=qItem(e,{sets:+x.sets||3,v:+x.v||null,rest:+x.rest});if(x.tip)it.tip=x.tip;return it}).filter(Boolean)})}
 /* økt planlagt på intervals.icu: øvelser som står på egen linje, som «Knebøy 3x5 @ 70 kg», legges inn med en gang */
 const exNames=()=>[...myEx,...exAll().filter(e=>!e.c)].flatMap(e=>[e.n.toLowerCase(),...e.a.split('|').filter(Boolean)].map(n=>[n,e])).sort((a,b)=>b[0].length-a[0].length);
 /* én linje, som «- Knebøy 3x5 70 kg pause 120 s» → {e, sets, v, kg, rest} eller null */
@@ -3345,7 +3352,7 @@ function histChart(pts,unit,lbl){
 }
 /* maler: navn, øvelser, sett, reps eller sekunder, og pause */
 let ed=null;
-function editTpl(id){const t=id?tpls.find(x=>x.id===id):null;ed={id:t?t.id:'t'+Date.now().toString(36),name:t?t.name:'',items:t?t.items.map(x=>({...x})):[],old:!!t};renderEd()}
+function editTpl(id){const t=id?tpls.find(x=>x.id===id):null;ed={id:t?t.id:'t'+Date.now().toString(36),name:t?t.name:'',...(t&&t.note?{note:t.note}:{}),...(t&&t.opt?{opt:true}:{}),items:t?t.items.map(x=>({...x})):[],old:!!t};renderEd()}
 function renderEd(){
   const rows=ed.items.map((x,k)=>{const e=exOfItem(x),t=e.k==='t';return `<div class="ted" data-k="${k}"><div class="tn"><b>${esc(e.n)}</b><button data-x="eu:${k}" aria-label="Flytt opp"${k?'':' disabled'}>↑</button><button data-x="ed:${k}" aria-label="Flytt ned"${k<ed.items.length-1?'':' disabled'}>↓</button><button data-x="er:${k}" aria-label="Fjern ${esc(e.n)}">✕</button></div>`
     +`<div class="tv"><label>Sett <input data-t="sets" inputmode="numeric" value="${x.sets}"></label><label>${t?'Sekunder':'Reps'} <input data-t="v" inputmode="numeric" value="${x.v}"></label><label>Pause <input data-t="rest" inputmode="numeric" value="${x.rest}"> s</label></div></div>`}).join('');
@@ -3356,7 +3363,7 @@ function renderEd(){
       else if(a==='er'){ed.items.splice(n,1);renderEd()}
       else if(x==='add')pickEx(e=>{ed.items.push({ex:e.id,sets:3,v:tgV(defTg(e)),rest:defRest(e)});renderEd()},'Legg til øvelse',renderEd,ed.items.map(x=>({e:exOfItem(x),sets:+x.sets||0})));
       else if(x==='save'){if(!ed.items.length)return toast('Legg til minst én øvelse');
-        const t={id:ed.id,name:ed.name.trim()||'Min mal',items:ed.items.map(x=>({ex:x.ex,sets:Math.max(1,Math.min(12,+x.sets||3)),v:Math.max(1,+x.v||tgV(defTg(exOfItem(x)))||8),rest:Math.max(0,Math.min(600,+x.rest||0))}))};
+        const t={id:ed.id,name:ed.name.trim()||'Min mal',...(ed.note?{note:ed.note}:{}),...(ed.opt?{opt:true}:{}),items:ed.items.map(x=>({ex:x.ex,...(x.tip?{tip:x.tip}:{}),sets:Math.max(1,Math.min(12,+x.sets||3)),v:Math.max(1,+x.v||tgV(defTg(exOfItem(x)))||8),rest:Math.max(0,Math.min(600,+x.rest||0))}))};
         const i=tpls.findIndex(y=>y.id===t.id);if(i>=0)tpls[i]=t;else tpls.unshift(t);saveTpls();ed=null;xsClose();renderStrHome();toast('Malen er lagret')}
       else if(x==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Trykk igjen for å slette';return}
         tpls=tpls.filter(y=>y.id!==ed.id);saveTpls();ed=null;xsClose();renderStrHome();toast('Malen er slettet')}},

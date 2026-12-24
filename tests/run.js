@@ -174,7 +174,7 @@ const PARTS={
     const plan=async sp=>await p.isVisible(`#home [data-plan=${sp}]`)?await tx(`#home [data-plan=${sp}]`):'';
     ok(await plan('str')==='I dag · Styrke A'&&await plan('bike')==='I morgen · Terskel'&&await plan('run')==='','planlagte økter hentes av seg selv, og forsiden viser neste per sport',[await plan('str'),await plan('bike')].join(' | '));
     await p.click('#home [data-s=str]');
-    ok((await p.$$('#slist [data-st]')).length===3&&!(await p.isVisible('.dock'))&&!(await p.isVisible('#wlist')),'styrkemodus viser maler og ikke sykkelpanelet');
+    ok((await p.$$('#slist [data-st]')).length===4&&!(await p.isVisible('.dock'))&&!(await p.isVisible('#wlist')),'styrkemodus viser maler og ikke sykkelpanelet');
     ok((await p.$$('#slist [data-sp]')).length===1&&await tx('#slist .card:first-child .src')==='intervals.icu · i dag','dagens planlagte styrkeøkt ligger øverst',await tx('#slist .card:first-child .src'));
     await p.click('#cHr');await p.click('#slist [data-st="t1"]');
     ok(await isLive()&&(await p.$$('#qList .qx')).length===5,'malen starter økta med fem øvelser');
@@ -226,7 +226,7 @@ const PARTS={
     ok(ss.workoutRpe===70&&sm.recordMesgs.some(r=>r.heartRate===142),'RPE og puls er med i FIT-fila',ss.workoutRpe);
     ok(Math.abs(sm.recordMesgs.length-Math.round(ss.totalElapsedTime))<=1&&sm.recordMesgs.every((r,i,a)=>!i||r.timestamp-a[i-1].timestamp===1000),'ett datapunkt per sekund i FIT-fila',sm.recordMesgs.length+' punkter, '+Math.round(ss.totalElapsedTime)+' s');
     await p.click('#bMkTpl');
-    ok(/Lagret som mal/.test(await txt(p,'toast'))&&(await p.$$('#slist [data-st]')).length===4,'økta kan lagres som mal');
+    ok(/Lagret som mal/.test(await txt(p,'toast'))&&(await p.$$('#slist [data-st]')).length===5,'økta kan lagres som mal');
     await p.click('#bRepeat');
     ok(/Prøv 62,5 kg/.test(await tx('.qx[data-i="0"] .qsub'))&&await tx(row(0,0)+' .qp')==='60 × 8'&&await p.getAttribute(row(0,0)+' [data-f=kg]','placeholder')==='62,5','neste gang vises forrige økt, og vekta foreslås ett steg opp',await tx('.qx[data-i="0"] .qsub'));
     ok(/Prøv 50 s/.test(await tx('.qx[data-i="1"] .qsub')),'tidsøvelser foreslås fem sekunder lengre',await tx('.qx[data-i="1"] .qsub'));
@@ -250,7 +250,7 @@ const PARTS={
     await p.click('.tabs [data-t=okter]');
     ok(await tx('#slist .card:first-child .src')==='intervals.icu · i dag · gjort','gjennomført plan merkes «gjort»',await tx('#slist .card:first-child .src'));
     await p.click('#bNewTpl');await p.fill('#edN','Bein');await p.click('#xs [data-x=add]');await p.click('#xs [data-x="ex:squat"]');await p.click('#xs [data-x=save]');
-    ok(/Bein/.test(await p.innerText('#slist'))&&(await p.$$('#slist [data-st]')).length===5,'ny mal lages i malredigereren');
+    ok(/Bein/.test(await p.innerText('#slist'))&&(await p.$$('#slist [data-st]')).length===6,'ny mal lages i malredigereren');
     await p.setViewportSize({width:390,height:844});
     await p.click('#slist [data-st="t2"]');await p.click(row(0,0)+' [data-a=ok]');
     ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)&&await p.getAttribute('#strBar','class')==='rest'&&(await p.locator('#sbTxt').boundingBox()).height<24,'mobil: ingenting stikker ut, og pauselinja får plass');
@@ -282,7 +282,7 @@ const PARTS={
     const fits=()=>q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
     ok(await q.isVisible('#hBt')&&await fits(),'forsiden forklarer at sykkel og løp trenger Bluetooth');
     await q.tap('#home [data-s=str]');
-    ok(!(await q.isVisible('#warn'))&&!(await q.isVisible('#cHr'))&&(await q.$$('#slist [data-st]')).length===3,'styrke virker uten Bluetooth og uten varsel');
+    ok(!(await q.isVisible('#warn'))&&!(await q.isVisible('#cHr'))&&(await q.$$('#slist [data-st]')).length===4,'styrke virker uten Bluetooth og uten varsel');
     await q.tap('#slist [data-st="t2"]');await q.tap('.qrow[data-i="0"][data-j="0"] [data-a=ok]');
     ok(await q.getAttribute('#strBar','class')==='rest'&&await fits(),'på telefonen krysses settet av, og pausen starter');
     ok(!qerr.length,'ingen feil i nettleseren',qerr.join(' | '));

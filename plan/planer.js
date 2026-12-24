@@ -171,7 +171,7 @@ function wzHours(w){
   w.avg=all;w.own=all-own>=.25?own:null;w.h0=L.length?K.clamp(K.round(own,.5),1.5,20):5;w.h1=K.round(w.h0*1.5,.5);return w;
 }
 const wzWeek=w=>w.week||K.WEEK[K.GOAL[w.goal].sp];
-const wzTpl=w=>P.C.tpls().filter(t=>!w.tpl||w.tpl.includes(t.id)).map(t=>{const e=P.tplEv(t);return {name:e.name,desc:e.desc,sec:e.sec}});
+const wzTpl=w=>P.C.tpls().filter(t=>w.tpl?w.tpl.includes(t.id):!t.opt).map(t=>{const e=P.tplEv(t);return {name:e.name,desc:e.desc,sec:e.sec}});
 function wzPlan(w){
   const tri=K.GOAL[w.goal].sp==='tri',race=w.goal!=='none'&&K.isDate(w.race)?w.race:null;if(race&&race<w.start)return null;if(w.goal!=='none'&&!race)return null;
   if(race&&K.diffDays(race,w.start)>7*60)return null;
@@ -200,7 +200,7 @@ function wizard(){
     <div class="fr"><span>Timer i uka nå</span>${num('h0',K.nf(w.h0,1)+' t','Timer nå')}</div><div class="fr"><span>På det meste</span>${num('h1',K.nf(w.h1,1)+' t','Timer på det meste')}</div>
     ${w.avg?`<p class="hint">${w.own!=null?`De siste ukene har du ${G.sp==='run'?'løpt':G.sp==='ride'?'syklet':'svømt'} ${K.nf(w.own,1)} timer i uka, styrke medregnet, og trent ${K.nf(w.avg,1)} timer i alt. Planen går ut fra de ${K.nf(w.own,1)}.`:`De siste ukene har du trent ${K.nf(w.avg,1)} timer i snitt.`}</p>`:''}${tri?`<label class="fr chk"><span>Brick: kort løp rett etter langturen på sykkel</span><input type="checkbox" class="sw" data-f="w:brick"${w.brick?' checked':''}></label>`:''}</div>
     <div class="card2"><h3>En vanlig uke</h3>${K.DAGER.map((d,i)=>{const L=wk[i],s=j=>{const v=L[j]?L[j].join(':'):'';return `<select data-f="wd:${i}:${j}" aria-label="${cap(d)}, økt ${j+1}">${OPTS.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('')}</select>`};return `<div class="wd"><b data-s="${K.DAG2[i]}">${cap(d)}</b><span>${s(0)}${L.length?s(1):''}</span></div>`}).join('')}${w.week?'<button class="lnk" data-a="wzstd">Bruk forslaget igjen</button>':''}</div>
-    ${str&&T.length?`<div class="card2"><h3>Styrkeøkter</h3>${T.map(t=>`<label class="fr chk"><span>${esc(t.name)}</span><input type="checkbox" class="sw" data-f="wt:${esc(t.id)}"${!w.tpl||w.tpl.includes(t.id)?' checked':''}></label>`).join('')}<p class="hint">Malene du har laget under Styrke, brukes på omgang.</p></div>`:str?'<p class="hint">Lag gjerne en mal under Styrke først, så fylles styrkeøktene med øvelser.</p>':''}
+    ${str&&T.length?`<div class="card2"><h3>Styrkeøkter</h3>${T.map(t=>`<label class="fr chk"><span>${esc(t.name)}</span><input type="checkbox" class="sw" data-f="wt:${esc(t.id)}"${(w.tpl?w.tpl.includes(t.id):!t.opt)?' checked':''}></label>`).join('')}<p class="hint">Malene du har laget under Styrke, brukes på omgang.</p></div>`:str?'<p class="hint">Lag gjerne en mal under Styrke først, så fylles styrkeøktene med øvelser.</p>':''}
   </div><div class="obm"><div class="card2 wzp">${prev}</div></div></div>`;
 }
 

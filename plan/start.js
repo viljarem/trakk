@@ -41,7 +41,7 @@ function onChange(e){
   const el=e.target,f=el.dataset.f||'',[a,b,c,d]=f.split(':'),w=st.wz;let bad='';
   if(a==='w'){if(b==='brick')w.brick=el.checked;else{w[b]=el.value;if(b==='goal'){w.week=null;w.view=0;if(!w.set)P.wzHours(w)}}P.paint()}   // nytt mål: timene regnes på nytt, hvis du ikke har satt dem selv
   else if(a==='wd'){const W=JSON.parse(JSON.stringify(P.wzWeek(w))),L=W[+b];if(el.value)L[+c]=el.value.split(':');else L.splice(+c,1);w.week=W;P.paint()}
-  else if(a==='wt'){const all=P.C.tpls().map(t=>t.id),cur=w.tpl||all,x=f.slice(3);w.tpl=el.checked?[...cur,x]:cur.filter(t=>t!==x);P.paint()}
+  else if(a==='wt'){const all=P.C.tpls().filter(t=>!t.opt).map(t=>t.id),cur=w.tpl||all,x=f.slice(3);w.tpl=el.checked?[...cur,x]:cur.filter(t=>t!==x);P.paint()}
   else if(a==='z')bad=P.zSet(b,el.value);
   else if(a==='b')bad=P.zBound(b,c,d,el.value);
   if(bad){P.C.toast(bad);el.value=el.defaultValue}

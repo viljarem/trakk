@@ -612,9 +612,9 @@ function pair(evs,acts){
   return evs;
 }
 
-/* varsler: to harde dager på rad, tung beinstyrke dagen før en hard økt, og for stort hopp i ukebelastning */
+/* varsler: to harde dager på rad, tung beinstyrke dagen før en hard økt, og for stort hopp i ukebelastning. Tungt er to beinøvelser, eller én som tas til utmattelse */
 const LEG=/knebøy|squat|markløft|deadlift|utfall|lunge|beinpress|leg press|hip thrust|step.?up|split/i;
-const heavyLegs=e=>sportOf(e.type)==='str'&&(evTag(e)==='hard'||(String(e.desc||'').match(/^\s*-.*$/gm)||[]).filter(l=>LEG.test(l)).length>=2);
+const heavyLegs=e=>{if(sportOf(e.type)!=='str')return false;const L=(String(e.desc||'').match(/^\s*-.*$/gm)||[]).filter(l=>LEG.test(l));return evTag(e)==='hard'||L.length>=2||L.some(l=>/utmatt/i.test(l))};
 const isHard=e=>isW(e)&&sportOf(e.type)!=='str'&&evTag(e)==='hard'||isRace(e);
 function warnings(evs,from,to,acts){
   const by={},o=[];for(const e of evs)if(isW(e)||isRace(e))(by[e.date]=by[e.date]||[]).push(e);

@@ -104,7 +104,7 @@ const stepsOf=e=>{const s=K.sportOf(e.type);return K.isW(e)&&s!=='str'?parsed(e)
 /* merket en økt uten merke ville fått, ut fra stegene. null når den er merket, eller ikke har steg */
 const tagFor=e=>{if(!K.isW(e)||K.evTag(e))return null;const s=K.sportOf(e.type),L=stepsOf(e);return K.hasSteps(L)?K.tagOf(K.measure(L,s,th(),cfg()).z):null};
 const stdLib=()=>K.standard(cfg()).map(x=>({id:x.id,src:'std',name:x.name,sport:x.sport,...K.session(x.items,x.sport,{th:th(),cfg:cfg(),pool:Z.pool},{name:x.name,carbs:x.carbs||null})}));
-const tplEv=t=>{const R=t.items.map(x=>{const e=C.exOfItem(x);return {ex:e.id,n:e.n,sets:x.sets,v:x.v,time:e.k==='t',sd:e.sd,kg:null,rest:x.rest===C.defRest(e)?null:x.rest}});return {cat:'WORKOUT',type:'WeightTraining',name:t.name,desc:K.strWrite(R),sec:K.strSec(R),dist:0,load:null,tags:[]}};
+const tplEv=t=>{const R=t.items.map(x=>{const e=C.exOfItem(x);return {ex:e.id,n:e.n,sets:x.sets,v:x.v,time:e.k==='t',sd:e.sd,kg:null,rest:x.rest===C.defRest(e)?null:x.rest,...(x.tip?{tail:'('+x.tip+')'}:{})}});return {cat:'WORKOUT',type:'WeightTraining',name:t.name,desc:(t.note?t.note+'\n':'')+K.strWrite(R),sec:K.strSec(R),dist:0,load:null,tags:[]}};
 const favs=()=>C.store.get('fav',[]),isFav=id=>favs().includes(id);
 function setFav(id,on){const L=favs().filter(x=>x!==id);if(on)L.push(id);C.store.set('fav',L)}
 const HOME='Tråkk';                                    // mappa på intervals.icu der egne økter lagres, så de finnes på alle enhetene dine

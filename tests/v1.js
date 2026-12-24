@@ -318,6 +318,37 @@ module.exports=({open,ok,txt,settle,waitFor,dbGet})=>{
     const t2=(await dbGet(p,'kv','strTpl')||JSON.parse(await p.evaluate(()=>localStorage.getItem('trakk.strTpl')||'null'))||[]).find(t=>t.id==='t2');
     ok(t2&&t2.items[0].v===30,'mal: tomt felt for sekunder gir standarden for øvelsen, ikke 8 sekunder',t2&&JSON.stringify(t2.items[0]));
 
+    /* den ferdige beinøkta: øvelser, reps, pause, tekst, muskler og plan */
+    await p.click('#slist [data-st="t3"]');
+    const pn=await p.$$eval('#qList .qxn',a=>a.map(e=>e.textContent.trim())),pr=await Promise.all([0,1].map(i=>p.$$(`.qrow[data-i="${i}"]`).then(l=>l.length)));
+    ok(pn.length===2&&/^Pistol squat/.test(pn[0])&&/^Ettbeins tåhev/.test(pn[1])&&pr.join()==='4,4'&&await ph(0,0,'reps')==='15'&&/nær utmattelse, ofte 10–40 reps/.test(await sub(0)),'Ettbeins beinstyrke: to øvelser med fire sett, og hvor langt settene skal tas',pn.join()+' · '+await sub(0));
+    ok(/^Varm opp med 10 min/.test(flat(await p.innerText('#qNote'))),'oppvarmingen og rekkefølgen står øverst i økta');
+    await p.click(row(0,0)+' [data-a=ok]');await settle(p);const nx=await bar();
+    ok(/^Pause · neste: Pistol squat, sett 2/.test(nx),'pausen starter etter settet',nx);
+    await p.click('#qEnd');await p.click('#xs [data-x=drop]');if(await p.isVisible('#xs [data-x=drop]'))await p.click('#xs [data-x=drop]');await settle(p);
+    await p.click('#slist [data-se="t3"]');await p.fill('.ted[data-k="0"] [data-t=v]','20');await p.click('#xs [data-x=save]');await settle(p);
+    const T=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('trakk.strTpl')||'null')),t3=((await T())||[]).find(t=>t.id==='t3');
+    ok(t3&&t3.items[0].v===20&&t3.note&&t3.items[0].tip&&t3.opt,'endrer du malen, følger teksten med',JSON.stringify(t3&&t3.items[0]));
+
+    /* har du egne maler fra før, kommer den nye én gang. Slettes den, kommer den ikke tilbake */
+    const m=await open(browser,srv.url),ids=()=>m.$$eval('#slist [data-st]',a=>a.map(b=>b.dataset.st).filter(Boolean).join());
+    await m.evaluate(()=>{localStorage.setItem('trakk.strTpl',JSON.stringify([{id:'min',name:'Min',items:[{ex:'squat',sets:3,v:5,rest:90}]}]));localStorage.removeItem('trakk.strTpl3')});
+    await m.reload();await settle(m);await m.click('#home [data-s=str]');const i1=await ids();
+    await m.click('#slist [data-se="t3"]');await m.click('#xs [data-x=del]');await m.click('#xs [data-x=del]');await m.reload();await settle(m);
+    if(await m.isVisible('#home'))await m.click('#home [data-s=str]');const i2=await ids();
+    ok(i1==='min,t3'&&i2==='min','egne maler beholdes, den nye legges til én gang, og en slettet mal blir borte',i1+' → '+i2);
+    await m.context().close();
+
+    /* i Planlegg: figuren viser riktige muskler, teksten leses tilbake, og økta teller som tung beinstyrke */
+    const q=await open(browser,srv.url);await q.click('#bPlan');await q.waitForFunction(()=>document.body.classList.contains('plan'));
+    const g=await q.evaluate(()=>{const P=TraakkPlanDel,K=TraakkKjerne,x=P.library().find(l=>l.id==='m-t3'),load=P.FG.cover([['pistol',4],['calf1',4]].map(([id,sets])=>({e:P.C.exById(id),sets})));
+      return {desc:x.desc,load,rows:K.strParse(x.desc,l=>{const r=P.C.planLine(l);return r?{ex:r.e.id,sets:r.sets,v:r.v,rest:r.rest}:null}).filter(r=>r.ex).map(r=>[r.ex,r.sets,r.v,r.rest??P.C.defRest(P.C.exById(r.ex))]),
+        tung:K.heavyLegs({type:'WeightTraining',desc:x.desc}),lett:K.heavyLegs({type:'WeightTraining',desc:'- Knebøy 3x8'})}});
+    ok(g.load.forlar===4&&g.load.sete===4&&g.load.legg===4&&g.load.baklar===.5&&g.load.innlar===.5&&!g.load.bryst,'musklene: forside lår, sete og legger trenes direkte, bakside og innside lår hjelper til',JSON.stringify(g.load));
+    ok(JSON.stringify(g.rows)===JSON.stringify([['pistol',4,15,120],['calf1',4,15,120]])&&/^Varm opp/.test(g.desc),'planteksten leses tilbake med samme øvelser, sett, reps og pause',JSON.stringify(g.rows)+' '+JSON.stringify(g.desc));
+    ok(g.tung===true&&g.lett===false,'en beinøvelse til utmattelse teller som tung beinstyrke, en vanlig gjør det ikke');
+    ok(!q.errs.length,'ingen feil i Planlegg',q.errs.join(' | '));await q.context().close();
+
     /* planlagt økt fra intervals.icu */
     await p.click('#slist [data-sp]');
     const names=await p.$$eval('#qList .qxn',a=>a.map(e=>e.textContent.replace(/per side/,'').trim()));

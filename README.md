@@ -145,7 +145,7 @@ Et Android-nettbrett i Chrome ved mølla fungerer fint, stående eller liggende.
 
 ## Styrke og kjerne
 
-Velg «Styrke» øverst. Start fra en mal, fra en styrkeøkt du har planlagt på intervals.icu, eller med en tom økt der du velger øvelsene underveis.
+Velg «Styrke» øverst. Start fra en mal, for eksempel den ferdige beinøkta «Ettbeins beinstyrke», fra en styrkeøkt du har planlagt på intervals.icu, eller med en tom økt der du velger øvelsene underveis.
 
 - Hver øvelse viser hva du gjorde sist, og et forslag til i dag. Klarte du alle arbeidssettene sist, går vekta opp ett steg (2,5 kg, kan endres under Innstillinger). Uten vekt foreslås én rep mer, og i tidsøvelser fem sekunder mer. Er det over åtte uker siden sist, foreslås det samme som sist.
 - Kryss av settet når det er gjort. Pausen starter av seg selv, og når den er over, piper Tråkk og sier hva som er neste. Planke og andre tidsøvelser har egen tidtaker med fem sekunders nedtelling. Er øvelsen per side, får du fem sekunder til å bytte, og så samme tid en gang til.

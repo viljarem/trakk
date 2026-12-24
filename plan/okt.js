@@ -272,7 +272,7 @@ function onClick(e){
   else if(a==='rup'||a==='rdown')swap(B.rows,+p,a==='rup'?-1:1);
   else if(a==='rdel')B.rows.splice(+p,1);
   else if(a==='rtxt')B.rows.push({txt:''});
-  else if(a==='tpl'){const t=C.tpls()[+p];for(const x of t.items){const e=C.exOfItem(x);B.rows.push({ex:e.id,n:e.n,sets:x.sets,v:x.v,time:e.k==='t',sd:e.sd,kg:null,rest:x.rest===C.defRest(e)?null:x.rest,g:e.g})}if(!B.named&&B.o.fresh){B.name=t.name;B.named=true}}
+  else if(a==='tpl'){const t=C.tpls()[+p];if(t.note)B.rows.push({txt:t.note});for(const x of t.items){const e=C.exOfItem(x);B.rows.push({ex:e.id,n:e.n,sets:x.sets,v:x.v,time:e.k==='t',sd:e.sd,kg:null,rest:x.rest===C.defRest(e)?null:x.rest,g:e.g,...(x.tip?{tail:'('+x.tip+')'}:{})})}if(!B.named&&B.o.fresh){B.name=t.name;B.named=true}}
   paint();
   if(a==='add'){const r=H.querySelector('.st.on');if(r)r.scrollIntoView({block:'nearest',behavior:'smooth'})}
   if(a==='rtxt'){const r=[...H.querySelectorAll('.st.tx textarea')].pop();if(r)r.focus()}
