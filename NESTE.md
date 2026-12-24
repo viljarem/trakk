@@ -51,6 +51,39 @@ Avklart: en liten graf over hele perioden, og ett tall per uke.
 - [ ] Starte fra dagens verdier på intervals.icu, så tallene stemmer med dem der
 - [ ] Oppdatere når en økt flyttes, endres eller tas bort
 
+### 5. Merke opplastede økter med «Tråkk»
+
+Alle økter som lastes opp fra Tråkk, får merket «Tråkk» på intervals.icu av seg selv, så de er lette å filtrere. I dag sendes bare «Tråkk» som enhetsnavn.
+
+- [ ] Gjelder sykkel, løp og styrke, også når opplastingen går på nytt etter en feil
+- [ ] Merker økta har fra før, som lett, moderat eller hard, blir stående
+- [ ] Feiler merkingen, er økta likevel lastet opp
+
+## Større oppdatering, senere
+
+### Laktat og laktatprofil
+
+Del 1: legge inn laktat på dragene i en gjennomført økt.
+
+- [ ] Skrive inn mmol/L per drag i oppsummeringen, også i ettertid
+- [ ] Vises sammen med watt eller fart, puls og VE for draget
+- [ ] Avklare: hvordan verdiene lagres på intervals.icu, og hva som blir liggende på enheten
+- [ ] Avklare: også inntasting mens økta går, i pausen etter draget?
+
+Del 2: laktatprofil fra en trinntest.
+
+- [ ] Kurve med laktat mot watt eller fart, egen for sykkel og løp
+- [ ] Beregnede terskler (LT1 og LT2), med metoden oppgitt
+- [ ] Sammenligne med tidligere profiler
+- [ ] Resultatet er et forslag. Soner endres ikke uten at du godkjenner
+
+Må på plass før del 2 bygges:
+
+- [ ] Testprotokoll: startbelastning, trinnhøyde, trinnlengde og når prøven tas
+- [ ] Hvilelaktat, og hvilken måler og hvilket prøvested som brukes
+- [ ] Metode for LT1 og LT2, og hvor mange trinn som minst trengs
+- [ ] Et par gamle tester å kontrollere mot. Tallene legges ikke i prosjektet, som er åpent
+
 ## Innboks
 
 Ting som dukker opp underveis.
