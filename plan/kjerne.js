@@ -886,11 +886,97 @@ function planMatch(E,P){
   }
   return best;
 }
-/* [{id, name, list}] for alle planer i kalenderen. names = navnene denne enheten husker */
-function planGroups(evs,P,names={}){
-  const g=new Map(),o=[];let left=[];
-  for(const e of evs){const id=gid(e)||(e.pa?'a'+e.pa:'');if(!id){left.push(e);continue}if(!g.has(id))g.set(id,[]);g.get(id).push(e)}
-  for(const [id,list] of g){if(list.filter(isW).length<2)continue;let name=names[id]||(list.find(e=>e.grp||e.pn)||{});name=typeof name==='string'?name:name.grp||name.pn;if(!name){const m=planMatch(list,P);name=m?m.p.name:'Plan'}o.push({id,name,list})}
+/* ---------- pågående planer ----------
+   En plan som ligger i kalenderen, huskes slik den ble lagt inn: L = {name, note, start, weeks, to (uker som er lagt inn, 0 = alle), race, items, x}.
+   En økt i items som ligger i kalenderen, har u (merket den har der) og t (lett, moderat eller hard, når Tråkk satte det selv). q betyr at den var ulik i kalenderen
+   da planen ble kjent igjen på en ny enhet, så vi ikke vet hvem som endret den. x er økter du har lagt til i kalenderen selv og tatt med i planen */
+const eRef=e=>e.uid||'i'+e.id,eEnd=e=>e.end||e.date,evItem=e=>({...e,days:diffDays(eEnd(e),e.date)+1});
+const lineEnds=t=>String(t||'').replace(/\r/g,'').split('\n').map(l=>l.trimEnd()).join('\n').trim();
+const SAME={type:x=>isW(x)?x.type||'Workout':'',name:x=>wName(x).trim(),desc:x=>lineEnds(x.desc),tags:x=>(x.tags||[]).map(t=>String(t).toLowerCase()).sort().join('|'),indoor:x=>!!x.indoor,target:x=>x.target||'AUTO',carbs:x=>x.carbs||0,
+  time:x=>{const t=String(x.time||'').slice(0,5);return t==='00:00'?'':t},color:x=>x.color||'',days:x=>Math.max(1,x.days||1)};
+/* det som skiller to økter. Tid, distanse og belastning regner intervals.icu ut fra stegene, så de teller bare i økter uten steg */
+function itemDiff(a,b){
+  const o=Object.keys(SAME).filter(k=>SAME[k](a)!==SAME[k](b)),far=(x,y,d)=>Math.abs((x||0)-(y||0))>d;
+  if(isW(a)&&!o.includes('desc')&&loose(a)&&(far(a.sec,b.sec,30)||far(a.dist,b.dist,Math.max(10,(a.dist||0)*.01))||a.load&&b.load&&far(a.load,b.load,1)))o.push('desc');
+  return o;
+}
+/* finner hvilken økt i A hver økt i B var. Først de helt like, så de som er flyttet inntil to uker, så de som er endret på samme dag eller i samme uke. free(i): økt i kan ha blitt flyttet */
+function pairItems(A,B,free){
+  const m=B.map(()=>-1),used=new Set(),str=x=>x.cat+JSON.stringify(Object.keys(SAME).map(k=>SAME[k](x)))+(isW(x)&&loose(x)?Math.round((x.sec||0)/60):''),ka=A.map(str),kb=B.map(str),wk=x=>Math.floor(x.day/7);
+  const kind=(a,b)=>a.cat===b.cat&&SAME.type(a)===SAME.type(b),nm=(a,b)=>SAME.name(a)===SAME.name(b);
+  const go=ok=>B.forEach((b,j)=>{if(m[j]>=0)return;let best=-1,d=1e9;A.forEach((a,i)=>{const q=Math.abs(a.day-b.day);if(q<d&&!used.has(i)&&ok(a,b,i,j)){d=q;best=i}});if(best>=0){m[j]=best;used.add(best)}});
+  go((a,b,i,j)=>a.day===b.day&&ka[i]===kb[j]);
+  go((a,b,i,j)=>Math.abs(a.day-b.day)<=14&&ka[i]===kb[j]&&free(i));
+  go((a,b)=>a.day===b.day&&kind(a,b)&&nm(a,b));go((a,b)=>a.day===b.day&&kind(a,b));
+  go((a,b,i)=>wk(a)===wk(b)&&kind(a,b)&&nm(a,b)&&free(i));go((a,b,i)=>wk(a)===wk(b)&&kind(a,b)&&free(i));          // både flyttet og endret i samme uke
+  return m;
+}
+/* det som må til for at kalenderen E skal bli lik planen p. o: {start, to, today, uid(), tag(økt)}.
+   add, mod og del kan gjøres rett fram. ask er det du har endret i kalenderen selv, og som bare byttes når du velger det (f er feltene det gjelder).
+   Det som er gjort eller passert, røres aldri: old teller endringene det gjelder. items er planen slik den huskes når dette er gjort */
+function planSync(L,p,E,o){
+  const C=new Map(E.map(e=>[eRef(e),e])),T=o.today,to=o.to||1e9,at=(s,x)=>addDays(s,x.day),last=(s,x)=>addDays(at(s,x),isW(x)?0:Math.max(1,x.days||1)-1),full=(x,t)=>t?{...x,tags:withTag(x.tags,t)}:x;
+  const tag=x=>o.tag&&isW(x)&&!evTag(x)&&o.tag(x)||null,past=c=>!!c.done||eEnd(c)<T,free=i=>{const a=L.items[i],c=a.u&&C.get(a.u);return !a.u||(c?!past(c):last(L.start,a)>=T)};
+  const m=pairItems(L.items,p.items,free),r={items:[],add:[],mod:[],del:[],ask:[],old:0};
+  const out=(a,id,cut)=>{
+    const c=a.u&&C.get(a.u);if(!c)return;if(past(c)||c.lock){if(!cut)r.old++;return}
+    const f=[...(c.date!==at(L.start,a)?['date']:[]),...itemDiff(full(a,a.t),evItem(c)).filter(k=>/^(name|desc|days)$/.test(k))],b={id,key:c.key,name:wName(c),date:c.date,w:isW(c),f};
+    (a.q||f.length?r.ask:r.del).push(!isW(c)&&c.date<T?{...b,k:'mod',patch:{end:addDays(T,-1)}}:{...b,k:'del'})};           // en periode du er midt i, slutter i går
+  p.items.forEach(({u,t,q,...x},j)=>{
+    const a=L.items[m[j]]||null,y={...x},date=at(o.start,x),gone=last(o.start,x)<T,id='j'+j;r.items.push(y);
+    const w=a&&a.q?{q:1}:{},add=ask=>{const t=tag(x),e={load:null,indoor:false,target:'AUTO',carbs:null,dist:0,...placePlan({name:p.name,items:[full(x,t)]},o.start,o.uid)[0]};y.u=e.uid;if(t)y.t=t;(ask?r.ask:r.add).push({...w,k:'add',id,ev:e,name:wName(x),date,w:isW(x),f:['gone']})};
+    if(Math.floor(x.day/7)>=to){if(a)out(a,id,true);return}
+    if(!a||!a.u){if(!gone)add(a&&a.q);else if(!a)r.old++;return}
+    const c=C.get(a.u),own=itemDiff(a,x),nt=evTag(x)?null:own.includes('desc')?tag(x):a.t||null,s=full(a,a.t),n=full(x,nt),ch=[...itemDiff(s,n),...(date!==at(L.start,a)?['date']:[])];
+    y.u=a.u;if(nt)y.t=nt;
+    if(!ch.length&&!a.q)return;
+    if(!c){if(gone||!ch.length&&!a.q){if(ch.length)r.old++;return}delete y.t;add(true);return}                                      // tatt bort i kalenderen
+    if(past(c)){if(!c.done&&!gone&&ch.length){delete y.t;add(false)}else if(ch.length)r.old++;return}                         // en økt som ble hoppet over, blir stående. Flyttes planen fram, kommer den på nytt
+    if(gone||c.lock){r.old++;return}
+    const g=evItem(c),now=[...itemDiff(n,g),...(c.date!==date?['date']:[])],F=(a.q?now:ch).filter(k=>now.includes(k));if(!F.length)return;
+    const mine=itemDiff(s,g),clash=a.q?F:F.filter(k=>k==='date'?c.date!==at(L.start,a):mine.includes(k)),patch={};
+    for(const k of F){
+      if(k==='date')patch.date=date;else if(k==='desc')Object.assign(patch,{desc:n.desc||'',sec:n.sec||0,dist:n.dist||0,load:n.load??null});
+      else if(k==='name')patch.name=wName(n);else if(k==='tags')patch.tags=n.tags||[];else if(k==='indoor')patch.indoor=!!n.indoor;else if(k==='target')patch.target=n.target||'AUTO';
+      else if(k==='time')patch.time=SAME.time(n)?SAME.time(n)+':00':'00:00:00';else if(k!=='days')patch[k]=n[k]||null}
+    if(F.includes('date')||F.includes('days'))patch.end=addDays(patch.date||c.date,(F.includes('days')?SAME.days(n):g.days)-1);
+    (clash.length?r.ask:r.mod).push({...w,k:'mod',id,key:c.key,patch,from:c.date,name:wName(n),date:patch.date||c.date,w:isW(c),f:clash.length?clash:F});
+  });
+  const used=new Set(m);L.items.forEach((a,i)=>{if(!used.has(i)&&a.u)out(a,'i'+i)});
+  return r;
+}
+/* er planen skjøvet i kalenderen, etter sykdom for eksempel, flyttes starten like mange uker. Da havner ukene du legger til senere, rett etter de som ligger der */
+function planShift(L,E,T){
+  const C=new Map(E.map(e=>[eRef(e),e])),n=new Map();let all=0;for(const x of L.items){const e=x.u&&C.get(x.u);if(!e||!isW(e)||e.done||e.date<T)continue;all++;const d=diffDays(e.date,addDays(L.start,x.day));n.set(d,(n.get(d)||0)+1)}
+  for(const [d,c] of n)if(d&&d%7===0&&c>=2&&c>=all*.6)return {...L,start:addDays(L.start,d)};return L;
+}
+/* hvilken av planene P øktene kommer fra, og når den startet. Er bare noen av ukene lagt inn, teller det hvor mye av det som ligger der, som passer */
+function planOf(list,P,name){
+  const W=list.filter(e=>isW(e)&&!e.cal),by=new Map();let best=null;for(const e of W){const k=SAME.type(e)+'|'+SAME.name(e);if(!by.has(k))by.set(k,new Set());by.get(k).add(e.date)}
+  for(const p of P){
+    const n=new Map(),same=p.name===name;for(const x of p.items)if(isW(x))for(const d of by.get(SAME.type(x)+'|'+SAME.name(x))||[]){const s=addDays(d,-x.day);if(wday(s)===0)n.set(s,(n.get(s)||0)+1)}
+    for(const [start,c] of n){const v=c+(same?1e4:0);if(c>=2&&c>=W.length*(same?.3:.6)&&(!best||v>best.v))best={p,start,v}}
+  }
+  return best;
+}
+/* kobler en plan til øktene som ligger i kalenderen, når planen ble lagt inn på en annen enhet, eller før Tråkk husket det */
+function planLink(p,start,list){
+  const items=p.items.map(({u,t,q,...x})=>x),free=new Set(list.filter(e=>!isRace(e))),day=x=>addDays(start,x.day),kind=(x,e)=>e.cat===x.cat&&SAME.type(e)===SAME.type(x),nm=(x,e)=>SAME.name(e)===SAME.name(x);
+  const go=ok=>{for(const x of items)if(!x.u)for(const e of free)if(kind(x,e)&&ok(x,e)){
+    const t=evTag(x)?null:evTag(e);x.u=eRef(e);free.delete(e);if(t)x.t=t;if(e.date!==day(x)||itemDiff(t?{...x,tags:withTag(x.tags,t)}:x,evItem(e)).length)x.q=1;break}};
+  go((x,e)=>e.date===day(x)&&nm(x,e));go((x,e)=>e.date===day(x));go((x,e)=>nm(x,e)&&monday(e.date)===monday(day(x)));
+  const wk=Math.max(0,...items.filter(x=>x.u).map(x=>Math.floor(x.day/7)+1)),to=wk&&wk<p.weeks?wk:0;
+  for(const x of items)if(!x.u&&Math.floor(x.day/7)<(to||1e9))x.q=1;
+  return {name:p.name,note:p.note||'',start,weeks:p.weeks,to,race:p.race||null,items,x:[...free].map(eRef)};
+}
+/* CTL og ATL dag for dag, regnet som på intervals.icu: snitt over 42 og 7 dager der de siste dagene teller mest. seed = {d, c, a} er tallene derfra, load(dato) er belastningen den dagen */
+const F42=Math.exp(-1/42),F7=Math.exp(-1/7);
+function fitness(seed,load,to){let {d,c,a}=seed;const o=[];while(d<to){d=addDays(d,1);const l=load(d)||0;c=c*F42+l*(1-F42);a=a*F7+l*(1-F7);o.push({d,c,a})}return o}
+/* [{id, name, list}] for alle planer i kalenderen. names = navnene denne enheten husker, own = hvilken plan en økt hører til når det ikke står i merket */
+function planGroups(evs,P,names={},own=new Map()){
+  const g=new Map(),o=[],mine=new Set(own.values());let left=[];
+  for(const e of evs){const id=own.get(eRef(e))||gid(e)||(e.pa?'a'+e.pa:'');if(!id){left.push(e);continue}if(!g.has(id))g.set(id,[]);g.get(id).push(e)}
+  for(const [id,list] of g){if(!mine.has(id)&&list.filter(isW).length<2)continue;let name=names[id]||(list.find(e=>e.grp||e.pn)||{});name=typeof name==='string'?name:name.grp||name.pn;if(!name){const m=planMatch(list,P);name=m?m.p.name:'Plan'}o.push({id,name,list})}
   for(let i=0;i<8;i++){
     const m=planMatch(left,P);if(!m)break;const has=new Set(m.p.items.map(x=>addDays(m.start,x.day)+'|'+(x.type||'')+'|'+x.name)),hit=e=>!isRace(e)&&!e.cal&&has.has(e.date+'|'+(e.type||'')+'|'+e.name);
     o.push({id:'m'+m.start+m.p.name,name:m.p.name,list:left.filter(hit)});left=left.filter(e=>!hit(e));
@@ -912,7 +998,7 @@ function review(base,D,dt=dShort){
     if('load' in m)w.push('Belastning: '+(e.load?Math.round(e.load):'ingen')+' → '+(m.load?Math.round(m.load):'ingen'));
     for(const q of ['target','color'])if(q in m)w.push(NAMES[q]+' er endret');
     for(const q of ['time','type','indoor','carbs','end','avail','cat'])if(q in m&&!(q==='end'&&m.date))w.push(NAMES[q]+(q==='indoor'?': '+(m.indoor?'ja':'nei'):q==='end'?': '+dt(m.end):q==='time'?': '+(m.time.slice(0,5)==='00:00'?'ingen':m.time.slice(0,5)):' er endret'));
-    o.push({k:'mod',key:'e'+id,date:m.date||e.date,name:m.name??e.name,type:m.type||e.type,cat:e.cat,what:w})}
+    o.push({k:'mod',key:'e'+id,date:m.date||e.date,name:m.name??e.name,type:m.type||e.type,cat:e.cat,grp:(D.was[id]||{})._g||'',what:w})}
   for(const id in D.del){const e=by.get(id);if(e)o.push({k:'del',key:'e'+id,date:e.date,name:e.name,type:e.type,cat:e.cat,grp:(D.was[id]||{})._g||'',what:[]})}
   for(const r of o){const id=r.key.slice(1);r.clash=r.k!=='add'&&D.clash&&D.clash[id]?'Er også endret på intervals.icu'+(r.k==='mod'?' ('+D.clash[id].map(k=>(NAMES[k]||k).toLowerCase()).join(', ')+')':'')+'. Sender du, er det dette som gjelder.':''}
   const R={del:0,mod:1,add:2};return o.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:R[a.k]-R[b.k]);
@@ -936,6 +1022,6 @@ function readBack(e,doc){
 
 return {toDay,fromDay,addDays,diffDays,wday,monday,isoWeek,dShort,dLong,isDate,DAGER,DAG2,MND,SPORT,SPORTS,sportOf,round,clamp,nf,mmss,hm,kmTxt,readDur,readDist,durTxt,distTxt,targetTxt,parseStep,parse,write,stepTxt,steps,touch,hasSteps,flat,cleanCue,
   BND,AIM,MAIN,INAME,okBnd,bounds,zoneOf,aim,pct,effort,speed,measure,TAGS,tagOf,evTag,withTag,live,autoName,quick,docFlat,docDiff,hx,tidy,toDoc,strLine,strParse,strWrite,strSec,mk,standard,
-  isW,isRace,isOff,gid,planMatch,planGroups,fromIcu,toIcu,EMPTY,view,sortEv,change,remove,drop,rebase,moveTo,count,weekSum,pair,heavyLegs,isHard,warnings,restDay,timeOff,
+  isW,isRace,isOff,gid,eRef,planMatch,planGroups,itemDiff,pairItems,planSync,planShift,planOf,planLink,fitness,fromIcu,toIcu,EMPTY,view,sortEv,change,remove,drop,rebase,moveTo,count,weekSum,pair,heavyLegs,isHard,warnings,restDay,timeOff,
   GOAL,WEEK,buildPlan,session,isNote,planFromIcu,placePlan,toPlan,planBase,planWeeks,planN,rebasePlan,blocksOf,toWorkout,workoutMod,legSec,race,carbAim,fuel,raceText,raceRead,goalTxt,cssOf,review,check,readBack};
 });

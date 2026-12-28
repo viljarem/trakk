@@ -44,6 +44,7 @@ function make(today){
   const put=x=>{const st=s.blind?[]:doc(x.description);const e={id:++s.id,uid:null,category:'WORKOUT',end_date_local:null,description:null,tags:null,indoor:false,target:'AUTO',color:null,push_errors:null,updated:'2027-01-01T00:00:'+String(s.t++).padStart(2,'0'),...x};
     if(e.category==='WORKOUT'&&st.length){e.workout_doc={steps:st};const d=total(st,'duration')+total(st,'distance')*(/Swim/.test(e.type)?1.35:.3);e.moving_time=Math.round(d);e.icu_training_load=Math.round(d/60*.9);const m=total(st,'distance');if(m)e.distance=m}
     else if(e.category==='WORKOUT')e.icu_training_load=e.icu_training_load??null;s.ev.push(e);return e};
+  s.well=d=>d>=add(today,-40)?{id:d,ctl:40+Date.parse(d)/DAY%7/2,atl:d===today?999:50+Date.parse(d)/DAY%5}:{id:d};
   s.put=put;s.doc=doc;s.add=add;s.mon=mon;const m0=mon(today);
   for(let w=-8;w<=15;w++)for(const [d,type,name,k] of WK){const date=add(m0,7*w+d),e=put({start_date_local:date+'T00:00:00',type,name,description:T[k],...(type==='WeightTraining'?{moving_time:2700}:{}),...(k==='vo'?{tags:['hard']}:k==='sw'?{tags:['moderat','annet']}:{})});
     if(date<today&&!(w===-1&&d===3))s.act.push({id:'i'+(++s.id),start_date_local:date+'T17:10:00',type:type==='Ride'?'VirtualRide':type,name,moving_time:Math.round(e.moving_time*(w%3?.96:1.04)),distance:e.distance||8000,icu_training_load:e.icu_training_load||35,paired_event_id:d===1?e.id:null})}
@@ -86,6 +87,7 @@ async function mount(p,s){
     const cut=['workout_doc','id','icu_training_load'];if(B)for(const x of [].concat(B))for(const k of cut)if(!/bulk-delete|sport-settings/.test(path)&&k in x&&!(k==='icu_training_load'&&x.type!=='NOTE'&&!doc(x.description).length))s.bad.push('sendte '+k);   // belastning skal bare med når teksten ikke har steg
     if(m==='GET'&&path==='/events'){const a=u.searchParams.get('oldest'),b=u.searchParams.get('newest');return ok(s.ev.filter(e=>(e.end_date_local||e.start_date_local).slice(0,10)>=a&&e.start_date_local.slice(0,10)<=b))}
     if(m==='GET'&&path==='/activities')return ok(s.act);
+    if(m==='GET'&&path==='/wellness'){const a=u.searchParams.get('oldest'),b=u.searchParams.get('newest'),o=[];if(u.searchParams.get('fields')!=='id,ctl,atl')return no(400,'ber om for mye');for(let d=a;d<=b&&d<=s.today;d=add(d,1))o.push(s.well(d));return ok(o.filter(Boolean))}
     if(m==='GET'&&path==='/folders')return ok(s.fold);
     if(m==='GET'&&path==='/sport-settings'){if(s.hold)await s.hold;return ok(s.sport)}                              // s.hold: svaret kommer når testen vil
     if(m==='GET'&&path==='')return ok({id:'i1',sportSettings:s.sport});

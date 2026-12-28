@@ -166,8 +166,8 @@ const PARTS={
     const day=(n,h)=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}T${h}:00:00`};
     const evs=[{id:55,type:'WeightTraining',name:'Styrke A',description:'Knebøy 3x5 @ 70 kg\nPlanke 2x40s',start_date_local:day(0,17)},
       {id:56,type:'Ride',name:'Terskel',start_date_local:day(1,18),workout_doc:{steps:[{duration:600,power:{value:80,units:'%ftp'}}]}}];
-    let icuDown=false;
-    const p=await open(browser,srv.url,{settings:{key:'testkey'},icu:(i,q)=>q.method()==='GET'?(icuDown?{status:503,body:''}:{status:200,body:JSON.stringify(evs)}):q.method()==='PUT'?{status:200,body:'{}'}:{status:201,body:JSON.stringify({id:'i900',activities:[{id:'i900'}]})}});
+    let icuDown=false,tagErr=0;
+    const p=await open(browser,srv.url,{settings:{key:'testkey'},icu:(i,q)=>q.method()==='GET'&&/\/activity\//.test(q.url())?{status:tagErr-->0?500:200,body:JSON.stringify({id:'i900',tags:['hard']})}:q.method()==='GET'?(icuDown?{status:503,body:''}:{status:200,body:JSON.stringify(evs)}):q.method()==='PUT'?{status:200,body:'{}'}:{status:201,body:JSON.stringify({id:'i900',activities:[{id:'i900'}]})}});
     const row=(i,j)=>`.qrow[data-i="${i}"][data-j="${j}"]`,tx=async s=>(await p.textContent(s)).trim(),isLive=()=>p.evaluate(()=>document.body.classList.contains('live'));
     const until=async f=>{for(let k=0;k<40&&!f();k++)await p.waitForTimeout(100)};
     await waitFor(()=>p.icu.some(x=>x.method==='GET'));await settle(p);
@@ -219,6 +219,10 @@ const PARTS={
     const post=p.icu.find(x=>x.method==='POST'),put=p.icu.find(x=>x.method==='PUT'),desc=post?new URL(post.url).searchParams.get('description')||'':'';
     ok(post&&post.body.includes(Buffer.from('.FIT'))&&/Knebøy: 60 kg × 8, 8, 8/.test(desc)&&/Planke: 45 s/.test(desc)&&/RPE 7/.test(desc),'lastes opp som FIT, med settene i beskrivelsen',desc.replace(/\n+/g,' | '));
     ok(put&&/\/activity\/i900$/.test(put.url)&&JSON.parse(put.body.toString()).icu_rpe===7,'RPE legges inn på økta på intervals.icu',put&&put.url);
+    /* merket «Tråkk»: feiler det, prøves det igjen, og økta er lastet opp uansett */
+    tagErr=1;const tags=()=>p.icu.filter(x=>x.method==='PUT').map(x=>JSON.parse(x.body.toString())).filter(b=>b.tags).map(b=>b.tags.join()),upOf=()=>p.evaluate(()=>new Promise(f=>{indexedDB.open('trakk').onsuccess=e=>{e.target.result.transaction('rides').objectStore('rides').getAll().onsuccess=q=>f(q.target.result[0].up)}}));
+    await p.clock.runFor(5000);await until(()=>tagErr<0||tagErr===0);await settle(p);const up1=await upOf();await p.evaluate(()=>{dispatchEvent(new Event('online'))});await settle(p);await until(()=>tags().length);await settle(p);const up2=await upOf();
+    ok(up1.state==='ok'&&up1.tag===false&&up2.tag===true&&tags().join('|')==='hard,Tråkk','økta får merket «Tråkk» ved siden av dem den har, også når det først feiler',JSON.stringify([up1.tag,up2.tag,tags()]));
     ok(/Lastet opp til intervals.icu/.test(await txt(p,'upStat')),'opplastingen er bekreftet',await txt(p,'upStat'));
     const sf=await decodeFit((await saveDownload(p,'#bFit')).file),sm=sf.messages,ss=sm.sessionMesgs[0],act=(sm.setMesgs||[]).filter(s=>s.setType==='active'),cat=s=>[].concat(s.category)[0];
     ok(sf.isFit&&sf.intact&&!sf.errors.length&&ss.sport==='training'&&ss.subSport==='strengthTraining','gyldig FIT merket som styrketrening',ss.sport+'/'+ss.subSport);
@@ -243,7 +247,7 @@ const PARTS={
     await p.click('#qEnd');await p.click('[data-x=save]');await settle(p);
     await until(()=>p.icu.filter(x=>x.method==='POST').length>=2);
     const post2=p.icu.filter(x=>x.method==='POST')[1];
-    ok(post2&&/paired_event_id=55/.test(post2.url)&&p.icu.filter(x=>x.method==='PUT').length===1,'planlagt økt kobles til planen, og uten RPE sendes ingen RPE',post2&&post2.url.split('?')[1].split('&').filter(x=>/paired|name/.test(x)).join('&'));
+    ok(post2&&/paired_event_id=55/.test(post2.url)&&p.icu.filter(x=>x.method==='PUT'&&/icu_rpe/.test(x.body.toString())).length===1,'planlagt økt kobles til planen, og uten RPE sendes ingen RPE',post2&&post2.url.split('?')[1].split('&').filter(x=>/paired|name/.test(x)).join('&'));
     const pm=(await decodeFit((await saveDownload(p,'#bFit')).file)).messages,pa=(pm.setMesgs||[]).filter(s=>s.setType==='active'),pt=pm.sessionMesgs[0].totalElapsedTime;
     const inOrder=pa.every((s,i)=>!i||s.startTime.getTime()>=pa[i-1].startTime.getTime()+pa[i-1].duration*1000-1000);
     ok(pa.length===3&&pa.slice(1).every(s=>Math.round(s.duration)===40)&&inOrder&&pt>=81&&Math.abs(pm.recordMesgs.length-Math.round(pt))<=1,'tidssett beholder tida som er loggført, også når de krysses av fort, og settene overlapper ikke',JSON.stringify(pa.map(s=>Math.round(s.duration)))+' · '+Math.round(pt)+' s');

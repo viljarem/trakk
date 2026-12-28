@@ -812,7 +812,7 @@ let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('s
 /* ---------- filer som hentes først når de trengs ----------
    Tallet etter fila er en kontrollsum (SHA-256) av innholdet, så nettleseren aldri blander gammelt og nytt: en fil med annet innhold enn det siden er laget for, kjøres ikke.
    Det skjer når siden har stått åpen mens Tråkk ble oppdatert. Da får du beskjed om å laste siden på nytt. «npm run sum» oppdaterer summene, og npm test sjekker at de stemmer. */
-const FILES={'plan/stil.css':'4afe183936936f868e01e0bd269f44f7ac6acd28a023c8b41c0cd157ebd6741f','plan/figur.js':'bc61d53de745fa58a8cc08937c79acf6718f4b8535c03f329772e336fa789776','plan/kjerne.js':'7601cb0255db1b712ef307548acf3712cbd240c4d1784e117c0af62155b37713','plan/felles.js':'6db56147e8c44df2aa5a32f94238638bad800eca91377cea4413fab5badd2fcd','plan/okt.js':'b870b353caab6b5b3da1cffbdfad8b2fa9e905f01a59eb1592d68d9c19427358','plan/skjerm.js':'f858bda2ea4ba8e8dc1c9998b5b9dcb002706764da612b4d8920fe41f60a2e7b','plan/ark.js':'f5d6c60d6ea7505a5f7958d4265e4c36f799770709eded06cc88f4c86f434890','plan/planer.js':'c0179e22be8270e24654e67b2ab233703a1b46c50afd42fca2df41357cf7ba0c','plan/send.js':'6362001d3a5f6ab290ec6031eff124b98a6bd95f36ecca764567137c6ff4d3a9','plan/claude.js':'a97af1302ceb53df5a0baac09f0bbac22c3009ce1b84a7d9c80dfcb45b23126f','plan/start.js':'dc998d0873e12165173c4d6353767d7bf375bbde76926e795ebd342b886eacfc','plan/tyme.js':'9d78485bda580c367d600db7ae7fa0eb89f29fb55de77f92bc88e97185e7a2a2'};
+const FILES={'plan/stil.css':'725148a3f09bdfe0df389378f50587bed8d8608ceca1739762b3d8260e16e8fa','plan/figur.js':'bc61d53de745fa58a8cc08937c79acf6718f4b8535c03f329772e336fa789776','plan/kjerne.js':'4e69f7441e554f857cae23792f740f3b4aee4ba47d98e955ffa0191a834b35f1','plan/felles.js':'6db56147e8c44df2aa5a32f94238638bad800eca91377cea4413fab5badd2fcd','plan/okt.js':'b870b353caab6b5b3da1cffbdfad8b2fa9e905f01a59eb1592d68d9c19427358','plan/skjerm.js':'a3d8f2424f4ba9e4048bf42aa184de3aa66c1b26a43de8c39b02a877310265be','plan/ark.js':'5c84e8a169b9bb8adf45831689bf04c3b715ea19661f60c4176ede1862b8afbf','plan/planer.js':'82a76b58a6c23aee2cc359fd5207be8f0a0288d56e127688734213c8918e6cb1','plan/ctl.js':'6d1ada741962a7eeb4124fea8521ff981613d3bf7307314ac702155d42dfaf1f','plan/gang.js':'373b64ac223fd93bc7b5f554b106824560d6281e33297eb31b3d731008a28d07','plan/notat.js':'64d8b9ce9b1d83c0783dd05d1a7c27dd41142537b15b7ad55f161736807422b6','plan/send.js':'d343d162d6c95d1ffd4782b57658e563fb634e112d070dafa01cfb2b7a5601f8','plan/claude.js':'a97af1302ceb53df5a0baac09f0bbac22c3009ce1b84a7d9c80dfcb45b23126f','plan/start.js':'ec6725e76cdc462885c66319bb1a917a619b90187e3a3aee614013a8ad2e25b9','plan/tyme.js':'9d78485bda580c367d600db7ae7fa0eb89f29fb55de77f92bc88e97185e7a2a2'};
 const got={};
 const hent=f=>got[f]||(got[f]=new Promise((res,rej)=>{
   const css=f.endsWith('.css'),e=document.createElement(css?'link':'script'),h=FILES[f],u=f+'?v='+h.slice(0,10);
@@ -1373,7 +1373,7 @@ const VALHALLA='https://valhalla1.openstreetmap.de/',KARTVERKET='https://ws.geon
 /* satt sammen her, så den ikke står klar til bruk for dem som samler adresser fra åpen kode */
 document.querySelectorAll('.mail').forEach(a=>{const m=['viljarersland','gmail.com'].join('@');a.textContent=m;a.href='mailto:'+m});
 /* versjonen, og når denne utgaven av siden ble lagt ut */
-const VER='1.0';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
+const VER='1.1';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
 const GONE=new Error('Trengs ikke lenger'),calcHint='Beregner rute … Du kan tegne videre.',calcNote=t=>{const h=$('rHint');if(h.textContent===calcHint)h.textContent=t};
 let vQ=Promise.resolve(),vT=0,vNow=null;
 const vRest=()=>vT+1100-Date.now(),vWait=(ms,alive)=>new Promise(r=>{if(ms<=0)return r();const t=setTimeout(r,ms);if(alive)vNow={alive,stop:()=>{clearTimeout(t);r()}}});
@@ -2793,8 +2793,7 @@ async function uploadRide(r,auto){
       try{res=await icuUp(q,ext==='fit'?new Blob([fit(r)],{type:'application/octet-stream'}):new Blob([tcx(r)],{type:'application/xml'}),fname(r,ext));used=ext;break}
       catch(e){last=e;if(!(e.status>=400&&e.status<500)||[401,403,429].includes(e.status))throw e;log('Opplasting som '+ext+' ble avvist ('+e.message+')')}}
     if(!used)throw last;
-    up={state:'ok',at:Date.now(),fmt:used,icuId:res.id||(res.activities&&res.activities[0]&&res.activities[0].id)||null};retryN=0;
-    if(r.rpe&&up.icuId)setRpe(up.icuId,r.rpe);
+    up={state:'ok',at:Date.now(),fmt:used,icuId:res.id||(res.activities&&res.activities[0]&&res.activities[0].id)||null,tag:false};retryN=0;
     toast('Lastet opp til intervals.icu');
   }catch(e){
     const net=e instanceof TypeError||e.name==='AbortError'||e.name==='TimeoutError',why=net?'fikk ikke kontakt med intervals.icu':e.message;log('Opplasting: '+e.message+(net?' (nettverk/CORS)':''));
@@ -2803,6 +2802,7 @@ async function uploadRide(r,auto){
     if(auto&&!up.auth&&up.tries<20){clearTimeout(retryT);retryT=setTimeout(retryPending,[15,60,300,900][Math.min(retryN++,3)]*1000)}
   }
   upBusy.delete(r.id);await setUp(r.id,up);
+  if(up.icuId&&up.tag===false)(async()=>{if(r.rpe)await setRpe(up.icuId,r.rpe);await tagUp(r.id,true)})();
 }
 /* RPE står også i FIT-fila, men legges inn direkte i tillegg, så den alltid kommer med */
 async function setRpe(id,rpe){
@@ -2813,8 +2813,21 @@ async function setRpe(id,rpe){
     await new Promise(f=>setTimeout(f,8000));
   }
 }
+/* økter fra Tråkk får merket «Tråkk». Merkene økta har fra før, blir stående. Er økta planlagt, kan merkene fra planen komme litt etter opplastingen, så det sees etter en gang til (fresh) */
+const TAG='Tråkk';
+async function tagUp(id,fresh){
+  const m=hist.find(x=>x.id===id),a=m&&m.up&&m.up.icuId,url='https://intervals.icu/api/v1/activity/'+encodeURIComponent(a);if(!a||!S.key)return;
+  const keep=async o=>{const n=hist.find(x=>x.id===id);if(n&&n.up&&n.up.icuId===a)await setUp(id,{...n.up,...o})},call=async o=>{const r=await fetch(url,{...o,headers:{...auth(),...(o.body?{'Content-Type':'application/json'}:{})}});if(!r.ok)throw Object.assign(new Error('intervals.icu svarte '+r.status),{status:r.status});return r};
+  for(const ms of fresh?[4000,25000]:[0])try{
+    await new Promise(f=>setTimeout(f,ms));const tags=((await (await call({})).json()).tags||[]).map(String);
+    if(!tags.some(t=>t.toLowerCase()===TAG.toLowerCase()))await call({method:'PUT',body:JSON.stringify({tags:[...tags,TAG]})});
+    if(ms<9000)await keep({tag:true});
+  }catch(e){log('Merket «'+TAG+'»: '+e.message);if(ms<9000)await keep({tag:e.status===404?null:false,tagN:(m.up.tagN||0)+1});return}
+}
 async function retryPending(){
-  if(!S.auto||!S.key||navigator.onLine===false)return;
+  if(!S.key||navigator.onLine===false)return;
+  for(const m of hist.filter(x=>x.up&&x.up.state==='ok'&&x.up.tag===false&&!upBusy.has(x.id)&&(x.up.tagN||0)<8))await tagUp(m.id);
+  if(!S.auto)return;
   for(const m of hist.filter(x=>x.up&&(x.up.state==='err'||x.up.state==='wait')&&!x.up.auth&&(x.up.tries||0)<20))await uploadRide(m,true);
 }
 addEventListener('online',()=>retryPending());

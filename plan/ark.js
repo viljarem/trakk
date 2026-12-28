@@ -60,16 +60,16 @@ function raceHtml(r,f){
 }
 function evSheet(key){
   const e=find(key);if(!e)return;const s=K.sportOf(e.type),w=K.isW(e),race=K.isRace(e),off=K.isOff(e),dn=e.done,mv=!e.lock,items=P.stepsOf(e),can=w&&!inPlan()&&!dn&&(s==='str'&&/^\s*-/m.test(e.desc)||(s==='ride'||s==='run')&&(K.hasSteps(items)||e.sec>=60));
-  const R=race?K.raceRead(e.desc):null,grp=inPlan()||e.cal?null:P.groups().find(g=>g.list.some(x=>x.key===key)),D=!e.isNew&&P.V().D.mod[e.id];
+  const R=race?K.raceRead(e.desc):null,grp=inPlan()||e.cal?null:P.groups().find(g=>g.list.some(x=>x.key===key)),D=!e.isNew&&P.V().D.mod[e.id],near=!grp&&!inPlan()&&!e.lock&&!race&&!off&&!dn&&e.date>=P.today()&&P.runAt(e.date);
   const pd=dn?`<table class="rt pd"><thead><tr><th></th><th>Planlagt</th><th>Gjort</th></tr></thead><tbody><tr><td>Tid</td><td>${e.sec?K.hm(K.round(e.sec,60)):'–'}</td><td>${dn.sec?K.hm(K.round(dn.sec,60)):'–'}</td></tr>${e.dist||dn.dist?`<tr><td>Distanse</td><td>${e.dist?K.kmTxt(K.round(e.dist,s==='swim'?25:100),s):'–'}</td><td>${dn.dist?K.kmTxt(K.round(dn.dist,s==='swim'?25:100),s):'–'}</td></tr>`:''}<tr><td>Belastning</td><td>${e.load||'–'}</td><td>${dn.load||'–'}</td></tr></tbody></table>`:'';
   ark({id:'ev',title:e.name||(w?K.SPORT[s].n:'Notat'),html:()=>`<p class="xsum">${e.week?P.wkLbl(K.monday(e.date))+', hele uka':inPlan()?cap(nm(e.date)):cap(K.dLong(e.date))+(e.end>e.date?' til '+K.dLong(e.end):'')}${w&&!race?' · '+K.SPORT[s].n.toLowerCase():''}${e.indoor?' · inne':''}${race?' · konkurranse '+(e.cat.slice(-1)):''}</p>
     ${e.isNew||e.mod?`<p class="hint">${P.S.key?'Ikke sendt til intervals.icu ennå.':''}${D?' Endret: '+Object.keys(D).filter(k=>k!=='end').map(k=>({date:'dato',name:'navn',desc:'innhold',sec:'varighet',dist:'distanse',tags:'merke',load:'belastning'}[k]||'')).filter(Boolean).join(', ')+'.':''}</p>`:''}
     ${(e.err||[]).map(x=>`<p class="hint warn">${I.warn}${esc((x.s?x.s.charAt(0)+x.s.slice(1).toLowerCase().replace(/_/g,' ')+': ':'')+x.m)}</p>`).join('')}
     ${pd}${race&&R?(R.note?`<p class="ntx">${esc(R.note)}</p>`:'')+raceHtml(R.r,R.f):w?details(e):e.desc?`<p class="ntx">${esc(e.desc)}</p>`:''}
-    ${e.lock?`<p class="hint">${I.lock}${e.fix?'Dette endrer du på intervals.icu.':e.cal?'Fra en kalender du abonnerer på. Den endres der den kommer fra.':'Låst på intervals.icu, så den kan ikke endres herfra.'}</p>`:`<div class="mis">${mi('move',dn?'Flytt planen til …':'Flytt til …')}${w||race?mi('copy','Kopier til …'):''}${w?mi('lib','Lagre i biblioteket'):''}${mi('del',off||!w&&!race?'Fjern':race?'Fjern konkurransen':'Fjern økta','red')}${grp?mi('out','Ta ut hele planen','red'):''}</div>`}`,
+    ${e.lock?`<p class="hint">${I.lock}${e.fix?'Dette endrer du på intervals.icu.':e.cal?'Fra en kalender du abonnerer på. Den endres der den kommer fra.':'Låst på intervals.icu, så den kan ikke endres herfra.'}</p>`:`<div class="mis">${mi('move',dn?'Flytt planen til …':'Flytt til …')}${w||race?mi('copy','Kopier til …'):''}${w?mi('lib','Lagre i biblioteket'):''}${grp?mi('plan','Åpne planen'):near?mi('join','Ta med i «'+esc(near.name)+'»'):''}${mi('del',off||!w&&!race?'Fjern':race?'Fjern konkurransen':'Fjern økta','red')}${grp?mi('out','Ta ut hele planen','red'):''}</div>`}`,
     foot:()=>`${can?`<button class="btn" data-x="run">Start nå</button>`:''}${mv?`<button class="btn sec" data-x="edit">Rediger</button>`:''}`,
     on:{run:()=>run(e),edit:()=>race?raceForm(e.date,e):off?offForm(e.date,e):w?editW(key):noteForm(e.date,e),move:()=>moveSheet(key,'move'),copy:()=>moveSheet(key,'copy'),lib:()=>{P.addLib(e);shut()},
-      del:()=>{shut();P.del(key)},out:()=>P.outSheet(grp.id)}});
+      del:()=>{shut();P.del(key)},out:()=>P.outSheet(grp.id),plan:()=>{shut();P.openRun(grp.id)},join:()=>{shut();P.joinRun(key,near.id)}}});
 }
 
 /* ---------- velg dag ---------- */

@@ -10,14 +10,14 @@ Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i net
 - Ruter tegnet i kart, med motstand etter terreng og virtuelle gir (Click eller Di2)
 - Tymewear VitalPro: VE og pustefrekvens live, med Tyme-soner og tid i sone. Tersklene fra Tymetesten kan bli egne soneprofiler på intervals.icu
 - Forside med sykkel, løp og styrke, med neste planlagte økt for hver, og «Planlegg»
-- Planlegg: kalender, øktbygger for sykkel, løp, svøm og styrke, bibliotek, treningsplaner og konkurransedag. Sendes til intervals.icu, og derfra til klokka. «Spør Claude» gir deg et ferdig spørsmål om planen
+- Planlegg: kalender, øktbygger for sykkel, løp, svøm og styrke, bibliotek, treningsplaner du kan fortsette på mens de pågår, konkurransedag, og CTL framover. Sendes til intervals.icu, og derfra til klokka. «Spør Claude» gir deg et ferdig spørsmål om planen
 - Styrke og kjerne: logg settene mens økta går, med pausetid, tidtaker for planke og lignende, hva du løftet sist og forslag til neste vekt
 - Statistikk per øvelse, og import av tidligere styrkeøkter fra tekst
 - Løpemodus for mølle uten Bluetooth: Stryd gir fart, kadens og watt (ellers stiller du farten selv), med tempo, km-tider, løpeøkter fra intervals.icu og tale ved intervallbytte
 - Øktvisning: alt du trenger underveis på én skjerm, også på nettbrett, stående eller liggende. Nedtelling for steget, drag igjen, neste steg og tekst fra økta, avvik fra målet i ringen, og graf der puls og pust ligger i skraverte soner, så du ser om du er i I3 eller nær VT2
 - Økta lagres underveis og kan hentes fram igjen etter krasj eller omlasting
 - Historikk over alle økter, med oppsummering per drag
-- Ferdige økter lastes automatisk opp til intervals.icu som FIT-fil (med pustedata og runder). Feiler det, prøver Tråkk igjen senere, og filen kan lastes ned
+- Ferdige økter lastes automatisk opp til intervals.icu som FIT-fil (med pustedata og runder). Feiler det, prøver Tråkk igjen senere, og filen kan lastes ned. Øktene får merket «Tråkk», så de er lette å finne igjen
 
 ## Bruk
 
@@ -68,6 +68,15 @@ Kalenderen viser det som er planlagt og det som er gjort, uke for uke, med tid p
   - Starter planen i uka du er i, legges ikke øktene på dagene som er passert, inn. Står konkurransen alt i kalenderen den dagen, legges den ikke inn en gang til.
   - Angrer du etter at planen er lagt i kalenderen eller lagret, åpnes planen igjen, så ingenting er borte.
   - Ved ferie eller sykdom beholder «Skyv alt» ukedagene, og lar de siste fjorten dagene før konkurransen stå.
+- **Pågående planer:** en plan som ligger i kalenderen, står øverst under Planer, med hvor langt du er kommet. Åpne den, bygg videre, og trykk «Oppdater kalenderen».
+  - Bare det som er nytt, endret eller tatt ut av planen, blir endret i kalenderen. Det som er gjort eller passert, røres ikke.
+  - Har du flyttet, endret eller tatt ut en økt i kalenderen selv, blir den stående. Er den samme økta også endret i planen, velger du hvilken som gjelder.
+  - Du kan legge inn bare de første ukene, for eksempel til og med uke 4, og resten når de er klare. Tråkk foreslår ukene du har jobbet med siden sist.
+  - Er planen skjøvet hele uker i kalenderen, kommer de neste ukene rett etter.
+  - En økt du legger til i kalenderen underveis, kan tas med i planen. Da gjelder «Ta ut» den også.
+  - Koblingen ligger på enheten. På en annen enhet, og for planer som ble lagt inn før versjon 1.1, finner Tråkk planen ut fra øktene som ligger der. Er noe ulikt, spør den før den endrer.
+- **Notat:** en lapp til deg selv, med enkel Markdown og huskeliste, for det du tenkte mens du planla. Ett for hver plan, og ett for kalenderen. Det lagres av seg selv, ligger bare på enheten og sendes aldri. Dupliserer du planen, blir notatet med.
+- **CTL og ATL:** grafen under ukene viser CTL (kondisjon) og ATL (tretthet) framover, og hver uke viser CTL ved slutten av uka. Tallene fram til i går kommer fra intervals.icu. Derfra regnes det på samme måte som der, med belastningen av det som er planlagt, og på nytt når du flytter, endrer eller tar bort en økt. Økter uten beregnet belastning, som styrke, teller ikke med. Pek på eller dra langs grafen for å lese av en dag.
 - **Konkurransedag:** mål per etappe, bytter, tid underveis og en ernæringsplan med tidspunkt for drikke og gel. Farten som foreslås på sykkel, er regnet fra FTP og vekt på flat vei, og er et utgangspunkt du retter selv. Det du skriver selv i beskrivelsen, blir stående som notat.
 - **Soner:** I1–I5 (skalaen til Olympiatoppen) med egen terskel for hver idrett. Tersklene følger intervals.icu (se «Terskler»). Har du skrevet inn et annet tall selv, vises begge, og du velger. CSS for svøm kan regnes ut fra 400 og 200 meter.
 - **Merker:** øktene merkes lett, moderat eller hard ut fra tiden i sonene. Du kan velge merket selv. Det lagres som en tag på intervals.icu.
@@ -200,12 +209,12 @@ Tråkk har ingen egen server, ingen innlogging og ingen sporing. Alt lagres bare
 
 Data sendes bare hit:
 
-- **intervals.icu**, når Tråkk henter kalenderen, planene og tersklene dine, laster opp en økt, eller når du sender noe fra Planlegg eller Tyme-soner. Da sendes API-nøkkelen og det du sender. Uten API-nøkkel kontakter Tråkk ikke intervals.icu, og fjerner eller bytter du nøkkelen, slettes øktene, kalenderen og planene som er hentet derfra. Tersklene blir stående.
+- **intervals.icu**, når Tråkk henter kalenderen, planene, tersklene og CTL og ATL, laster opp en økt og merker den, eller når du sender noe fra Planlegg eller Tyme-soner. Da sendes API-nøkkelen og det du sender. Uten API-nøkkel kontakter Tråkk ikke intervals.icu, og fjerner eller bytter du nøkkelen, slettes øktene, kalenderen og planene som er hentet derfra. Tersklene blir stående.
 - **OpenStreetMap, FOSSGIS og Kartverket**, når du bruker Ruter. OpenStreetMap får kartutsnittet, FOSSGIS får punktene du setter, og Kartverket får punkter langs ruten for å finne høydene. De ser også hvilket nettsted kallet kommer fra. OpenStreetMap og FOSSGIS krever det.
 
 «Spør Claude» åpner claude.ai med teksten du ser i arket. Tråkk legger ikke ved økter, tall eller nøkkel.
 
-Siden laster ingen skrifttyper eller skript fra andre nettsteder, og en innholdsregel (CSP) i siden sperrer all annen kontakt. Under Innstillinger kan du slette alle data på enheten.
+Siden laster ingen skrifttyper eller skript fra andre nettsteder, og en innholdsregel (CSP) i siden sperrer all annen kontakt. Under Innstillinger kan du slette alle data på enheten. Notatene i Planlegg ligger bare der, så de er borte når dataene slettes.
 
 Denne koden er åpen, men ingen av dataene dine ligger i den.
 
@@ -217,11 +226,11 @@ npm test                       # alt, tre deler om gangen
 npm test -- tilkobling rulle   # bare noen deler
 ```
 
-Delene er `sykkel`, `ruter`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `soner`, `tyme`, `terskler`, `oktsoner`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `claude`, `planlegg`, `bygger`, `plansending`, `planer`, `planretting`, `dupliser`, `egenplan`, `kalenderplan`, `planmobil`, `uttover`, `ramme`, `motor`, `maskin` og `logg`.
+Delene er `sykkel`, `ruter`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `soner`, `tyme`, `terskler`, `oktsoner`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `claude`, `planlegg`, `bygger`, `plansending`, `planer`, `planretting`, `dupliser`, `egenplan`, `kalenderplan`, `pagaende`, `utkastplan`, `notatctl`, `planmobil`, `uttover`, `ramme`, `motor`, `maskin` og `logg`.
 
 Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. Enhetene oppfører seg som i Chrome: de kan falle ut, henge, svare feil eller tregt, og rulla svarer på hver kommando. Testene kontrollerer at Tråkk kobler til igjen, at ingen gamle verdier blir stående, og at rulla får riktig mål. De kontrollerer også klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, import og statistikk, og at FIT-filene kan leses av Garmins offisielle leser. I tillegg kontrollerer de øktvisningen på nettbrett, stående og liggende: at alt får plass uten rulling, stegpanelet og teksten fra økta.
 
-Planlegg testes mot et liksom-intervals.icu (`tests/icu.js`) med oppdiktede økter. Det leser øktteksten på egen hånd, husker alt som sendes, og kan svikte underveis: tapt svar, brudd, for mange kall, og økter som avvises. En del av testene trykker tilfeldig rundt og kontrollerer at kalenderen etterpå er den samme begge steder. 20 000 tilfeldige økter skrives ut og leses tilbake for å se at de betyr det samme.
+Planlegg testes mot et liksom-intervals.icu (`tests/icu.js`) med oppdiktede økter. Det leser øktteksten på egen hånd, husker alt som sendes, og kan svikte underveis: tapt svar, brudd, for mange kall, og økter som avvises. En del av testene trykker tilfeldig rundt og kontrollerer at kalenderen etterpå er den samme begge steder. Pågående planer (`tests/gang.js`) prøves med flere tusen tilfeldige planer som endres både i planen og i kalenderen: kalenderen skal bli lik planen, uten at noe som er gjort, passert eller endret av deg, blir rørt. 20 000 tilfeldige økter skrives ut og leses tilbake for å se at de betyr det samme.
 
 Sonene i grafen testes ved å lese bildet av den (`tests/soner.js`): ved 165 slag og terskel 170 skal punktet for pulsen ligge midt i I3. Soneprofilene (`tests/tyme.js`) testes mot det samme liksom-intervals.icu, med reglene nettsiden deres har for dem. Tersklene (`tests/terskler.js`) testes med flere enheter på samme konto: at alle får de samme tallene, at egne tall blir stående, og at ingenting byttes mens en økt pågår eller du skriver i et felt. Delen `oktsoner` ser at «Z2» gir det samme i øktlista, i økta og i Planlegg.
 
