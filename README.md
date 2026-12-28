@@ -70,6 +70,7 @@ Kalenderen viser det som er planlagt og det som er gjort, uke for uke, med tid p
   - Timene går jevnt opp mot toppen, med tre uker opp og én lett. De øker aldri mer enn ti prosent fra den siste fulle uka, og ikke i den første fulle uka av en ny periode, for da blir øktene hardere. Nedtrappingen regnes i dager fram mot konkurransen. Veiviseren viser timene per idrett, og legger styrke etter en hard økt, aldri tung beinstyrke dagen før intervaller.
   - Starter planen i uka du er i, legges ikke øktene på dagene som er passert, inn. Står konkurransen alt i kalenderen den dagen, legges den ikke inn en gang til.
   - Angrer du etter at planen er lagt i kalenderen eller lagret, åpnes planen igjen, så ingenting er borte.
+  - En plan du begynner på én enhet, kan fortsettes på en annen når den er lagret og sendt. Til da finnes den bare der du laget den, og det står i planen, i lista og på forsiden. Lista hentes på nytt når du åpner Planer eller en plan, og når du kommer tilbake til Tråkk. Notatet og startdatoen følger ikke med.
   - Ved ferie eller sykdom beholder «Skyv alt» ukedagene, og lar de siste fjorten dagene før konkurransen stå.
 - **Pågående planer:** en plan som ligger i kalenderen, står øverst under Planer, med hvor langt du er kommet. Åpne den, bygg videre, og trykk «Oppdater kalenderen».
   - Bare det som er nytt, endret eller tatt ut av planen, blir endret i kalenderen. Det som er gjort eller passert, røres ikke.

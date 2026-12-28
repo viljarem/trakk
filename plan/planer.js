@@ -36,7 +36,7 @@ function planRow(f,k){const s=psum(f),w=K.planFromIcu(f).weeks;return `<div clas
 function planTab(){
   P.loadFolders();const F=(st.fold||[]).filter(f=>f.type==='PLAN'&&f.children.length),q=st.q.trim().toLowerCase(),hit=f=>!q||f.name.toLowerCase().includes(q),own=F.filter(f=>f.own&&hit(f)&&!draftOn(f.id)),sh=F.filter(f=>!f.own&&hit(f)),D=st.D.plans||{};
   return `${(G=>G.length?`<h3 class="lbh3 top">Pågående planer</h3>${G.map(P.runRow).join('')}`:'')(P.groups())}<div class="card2 pnew"><div><h3>Lag en plan</h3><p>Fra målet og bakover, med svøm, sykkel, løp og styrke. Du ser hver uke før noe legges i kalenderen.</p></div><button class="btn" data-a="wiz">Start</button></div>
-  ${Object.keys(D).length?`<h3 class="lbh3">${P.S.key?'Ikke sendt ennå':'Lagret på denne enheten'}</h3>${Object.entries(D).map(([k,p])=>`<button class="pr" data-a="pdraft:${k}"><span class="et"><b>${esc(p.name)}</b><small>${draftTxt(p)}</small></span>${I.right}</button>`).join('')}`:''}
+  ${Object.keys(D).length?`<h3 class="lbh3">${P.S.key?'Ikke sendt, bare på denne enheten':'Lagret på denne enheten'}</h3>${Object.entries(D).map(([k,p])=>`<button class="pr" data-a="pdraft:${k}"><span class="et"><b>${esc(p.name)}</b><small>${draftTxt(p)}</small></span>${I.right}</button>`).join('')}`:''}
   ${F.length>8?`<input class="srch" type="search" data-f="q" value="${esc(st.q)}" placeholder="Søk i planene" aria-label="Søk i planene" autocomplete="off">`:''}
   ${st.fBusy&&!st.fold?'<p class="hint">Henter planene dine fra intervals.icu …</p>':st.fErr?fErr():!P.S.key?'<p class="hint">Legg inn API-nøkkelen, så hentes planene du har på intervals.icu.</p>':!F.length&&st.fold?'<p class="hint">Du har ingen planer på intervals.icu.</p>':''}
   ${own.length?`<h3 class="lbh3">Mine planer på intervals.icu</h3>${own.map(f=>planRow(f,f.id)).join('')}`:''}
@@ -71,8 +71,8 @@ function openIcu(f,o){
   const p=K.planFromIcu(f),k=draftOn(f.id);if(!f.own)return openPlan(p,{tag:true,src:f.name,by:f.by||''});if(k)return openOwn(st.D.plans[k],k,o);
   openOwn({on:f.id,name:p.name,note:p.note,weeks:p.weeks,was:{name:p.name,weeks:p.weeks},base:K.planBase(f,BASE),D:K.EMPTY()},null,o);
 }
-const keepEd=()=>{const e=st.ed,DB=P.C.DB;if(!e){const id=st.edId;if(id)DB.get('kv','planE').then(o=>{if(!st.ed&&o&&o.p&&o.p.id===id)return DB.put('kv',null,'planE')}).catch(()=>{});return}      // en plan som står åpen i et annet vindu, blir liggende
-  const o={...e};delete o.undo;if(!e.on)delete o.base;st.edId=e.p.id;DB.put('kv',o,'planE').catch(()=>{})};
+const keepEd=()=>{const e=st.ed,DB=P.C.DB;if(!e){const id=st.edId;if(id)DB.get('kv','planE').then(o=>{if(!st.ed&&o&&o.p&&o.p.id===id)return DB.put('kv',null,'planE')}).catch(()=>{});P.teller();return}      // en plan som står åpen i et annet vindu, blir liggende
+  const o={...e};delete o.undo;if(!e.on)delete o.base;st.edId=e.p.id;DB.put('kv',o,'planE').catch(()=>{});P.teller()};
 /* avtrykk av planen, så vi vet om noe er endret siden den ble åpnet, også etter omlasting */
 const sig=e=>{let h=5381;for(const c of JSON.stringify([e.p.name,e.p.weeks,e.D.add,...(e.on?[e.D.mod,e.D.del]:[])]))h=(Math.imul(h,33)^c.charCodeAt(0))>>>0;return h},chg=e=>sig(e)!==e.sig;
 /* endrer du en delt plan uten å duplisere den først, blir den en kopi av seg selv, med sitt eget navn */
@@ -86,10 +86,13 @@ const mons=s=>{const now=K.monday(P.today()),a=Array.from({length:52},(_,i)=>K.a
 function setStart(v){const e=st.ed;e.start=v;if(e.draft&&!e.g&&st.D.plans[e.draft]){st.D.plans[e.draft].start=v;P.keep()}keepEd();P.paint()}
 function planEd(){
   const e=st.ed,on=P.linked(e),E=P.evs(),s=E.reduce((a,x)=>a+(K.isW(x)?x.sec||0:0),0),n=E.filter(K.isW).length,c=chg(e),dup=(e.on||e.src)&&!e.draft&&!c;
-  const t=on?P.runTxt(e):e.on?(dup?'Endre den her, eller dupliser den og bygg videre på kopien.':'Endringene lagres i planen på intervals.icu når du sender.'):dup&&e.by!=null?'Delt '+(e.by?'av '+esc(e.by):'med deg')+'. Dupliser den, så kan du bygge videre på din egen.':e.src?'Dette er din egen kopi. Originalen endres ikke.':e.draft&&P.S.key?'Ikke sendt til intervals.icu ennå.':'';
+  const t=on?P.runTxt(e):e.on?(dup?'Endre den her, eller dupliser den og bygg videre på kopien.':'Endringene lagres i planen på intervals.icu når du sender. Til da finnes de bare på denne enheten.'):dup&&e.by!=null?'Delt '+(e.by?'av '+esc(e.by):'med deg')+'. Dupliser den, så kan du bygge videre på din egen.':e.src?'Dette er din egen kopi. Originalen endres ikke.':'';
+  /* det som ikke er sendt, finnes ikke på de andre enhetene. Det gjelder også ukene som ikke er lagt i kalenderen, når planen aldri er lagret */
+  const kun=c||e.draft?(e.on||e.g&&!e.draft?'Endringene':'Planen'):e.src||e.on||e.g?'':'Planen',uker=on&&!e.on&&on.to&&!(st.fold||[]).some(f=>f.type==='PLAN'&&f.name===on.name);
+  const ute=!P.S.key||e.on&&!on?'':kun?kun+' finnes bare på denne enheten til du sender.':uker?'Ukene som ikke er lagt inn, finnes bare på denne enheten til du lagrer planen og sender.':'';
   return `<div class="obhd ped"><button class="lnk" data-a="pclose">Planer</button><span class="sp1"></span><button class="btn sec" data-a="${dup?'pdup':'psave'}">${dup?'Dupliser':'Lagre'}</button>${on?'<button class="btn" data-a="psync" aria-label="Oppdater kalenderen">Oppdater<span class="pw"> kalenderen</span></button>':'<button class="btn" data-a="pplace" aria-label="Legg i kalenderen">Legg <span class="pw">i kalenderen</span><span class="pn">inn</span></button>'}</div>
   <div class="obn"><input data-f="pname" value="${esc(edName(e))}" aria-label="Navn på planen" autocomplete="off">${P.memoBtn()}</div>
-  <p class="hint">${plural(e.p.weeks,'uke','uker')} · ${plural(n,'økt','økter')}${s?' · '+K.nf(s/e.p.weeks/3600,1)+' t i uka':''}${t?'. '+t:''}</p>
+  <p class="hint">${plural(e.p.weeks,'uke','uker')} · ${plural(n,'økt','økter')}${s?' · '+K.nf(s/e.p.weeks/3600,1)+' t i uka':''}${[t,ute].filter(Boolean).map(x=>'. '+x.replace(/\.$/,'')).join('')}${t||ute?'.':''}</p>
   <label class="pst"><span>Starter</span><select data-f="pstart" aria-label="Når planen starter">${on?'':'<option value="">Uten dato</option>'}${mons(e.start).map(m=>`<option value="${m}"${m===e.start?' selected':''}>${monTxt(m)}</option>`).join('')}</select></label>
   ${P.calendar()}<button class="lnk" data-a="addwk">Legg til en uke på slutten</button>`;
 }
@@ -106,7 +109,7 @@ function toDraft(e){
 }
 function savePlan(){
   /* ligger planen i kalenderen, vet den fra nå av hvor den er lagret, og hva som sto i kalenderen da den ble åpnet */
-  const e=st.ed,put=toDraft(e),key=P.memoKey(e),ref=e.on?'o:'+e.on:'d:'+put.k,L=P.linked(e);closeEd();st.tab='plan';P.edit(D=>{put(D);if(L)(D.links=D.links||{})[e.g]={...L,ref}},P.S.key?'Planen er lagret. Se over og send når du er klar':'Planen er lagret på denne enheten',st);P.memoMove(key,ref,e);st.back={n:st.undo.length,u:st.undo,e};
+  const e=st.ed,put=toDraft(e),key=P.memoKey(e),ref=e.on?'o:'+e.on:'d:'+put.k,L=P.linked(e);closeEd();st.tab='plan';P.edit(D=>{put(D);if(L)(D.links=D.links||{})[e.g]={...L,ref}},P.S.key?'Planen er lagret på denne enheten. Send den for å fortsette på en annen':'Planen er lagret på denne enheten',st);P.memoMove(key,ref,e);st.back={n:st.undo.length,u:st.undo,e};
 }
 /* planene er hentet på nytt: endringene dine legges oppå det som ligger der nå. Er en plan borte, blir det du har, en ny plan */
 function refold(){

@@ -1,6 +1,6 @@
 # Neste versjon
 
-Samleliste for det som skal gjøres etter 1.1.2. Nye ting legges til under «Innboks» og flyttes når de er avklart.
+Samleliste for det som skal gjøres etter 1.1.3. Nye ting legges til under «Innboks» og flyttes når de er avklart.
 
 ## Skal gjøres
 
@@ -54,7 +54,13 @@ Ting som dukker opp underveis.
 - Dagsform underveis i økta
 - Testøkter som oppdaterer soner
 - Regelbasert trener
+- Planer som tilpasser seg form, søvn og HRV
 - Innlogging og sikkerhetskopi
+
+## Ferdig i 1.1.3
+
+- Planer og bibliotek hentes på nytt når du åpner dem, og når du kommer tilbake til Tråkk
+- Tråkk sier fra når en plan ikke er sendt, og derfor bare finnes på den enheten
 
 ## Ferdig i 1.1.2
 

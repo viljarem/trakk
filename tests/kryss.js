@@ -41,6 +41,53 @@ exports.plan=({ok,start})=>{
     ok(!clean(h)&&!clean(g),'ingen feil',clean(h)+clean(g));await g.c.close();await h.c.close();
   },
 
+  /* en plan begynt på Mac-en skal kunne fortsettes på telefonen */
+  async flyttplan({browser,srv}){
+    console.log('En plan begynt på én enhet fortsettes på en annen');
+    const s=tom(),h=await start(browser,srv.url,{s}),g=await start(browser,srv.url,{s,vp:{width:390,height:844},touch:true}),NAVN='Vårplanen';
+    let n=0,sperr=null;await g.p.route(/\/folders$/,async r=>{n++;if(sperr)await sperr;return r.fallback()});
+    const hint=x=>x.p.innerText('.ped ~ .hint').then(flat),liste=x=>x.p.innerText('#plB').then(flat),forside=x=>x.p.textContent('#hPlanN'),mine=()=>s.fold.filter(f=>f.type==='PLAN'&&!f.owner),
+      inn=async x=>{await x.p.click('#bPlan');await x.p.waitForSelector('#plB .pr');await x.w(150)},fram=async(x,sek)=>{await x.p.clock.fastForward(sek*1000)},tilbake=async x=>{await x.p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await x.w(350)},send=async x=>{await x.a('review');await x.x('send');await x.sent();await x.x('ok');await x.w(250)};
+    /* telefonen har sett lista før Mac-en begynner */
+    await g.a('tab:plan');await g.p.waitForSelector('.pr');await g.w(100);const n0=n;await g.a('tab:kal');await g.a('tab:plan');await g.a('tab:bib');await g.a('tab:plan');await g.w(150);
+    ok(n===n0,'blar du mellom fanene, hentes ikke planene om og om igjen',n0+' → '+n);
+    await h.a('tab:plan');await h.p.waitForSelector('.pr');await h.a('popen:3');await h.w(80);await h.a('pdup');await h.w(80);await h.p.fill('[data-f="pname"]',NAVN);await h.w(150);const h1=await hint(h);
+    ok(/Planen finnes bare på denne enheten til du sender\.$/.test(h1),'mens du bygger, står det at planen bare finnes her',h1);
+    await h.a('psave');await h.w(120);const t1=await h.toast(),l1=await liste(h),f1=await forside(h);
+    ok(/lagret på denne enheten\. Send den for å fortsette på en annen/.test(t1)&&l1.includes('Ikke sendt, bare på denne enheten '+NAVN),'når den er lagret, vet du hva som skal til for å fortsette et annet sted',t1+' · '+l1.slice(0,120));
+    await fram(g,20);await g.a('tab:kal');await g.a('tab:plan');await g.w(300);ok(!(await liste(g)).includes(NAVN)&&!mine().some(f=>f.name===NAVN),'det som ikke er sendt, finnes ikke på telefonen');
+    await h.p.click('#bHome');await h.w(80);const f2=await forside(h);ok(f2==='1 plan er ikke sendt, og finnes bare på denne enheten'&&await h.p.isVisible('#hPlanN'),'forsiden sier det også',f2);await inn(h);
+    await send(h);const l2=await liste(h),ut=mine().find(f=>f.name===NAVN);ok(ut&&!/bare på denne enheten/.test(l2),'når planen er sendt, er beskjeden borte',l2.slice(0,120));
+    await h.p.click('#bHome');await h.w(80);ok(!(await h.p.isVisible('#hPlanN')),'og fra forsiden');await inn(h);
+    /* et halvt minutt etter: telefonen står på lista, og du kommer tilbake til den */
+    await fram(g,20);const n1=n;await tilbake(g);ok(n===n1+1&&(await liste(g)).includes(NAVN),'kommer du tilbake til Planer på telefonen, ligger planen der',(n-n1)+' henting · '+(await liste(g)).slice(0,160));
+    /* fortsetter på telefonen, og Mac-en får det med seg når planen åpnes der */
+    await g.p.locator('.pr',{hasText:NAVN}).first().click();await g.w(200);await g.a('addwk');await g.w(80);const h2=await hint(g);ok(/Til da finnes de bare på denne enheten\.$/.test(h2)&&!/Planen finnes bare/.test(h2),'endrer du en plan som er sendt, gjelder beskjeden endringene',h2);
+    const uker=ut.duration_weeks;await g.a('psave');await g.w(100);const f3=await g.p.evaluate(()=>localStorage['trakk.planU']);await send(g);ok(f3==='[0,1]'&&ut.duration_weeks===uker+1&&mine().filter(f=>f.name===NAVN).length===1,'det du gjør på telefonen, havner i den samme planen',uker+' → '+ut.duration_weeks);
+    await fram(h,20);await h.p.locator('.pr',{hasText:NAVN}).first().click();await h.w(450);const h3=await hint(h);ok(h3.startsWith((uker+1)+' uker'),'og åpner du den på Mac-en etterpå, er den ny med en gang',h3);
+    /* siden lastes på nytt med en liste som er noen minutter gammel */
+    ut.name='Vårplanen 2';await fram(g,60);await g.p.reload();await g.w(300);await g.open();await g.a('tab:plan');await g.w(300);ok((await liste(g)).includes('Vårplanen 2'),'det gjelder også når siden åpnes på nytt');
+    /* mens lista hentes, står den gamle. Går det galt, også */
+    await fram(g,20);let slipp;sperr=new Promise(r=>slipp=r);await g.a('tab:bib');await g.a('tab:plan');await g.w(120);const l3=await liste(g);sperr=null;slipp();await g.w(200);
+    s.fail.push({m:'GET',path:/^\/folders$/,n:1,how:500});await fram(g,20);await g.a('tab:kal');await g.a('tab:plan');await g.w(300);const l4=await liste(g);ok(l3.includes('Vårplanen 2')&&l4.includes('Vårplanen 2'),'lista blir stående mens den hentes, og når det ikke går',l4.slice(0,160));
+    ok(!clean(h)&&!/pageerror/.test(clean(g)),'ingen feil',clean(h)+clean(g));await g.c.close();await h.c.close();
+  },
+
+  /* en ny plan som bare er lagt delvis i kalenderen, og aldri lagret */
+  async halvplan({browser,srv}){
+    console.log('Uker som ikke er lagt i kalenderen, og en plan som aldri er lagret');
+    const s=tom(),h=await start(browser,srv.url,{s}),{p,w}=h,T=tools(h),hint=()=>p.innerText('.ped ~ .hint').then(flat);
+    await h.a('tab:plan');await h.a('wiz');await h.a('wzok');await w(100);const h0=await hint(),u0=await p.evaluate(()=>JSON.parse(localStorage['trakk.planU']));
+    ok(/Planen finnes bare på denne enheten til du sender\.$/.test(h0)&&J(u0)==='[1,0]','en plan fra veiviseren er bare her til den er sendt',h0+' '+J(u0));
+    await h.a('pplace');await T.to(2);const lagre=p.locator('#xs [data-f="save"]');if(await lagre.count()&&await lagre.isChecked())await lagre.uncheck();await h.x('ok');await w(100);await T.send();await T.run();const h1=await hint();
+    ok(/Ukene som ikke er lagt inn, finnes bare på denne enheten til du lagrer planen og sender\.$/.test(h1),'er bare noen uker lagt inn, gjelder det resten',h1);
+    await h.a('psync');await T.to(0);await h.x('ok');await w(100);await T.send();await T.run();const h2=await hint();ok(/Kalenderen er lik planen\.$/.test(h2),'når hele planen er i kalenderen, er det ikke noe å si fra om',h2);
+    ok(!clean(h),'ingen feil',clean(h));await h.c.close();
+    /* uten nøkkel er alt bare her, og da er det ikke noe å sende */
+    const q=await start(browser,srv.url,{key:false});await q.a('tab:plan');await q.a('wiz');await q.p.fill('[data-f="w:race"]','2027-04-10');await q.p.keyboard.press('Tab');await q.w(80);await q.a('wzok');await q.w(100);const h3=flat(await q.p.innerText('.ped ~ .hint'));await q.a('psave');await q.w(100);const l=flat(await q.p.innerText('#plB'));
+    ok(!/til du sender/.test(h3)&&/Lagret på denne enheten/.test(l)&&!/Ikke sendt/.test(l),'uten nøkkel nevnes ikke sending',h3+' · '+l.slice(0,80));await q.c.close();
+  },
+
   async ferieplan({browser,srv}){
     console.log('Ferie midt i en plan som er lagt inn delvis, og en konkurranse planen går forbi');
     const s=tom(),h=await start(browser,srv.url,{s}),{p,w}=h,T=tools(h);

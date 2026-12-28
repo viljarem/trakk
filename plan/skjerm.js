@@ -54,7 +54,7 @@ const told=r=>{if(r.dup)C.toast(root.TraakkPlanDel.dupTxt(r.dup));else if(r.lost
 const slim=f=>({id:f.id,type:f.type,name:f.name||'Uten navn',description:f.description||'',duration_weeks:f.duration_weeks||0,own:!f.owner,by:f.owner&&f.owner.name||'',children:(f.children||[]).map(c=>({id:c.id,day:c.day,days:c.days,type:c.type,name:c.name,description:c.description,moving_time:c.moving_time,distance:c.distance,icu_training_load:c.icu_training_load,tags:c.tags,indoor:c.indoor,target:c.target,carbs_per_hour:c.carbs_per_hour,color:c.color,for_week:c.for_week,time:c.time}))});
 function loadFolders(force,quiet){                      // quiet: den som ber om det, viser selv hva som er blitt annerledes
   /* kalles hver gang skjermen tegnes. Gikk det galt, går det et halvt minutt før den prøver av seg selv */
-  const P=root.TraakkPlanDel;if(!S.key||!force&&(st.fBusy||st.fold&&Date.now()-st.fAt<30*60000||Date.now()-st.fBad<30000))return st.fBusy||Promise.resolve();
+  const P=root.TraakkPlanDel;if(!S.key||!force&&(st.fBusy||st.fold&&Date.now()-st.fAt<4*60000||Date.now()-st.fBad<30000))return st.fBusy||Promise.resolve();
   if(st.fBusy)return st.fNext=st.fNext||st.fBusy.then(()=>{st.fNext=null;return loadFolders(true,quiet)});      // det som er på vei, kan være eldre enn det som nettopp ble sendt
   st.fBusy=(async()=>{
     let r=null;
@@ -82,10 +82,15 @@ function flett(D,old,ny){
     for(const i of new Set([...Object.keys(a),...Object.keys(b)]))if(J(a[i])!==J(b[i])&&J(map(D[k])[i])===J(a[i])){if(b[i]===undefined)delete D[k][i];else(D[k]=D[k]||{})[i]=b[i];n++}}
   return n;
 }
+/* forsiden sier fra om det som ikke er sendt. planU er [planer som bare er her, endringer], og en plan som står åpen uten å være lagret, er med */
+function teller(){
+  const n=K.count(st.D),L=st.D.plans||{},d=Object.values(L).filter(p=>!p.on).length,e=st.ed,o=e&&!L[e.draft]&&(!(e.src||e.on||e.g||e.draft)||P0().edChg(e))?1:0;
+  C.store.set('planN',n);const ny=o&&!(e.on||e.g);C.store.set('planU',ny?[d+1,n-d]:[d,n-d+o]);
+}
 function keep(){
-  st.rev=(st.rev||0)+1;C.store.set('planN',K.count(st.D));let n=0;
+  st.rev=(st.rev||0)+1;teller();let n=0;
   return C.DB.upd('kv','planD',l=>{if(kjent!=null&&l&&JSON.stringify(l)!==kjent)n=flett(st.D,JSON.parse(kjent),l);kjent=JSON.stringify(st.D);return st.D})
-    .then(()=>{if(n){if(!P0().sending())K.rebase(st.base,st.D);st.undo=[];st.back=null;st.rev++;C.store.set('planN',K.count(st.D));paint();P0().arkNew(true)}tell();return n}).catch(e=>C.log('Utkast: '+e.message));
+    .then(()=>{if(n){if(!P0().sending())K.rebase(st.base,st.D);st.undo=[];st.back=null;st.rev++;teller();paint();P0().arkNew(true)}tell();return n}).catch(e=>C.log('Utkast: '+e.message));
 }
 const fit=e=>{e.p.weeks=Math.max(e.p.weeks,K.planWeeks(K.view(e.base,e.D),BASE));e.D.weeks=e.p.weeks};   // planen vokser når noe legges etter siste uke
 const saved=v=>v===st?keep():root.TraakkPlanDel.keepEd();
@@ -235,7 +240,7 @@ const spChips=(a='a')=>`<div class="chips spc" role="group" aria-label="Idrett">
 /* biblioteket ved siden av kalenderen på stor skjerm. Øktene dras rett inn på en dag */
 function sidePane(){const L=flt(library()).sort((a,b)=>b.fav-a.fav);return `<aside class="card2 sidep" aria-label="Bibliotek"><p class="hint">Dra en økt til en dag.</p>${spChips('a')}<div class="lrs">${L.slice(0,80).map(x=>libRow(x,'lib')).join('')||'<p class="hint">Ingen økter.</p>'}</div></aside>`}
 
-root.TraakkPlanDel={tell,lest,st,V,K,U,O,FG,th,cfg,saveZ,req,getEvents,load,loadFolders,keep,edit,undo,evs,find,put1,nm,pn,real,around,wId,mates,move,copy,del,bare,canMove,parsed,stepsOf,tagFor,tplEv,library,pickLib,addLib,setFav,isFav,favs,homeF,HOME,paint,mondays,wkLbl,rng,strip,stack,spLine,tagLine,sumOf,calendar,card,libRow,flt,spChips,cache,told,span,today,hc,plural,wide,CS,BASE,HID,stdLib,
+root.TraakkPlanDel={teller,tell,lest,st,V,K,U,O,FG,th,cfg,saveZ,req,getEvents,load,loadFolders,keep,edit,undo,evs,find,put1,nm,pn,real,around,wId,mates,move,copy,del,bare,canMove,parsed,stepsOf,tagFor,tplEv,library,pickLib,addLib,setFav,isFav,favs,homeF,HOME,paint,mondays,wkLbl,rng,strip,stack,spLine,tagLine,sumOf,calendar,card,libRow,flt,spChips,cache,told,span,today,hc,plural,wide,CS,BASE,HID,stdLib,
   get C(){return C},get S(){return S},get Z(){return Z},get el(){return el},get body(){return body},get edBox(){return edBox},get bar(){return bar},
   init(ctx){C=ctx;S=ctx.S;el=ctx.root;Z=Object.assign({swim:{},cfg:{},pool:25,at:0},C.store.get('zones',{}));
     el.innerHTML='<div id="plB"></div><div id="plO" hidden></div><div id="plBar" role="region" aria-label="Endringer" hidden></div>';body=el.children[0];edBox=el.children[1];bar=el.children[2];st.mon=K.monday(today())}};

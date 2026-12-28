@@ -144,7 +144,7 @@ module.exports=({ok,start})=>{
     await p.locator('[data-a^="pdraft:"]').first().click();await h.x('open');await w(80);await h.a('pplace');await p.selectOption('#xs [data-f="to"]','1');await w(60);await h.x('ok');await w(100);const r0=(await links())[0].ref;
     /* skyves utkastet i kalenderen, åpnes det med den nye datoen, så ingenting flyttes tilbake */
     const st0=(await links())[0].start,nx=K.addDays(st0,7);await p.evaluate(()=>{const P=TraakkPlanDel,K=P.K;P.edit((D,b)=>{for(const e of K.view(b,D))if(/^trakk-/.test(e.uid||''))K.change(D,b,e.key,K.moveTo(e,K.addDays(e.date,7)))},'',P.st)});await T.run();const s1=await p.inputValue('[data-f="pstart"]'),h1=await T.hint();
-    ok(s1===nx&&/Kalenderen er lik planen\.$/.test(h1),'er utkastet skjøvet i kalenderen, åpnes det med den nye datoen',st0+' → '+s1+' · '+h1);await h.a('pclose');await h.a('tab:kal');await h.a('undo');await w(80);
+    ok(s1===nx&&/Kalenderen er lik planen\. Planen finnes bare på denne enheten til du sender\.$/.test(h1),'er utkastet skjøvet i kalenderen, åpnes det med den nye datoen',st0+' → '+s1+' · '+h1);await h.a('pclose');await h.a('tab:kal');await h.a('undo');await w(80);
     await T.send();const f=s.fold.find(f=>f.name===nm),r1=(await links())[0].ref;
     ok(/^d:/.test(r0)&&f&&r1==='o:'+f.id,'utkastet blir en plan på intervals.icu, og kalenderen vet hvilken',r0+' → '+r1);
     await T.run();await T.ed("P.put1(D,{type:'Run',name:'Lagt til etterpå',desc:'- 30m 70% Pace',sec:1800,load:20,date:'2001-01-04'})");await h.a('psave');await w(100);await T.run();ok(/1 endring er ikke lagt inn der ennå|1 endring/.test(await T.hint()),'lagres planen uten å oppdatere, sier den at kalenderen mangler endringen',await T.hint());

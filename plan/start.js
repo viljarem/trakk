@@ -12,7 +12,9 @@ function fresh(){st.gen++;st.back=null;for(const k of ['planCal','planFold'])P.C
 const local=()=>P.C.hist().map(m=>{const d=new Date(m.start),p=n=>String(n).padStart(2,'0');return {id:m.id,date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),time:p(d.getHours())+':'+p(d.getMinutes())+':00',type:m.sport==='run'?'Run':m.sport==='str'?'WeightTraining':'VirtualRide',name:m.name||'',sec:m.dur||0,dist:m.dist||0,load:0,ev:null}});
 
 /* ---------- trykk ---------- */
-const tab=t=>{st.tab=t;st.wz=null;st.q='';P.paint();scrollTo(0,0)};
+/* planene og biblioteket hentes på nytt når du går inn på dem, åpner en plan eller kommer tilbake til Tråkk, så det du har laget på en annen enhet, er med */
+const plans=()=>{if(P.S.key&&!st.fBusy&&!P.sending()&&(st.ed||st.tab==='plan'||st.tab==='bib')&&Date.now()-st.fAt>15000)P.loadFolders(true)};
+const tab=t=>{st.tab=t;st.wz=null;st.q='';P.paint();scrollTo(0,0);plans()};
 const go=m=>{const v=P.V();v.mon=m;P.paint()};
 const step=d=>{const v=P.V(),M=P.mondays(P.evs());let i=M.indexOf(v.mon);if(i<0){i=M.findIndex(m=>m>v.mon);i=i<0?M.length:i;if(d>0)i--}i+=d;if(M[i])go(M[i]);
   else if(d>0&&!st.ed&&K.diffDays(v.mon,K.monday(P.today()))<7*109)go(K.addDays(v.mon,7))};      // står du utenfor det som vises, går du til nærmeste uke. Framover kan du alltid gå, to år fram
@@ -20,11 +22,11 @@ const ACT={
   tab,go,wk:d=>step(+d),now:()=>go(K.monday(P.today())),side:()=>{st.side=!st.side;st.pad=false;P.C.store.set('planSide',st.side);if(st.side)P.loadFolders();P.paint()},load:()=>P.load(),folders:()=>P.loadFolders(true),wm:m=>P.weekSheet(m),key:()=>P.keySheet(),claude:()=>P.claudeSheet(),
   plus:d=>P.plusSheet(d),ev:k=>P.evSheet(k),lib:id=>P.libItem(id),sp:k=>{st.sp=k;P.paint()},undo:()=>P.undo(),review:()=>P.review(),newlib:()=>P.newLib(),
   open:k=>{const d=k.startsWith('b:')&&/^b:(Favoritter|Mine økter|Styrkemaler|Standardøkter)$/.test(k);st.open[k]=!(st.open[k]??d);P.paint()},
-  popen:id=>{const f=(st.fold||[]).find(x=>String(x.id)===id);if(f)P.openIcu(f)},pdup:()=>P.dupPlan(P.outPlan(),P.memoKey()),pcopy:id=>{const f=(st.fold||[]).find(x=>String(x.id)===id);if(f)P.dupPlan(K.planFromIcu(f),f.own?'o:'+f.id:'s:k'+f.id)},pdraft:k=>{const p=st.D.plans[k];if(p)draftSheet(k,p)},
+  popen:id=>{const f=(st.fold||[]).find(x=>String(x.id)===id);if(f){P.openIcu(f);plans()}},pdup:()=>P.dupPlan(P.outPlan(),P.memoKey()),pcopy:id=>{const f=(st.fold||[]).find(x=>String(x.id)===id);if(f)P.dupPlan(K.planFromIcu(f),f.own?'o:'+f.id:'s:k'+f.id)},pdraft:k=>{const p=st.D.plans[k];if(p)draftSheet(k,p)},
   wiz:()=>{st.wz=P.wzNew();P.paint();scrollTo(0,0)},wzx:()=>{st.wz=null;P.paint()},wzok:()=>{const w=st.wz,p=P.wzPlan(w);if(p){P.C.store.set('mal',w.goal);P.openPlan(p,{start:w.start})}},wzstd:()=>{st.wz.week=null;P.paint()},
   wn:v=>{const [f,d]=v.split(':'),w=st.wz;if(f==='weeks')w.weeks=K.clamp(w.weeks+ +d,2,52);else{w[f]=K.clamp(w[f]+d*.5,1,30);w.set=true;if(w.h1<w.h0)w[f==='h0'?'h1':'h0']=w[f]}P.paint()},
   wv:m=>{st.wz.view=Math.max(0,Math.round(K.diffDays(m,st.wz.start)/7));P.paint()},
-  prun:id=>P.openRun(id),pout:id=>P.outSheet(id),psync:()=>P.syncSheet(),memo:()=>P.memoOpen(),medit:()=>P.memoEdit(),mck:i=>P.memoTick(i),pclose:()=>P.closeSheet(),psave:()=>P.savePlan(),pplace:()=>P.placeSheet(),addwk:()=>P.edit(D=>{st.ed.p.weeks++},'La til en uke på slutten'),
+  prun:id=>P.openRun(id).then(plans),pout:id=>P.outSheet(id),psync:()=>P.syncSheet(),memo:()=>P.memoOpen(),medit:()=>P.memoEdit(),mck:i=>P.memoTick(i),pclose:()=>P.closeSheet(),psave:()=>P.savePlan(),pplace:()=>P.placeSheet(),addwk:()=>P.edit(D=>{st.ed.p.weeks++},'La til en uke på slutten'),
   zuse:k=>P.zUse(k),zstd:s=>{delete P.Z.cfg[s];P.saveZ();P.paint()},cssuse:()=>{const c=P.cssNow();if(c){P.Z.swim.css=Math.round(c);st.t400=st.t200='';P.saveZ();P.paint()}},csssend:()=>P.cssSend()
 };
 function draftSheet(k,p){
@@ -102,7 +104,7 @@ async function restore(){
   if(e&&e.p&&!old){st.ed={base:[],...e,undo:[]};st.edId=e.p.id;fix(Object.values(e.D.add));st.tab='plan';
     if(Object.keys(e.D.lib||{}).length){st.D.lib={...e.D.lib,...st.D.lib};e.D.lib={};P.keep();P.keepEd()}}                                             // før havnet økter til biblioteket i planen, og ble aldri sendt
   P.memoTidy();if(other)fresh();
-  P.C.store.set('planN',K.count(st.D));
+  P.teller();
 }
 /* et annet vindu har lagret noe: utkastet, notatene og kalenderen leses på nytt, så det ene vinduet ikke skriver over det andre */
 let again=0;
@@ -119,7 +121,7 @@ async function show(){
   if(!inited){inited=true;await restore()}else if(seen!==who())fresh();
   if(!P.S.key)st.acts=local();
   P.paint();
-  if(P.S.key){if(Date.now()-st.at>4*60000)P.load();if(!P.Z.icu||Date.now()-P.Z.icu.at>4*60000)zones()}
+  if(P.S.key){if(Date.now()-st.at>4*60000)P.load();if(!P.Z.icu||Date.now()-P.Z.icu.at>4*60000)zones();plans()}
 }
 /* tersklene på intervals.icu hentes på nytt. Siden tegnes bare om når noe er endret (now: når de er byttet i Tråkk) */
 function zones(now){
@@ -142,8 +144,8 @@ root.TraakkPlan={start(ctx){
     else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&(st.ed||st.tab==='kal')){e.preventDefault();const f=document.activeElement&&document.activeElement.closest('[data-strip]');step(e.key==='ArrowLeft'?-1:1);if(f){const b=P.body.querySelector('[data-strip] [tabindex="0"]');if(b)b.focus()}}
   });
   addEventListener('storage',e=>{if(e.key==='trakk.planV'&&e.newValue){clearTimeout(again);again=setTimeout(reread,60)}});
-  /* du kommer tilbake til Tråkk: er kalenderen mer enn noen minutter gammel, hentes den på nytt, så det du har gjort på en annen enhet, er med */
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&inited&&isShown()&&P.S.key&&!st.busy&&!g&&!O.isOpen()&&document.getElementById('xs').hidden&&Date.now()-st.at>4*60000)P.load()});
+  /* du kommer tilbake til Tråkk: er kalenderen mer enn noen minutter gammel, hentes den på nytt, og planene med, så det du har gjort på en annen enhet, er med */
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&inited&&isShown()&&P.S.key&&!st.busy&&!g&&!O.isOpen()&&document.getElementById('xs').hidden){if(Date.now()-st.at>4*60000)P.load();plans()}});
   let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(isShown()&&!O.isOpen())P.paint()},120)});
   return {show,zones:()=>zones(true),leave(cb){if(P.sending()){ctx.toast('Vent til alt er sendt');return false}if(O.isOpen()){if(O.isDirty()){O.leave(cb);return false}O.leave(()=>{})}return true}};
 }};

@@ -61,7 +61,7 @@ module.exports=({ok,start})=>{
     await h.a('pdup');const n1=await T.name(),D1=await T.plans();
     ok(n1==='Klubbens vinterplan (kopi)'&&/Kopien er din/.test(await h.toast())&&await T.head()==='Planer · Lagre · Legg i kalenderen'&&D1.length===1&&D1[0].name===n1&&D1[0].items.length===11&&!s.log.length,'kopien er din med en gang, og ligger på enheten',n1);
     ok(D1[0].items.filter(x=>x.cat==='WORKOUT').every(x=>x.tags.length===1),'øktene i kopien merkes ut fra tiden i sonene');
-    await h.a('pclose');ok(await p.isHidden('#sheet')&&/Ikke sendt ennå \| Klubbens vinterplan \(kopi\) \| 4 uker · 8 økter/.test(await T.list())&&/Delt med meg \| Klubbens vinterplan \| /.test(await T.list()),'den kan forlates uten spørsmål, og den delte ligger der som før',(await T.list()).slice(170,420));
+    await h.a('pclose');ok(await p.isHidden('#sheet')&&/Ikke sendt, bare på denne enheten \| Klubbens vinterplan \(kopi\) \| 4 uker · 8 økter/.test(await T.list())&&/Delt med meg \| Klubbens vinterplan \| /.test(await T.list()),'den kan forlates uten spørsmål, og den delte ligger der som før',(await T.list()).slice(170,420));
 
     // bygge videre: ny økt, flytte, ta ut, sette inn en uke, nytt navn
     await T.draft('Klubbens vinterplan (kopi)');await h.ny('2001-01-03','run','15 min I1, 4 x 5 min I4 p 2 min, 10 min I1');await h.save();
@@ -76,7 +76,7 @@ module.exports=({ok,start})=>{
     ok(shared()===org&&s.log.every(q=>q.m==='POST'&&/^\/(folders|workouts\/bulk)$/.test(q.path)),'den delte planen er ikke rørt',s.log.map(q=>q.m+' '+q.path).join(', '));
 
     // bygge videre etter at den er sendt: samme plan, ikke en til
-    ok(/Mine planer på intervals\.icu \| .*Min vinter \| 5 uker.* \| Delt med meg/.test(await T.list())&&!/Ikke sendt ennå/.test(await T.list()),'etterpå ligger den blant planene dine');
+    ok(/Mine planer på intervals\.icu \| .*Min vinter \| 5 uker.* \| Delt med meg/.test(await T.list())&&!/Ikke sendt, bare/.test(await T.list()),'etterpå ligger den blant planene dine');
     await T.open('Min vinter');await h.se('2001-01-07','Lang');await h.x('edit');await p.fill('.ob .obn input','Lang med kaffe');await h.save();await h.a('psave');s.log.length=0;await T.send();
     ok(T.of('Min vinter').length===1&&N.children.filter(c=>c.name==='Lang med kaffe').length===1&&N.children.length===11&&s.log.length===1&&s.log[0].m==='PUT'&&J(s.log[0].b)==='{"name":"Lang med kaffe"}','senere endringer går inn i den samme planen, og bare det som er endret, sendes',s.log.map(q=>q.m+' '+q.path+' '+J(q.b)).join(', '));
 
@@ -238,7 +238,7 @@ module.exports=({ok,start})=>{
     ok(/Endringene lagres i planen på intervals\.icu når du sender/.test(await T.hint())&&/Lagre/.test(await T.head())&&(await p.$$('.cg .ev.chg')).length===3,'endringene markeres, og det står hvor de havner',await T.hint());
     await h.se('2001-01-05','Terskel');const ev=await p.innerText('#xsB');await h.close();ok(/Ikke sendt til intervals\.icu ennå\. Endret: dato\./.test(ev),'økta viser hva som er endret');
     await p.reload();await w(300);await h.open();ok(/^9 uker · 23 økter/.test(await T.hint())&&(await h.names('2001-01-05')).join()==='Terskel','alt er der etter omlasting',await T.hint());
-    await h.a('psave');await w(80);const L=await T.list();ok(/Ikke sendt ennå \| Åtte uker mot halvmaraton \| nå 9 uker, 1 ny, 2 endret, 1 fjernet \| /.test(L)&&!/Mine planer/.test(L)&&J(F)===was,'planen står ett sted, med det som er endret',L.slice(170,330));
+    await h.a('psave');await w(80);const L=await T.list();ok(/Ikke sendt, bare på denne enheten \| Åtte uker mot halvmaraton \| nå 9 uker, 1 ny, 2 endret, 1 fjernet \| /.test(L)&&!/Mine planer/.test(L)&&J(F)===was,'planen står ett sted, med det som er endret',L.slice(170,330));
     await T.draft('Åtte uker');await h.a('pclose');ok(await p.isHidden('#sheet')&&(await T.plans()).length===1,'utkastet kan åpnes og lukkes uten spørsmål');
 
     // se over: nøyaktig hva som endres, og hver endring kan angres
