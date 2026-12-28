@@ -1,6 +1,6 @@
 # Neste versjon
 
-Samleliste for det som skal gjøres etter 1.1.1. Nye ting legges til under «Innboks» og flyttes når de er avklart.
+Samleliste for det som skal gjøres etter 1.1.2. Nye ting legges til under «Innboks» og flyttes når de er avklart.
 
 ## Skal gjøres
 
@@ -48,7 +48,6 @@ Må på plass før del 2 bygges:
 Ting som dukker opp underveis.
 
 - Ferie fra midt i en uke til midt i neste, i en plan som er lagt inn delvis: «Skyv alt» flytter bare ukedagene du går glipp av. Legger du inn resten av planen etterpå, kan to like økter havne på samme dag. Avklare hva som er riktig: skyve hele planen, eller la den ene falle ut
-- Avklare: skal watt og fart i økta ha de samme sonefargene som I1–I5 i Planlegg?
 
 ## Venter
 
@@ -56,6 +55,10 @@ Ting som dukker opp underveis.
 - Testøkter som oppdaterer soner
 - Regelbasert trener
 - Innlogging og sikkerhetskopi
+
+## Ferdig i 1.1.2
+
+- Sonefargene i økta er de samme som I1–I5 i Planlegg, også når du endrer grensene
 
 ## Ferdig i 1.1.1
 

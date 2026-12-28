@@ -129,8 +129,20 @@ module.exports=({ok,txt,settle})=>{
     const like=(m,r)=>m.length===r.length&&m.every((t,i)=>Math.abs(tall(t)-midt(r[i]))<=(/km/.test(t)?.1:1));
     const nede={m:'GET',path:/./,n:99,how:500};y.fail.push(nede);await p.reload();await inne(p);const p0=await stolper('run',L);nede.n=0;await back(p,1);
     const p1=await stolper('run',L),p2=await stolper('bike',B);
-    ok(p1==='60.8–86 #8e8e93,81–81 #0a84ff,105–105 #ffd60a,118.7–118.7 #ff9f0a,80.5–80.5 #0a84ff,73–73 #8e8e93,54.7–54.7 #0a84ff,67.9–67.9 #30d158,86–60.8 #8e8e93,75–75 #8e8e93','løp: sonene i en økt har grensene fra intervals.icu, og farge etter sonen',p1);
-    ok(p2==='61–61 #0a84ff,97.5–97.5 #ffd60a,159–159 #ff453a,40–90 #0a84ff','sykkel har sine egne grenser',p2);
+    ok(p1==='60.8–86 #8e8e93,81–81 #0a84ff,105–105 #ff9f0a,118.7–118.7 #ff453a,80.5–80.5 #0a84ff,73–73 #8e8e93,54.7–54.7 #0a84ff,67.9–67.9 #0a84ff,86–60.8 #8e8e93,75–75 #8e8e93','løp: sonene i en økt har grensene fra intervals.icu, og fargene til I1–I5',p1);
+    ok(p2==='61–61 #8e8e93,97.5–97.5 #30d158,159–159 #ff453a,40–90 #8e8e93','sykkel har sine egne grenser',p2);
+    /* de samme fargene i økta og i Planlegg, også når du har endret grensene for I1–I5 */
+    const rgb=l=>l.split(',').map(t=>'rgb('+t.match(/#(..)(..)(..)/).slice(1).map(h=>parseInt(h,16)).join(', ')+')').join(' '),farge=async n=>{await hjem(p);await p.click('#bPlan');await p.click('#plan [data-a="tab:kal"]');await p.waitForSelector('#plB .bars');await inne(p);await p.locator('.ev',{hasText:n}).first().click();await p.waitForSelector('#xs .evp polygon');const c=await p.locator('#xs .evp polygon').evaluateAll(l=>l.map(e=>getComputedStyle(e).fill).join(' '));await p.keyboard.press('Escape');await inne(p);return c};
+    const c1=await farge(L),c2=await farge(B);ok(c1===rgb(p1)&&c2===rgb(p2),'hvert steg har samme farge i økta som i Planlegg',c1+' · '+c2);
+    await p.click('#plan [data-a="tab:soner"]');for(const [sp,i,v] of [['run:s',3,'120'],['ride:p',0,'58']]){await p.click('#plan [data-a="open:z:'+sp.split(':')[0]+'"]');const f='#plan [data-f="b:'+sp+':'+i+'"]';await p.fill(f,v);await p.press(f,'Tab');await inne(p)}
+    const c3=await farge(L),c4=await farge(B);await hjem(p);const p3=await stolper('run',L),p4=await stolper('bike',B);ok(p3!==p1&&p4!==p2&&c3===rgb(p3)&&c4===rgb(p4),'også når du endrer grensene under Soner',p3+' · '+p4);
+    /* alle slags mål: fargen regnes ut to steder, og skal alltid bli den samme */
+    const ulik=await p.evaluate(()=>{const K=TraakkKjerne,bad=[];let x=7;const R=()=>(x=(x*1103515245+12345)&0x7fffffff)/0x7fffffff;
+      for(let i=0;i<4000;i++){const run=R()<.6,sp=run?'run':'ride',m=run?['s','p','h'][Math.floor(R()*3)]:'p',a=Math.round(400+R()*900)/10,b=R()<.4?a:Math.round((a+R()*20)*10)/10,c=R()<.5?[...K.BND[sp][K.MAIN[sp]]]:[60+Math.floor(R()*10),76+Math.floor(R()*8),92+Math.floor(R()*10),104+Math.floor(R()*10)],cfg={[sp]:{[K.MAIN[sp]]:c}};
+        const e=K.effort({k:'s',sec:300,t:{m,u:'%',a,b}},sp,{},cfg),z=K.zoneOf(sp,K.MAIN[sp],(e[0]+e[1])/2,cfg),f=segColor({lo:(a+b)/200,hi:(a+b)/200,...(run?{kind:{s:'pace',p:'power',h:'hr'}[m]}:{}),...(m==='h'?{hr:[a/100,b/100]}:{})},c);if(f!==['#8e8e93','#0a84ff','#30d158','#ff9f0a','#ff453a'][z-1])bad.push([sp,m,a,b,c.join('/'),z,f].join(' '))}
+      return [bad.length,bad.slice(0,3).join(' ; '),'IB={ride:['+K.BND.ride.p.join()+'],run:['+K.BND.run.s.join()+']}']});
+    ok(!ulik[0]&&require('fs').readFileSync(__dirname+'/../index.html','utf8').includes('const '+ulik[2]+';'),'4000 tilfeldige mål får samme farge begge steder, med de samme standardgrensene',ulik.join(' · '));
+    await p.evaluate(()=>{const z=JSON.parse(localStorage.getItem('trakk.zones'));z.cfg={};localStorage.setItem('trakk.zones',JSON.stringify(z))});await p.reload();await inne(p);
     const m2=await maal('run',L),r2=await plan(L),m3=await maal('bike',B),r3=await plan(B);
     ok(m2.join()==='235 W,259 W,336 W,380 W,5:48 /km (10,4 km/t),6:24 /km (9,4 km/t),146 bpm,154 bpm,235 W,240 W'&&like(m2,r2),'målet er midt i området Planlegg viser, også for puls i prosent av makspulsen',m2.join()+' · '+r2.join());
     ok(m3.join()==='159 W,254 W,413 W,169 W'&&like(m3,r3)&&r2[0]==='195–275 W'&&r2[8]==='275–195 W','det samme på sykkel, og en rampe går fra bunn til topp eller motsatt vei',m3.join()+' · '+r3.join());

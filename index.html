@@ -1388,7 +1388,7 @@ const VALHALLA='https://valhalla1.openstreetmap.de/',KARTVERKET='https://ws.geon
 /* satt sammen her, så den ikke står klar til bruk for dem som samler adresser fra åpen kode */
 document.querySelectorAll('.mail').forEach(a=>{const m=['viljarersland','gmail.com'].join('@');a.textContent=m;a.href='mailto:'+m});
 /* versjonen, og når denne utgaven av siden ble lagt ut */
-const VER='1.1.1';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
+const VER='1.1.2';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
 const GONE=new Error('Trengs ikke lenger'),calcHint='Beregner rute … Du kan tegne videre.',calcNote=t=>{const h=$('rHint');if(h.textContent===calcHint)h.textContent=t};
 let vQ=Promise.resolve(),vT=0,vNow=null;
 const vRest=()=>vT+1100-Date.now(),vWait=(ms,alive)=>new Promise(r=>{if(ms<=0)return r();const t=setTimeout(r,ms);if(alive)vNow={alive,stop:()=>{clearTimeout(t);r()}}});
@@ -1701,7 +1701,7 @@ sensor('St',{name:'Stryd',the:'Stryd',batEl:'stBat',find:[{services:[0x1814]},{n
 /* ---------- økter ---------- */
 /* Sonene i øktene («Z2») er de samme som på intervals.icu. S.zo har grensene derfra i prosent av terskelen, per idrett og måltype, og hentes med
    tersklene (pullTh). Uten dem gjelder standarden der. Planlegg bruker de samme grensene, og regelen for en sone er lik pct i plan/kjerne.js */
-const ZSTD={power:[55,75,90,105,120,150,999],hr:[81,89,93,99,102,106,112],pace:[77.5,87.7,94.3,100,103.4,111.5,999]},ZC=['#8e8e93','#0a84ff','#30d158','#ffd60a','#ff9f0a','#ff453a'];
+const ZSTD={power:[55,75,90,105,120,150,999],hr:[81,89,93,99,102,106,112],pace:[77.5,87.7,94.3,100,103.4,111.5,999]};
 const zLim=(kind,sp)=>{const z=(S.zo[sp]||{})[kind];return Array.isArray(z)&&z.length>2?z:ZSTD[kind]};
 /* fart skrevet som tid per kilometer eller mile, eller som fart, gjort om til km/t. intervals.icu har ikke dokumentert enheten, så den leses romslig:
    minutter eller sekunder per km eller mile, m/s, km/t eller mph. Gir det ikke en løpsfart, er svaret 0, og steget blir fritt */
@@ -1727,8 +1727,12 @@ function aim(t,kind,sp,ramp){
 }
 /* visuell intensitet: tempo og watt ~ lineært, puls er sammenpresset */
 const inten=(s,f)=>s.kind==='hr'?1+(f-1)*3:f;
-/* fargen er sonen midten av steget ligger i */
-function segColor(s){const f=(s.lo+s.hi)*50-1e-6,i=zLim(s.kind||'power',s.kind?'run':'bike').findIndex(v=>f<=v);return ZC[i<0?5:Math.min(i,5)]}
+/* Fargen er I1–I5, den samme som i Planlegg. IB er øvre grense for I1–I4 i prosent av terskelen, lik BND i plan/kjerne.js, og byttes med dine egne når du har endret dem under Soner der.
+   Puls er sammenpresset og regnes om via sonegrensene, som hrTo der */
+const IB={ride:[65,80,100,108],run:[78,88,100,106]};
+const iB=run=>{const k=run?'run':'ride',c=((store.get('zones',{}).cfg||{})[k]||{})[run?'s':'p'];return Array.isArray(c)&&c.length===4&&c.every((v,i)=>v>=30&&v<=200&&(!i||v>c[i-1]))?c:IB[k]};
+const hrI=(p,e)=>{const X=[0,60,...HRB,115],Y=[0,e[0]*.7,...e,e[3]*1.15];for(let i=1;i<X.length;i++)if(p<=X[i])return Y[i-1]+(Y[i]-Y[i-1])*(p-X[i-1])/(X[i]-X[i-1]);return Y[Y.length-1]};
+function segColor(s,e){const [a,b]=(s.hr||[s.lo,s.hi]).map(f=>s.kind==='hr'?hrI(f*100,e):f*100),i=e.findIndex(v=>(a+b)/2<=v+1e-6);return VZC[i<0?4:i]}
 
 /* segment: {dur, lo, hi, free, label} lo/hi som brøk av FTP */
 const sample=[
@@ -1780,7 +1784,7 @@ function runStep(s){
   /* et steg i meter varer så lenge farten i målet tilsier. Watt følger farten; puls er sammenpresset. Uten mål regnes det med rolig fart */
   if(!dur&&s.distance){const m=r?(r[0]+r[1])/2:0,f=!r?.8:kind==='hr'?Math.max(.6,Math.min(1.1,1+(m-1)*1.5)):Math.max(.4,m);dur=Math.round(s.distance/(f*thrKmh()/3.6))}
   if(!dur)return null;
-  const g=r?{dur,lo:r[0],hi:r[1],kind,label}:{dur,free:true,label:label||'Fritt'};if(s.distance&&!s.duration)g.dist=s.distance;return g;
+  const g=r?{dur,lo:r[0],hi:r[1],kind,label,...(kind==='hr'?{hr:aim(s.hr,kind,'run',true)}:{})}:{dur,free:true,label:label||'Fritt'};if(s.distance&&!s.duration)g.dist=s.distance;return g;
 }
 
 function parseZwo(xml,fname){
@@ -1805,12 +1809,12 @@ function parseZwo(xml,fname){
 
 const total=w=>w.segs.reduce((a,s)=>a+s.dur,0);
 function profileSvg(w){
-  const T=total(w)||1;let x=0;
+  const T=total(w)||1,B=iB(w.segs.some(s=>s.kind));let x=0;
   return '<svg viewBox="0 0 1000 52" preserveAspectRatio="none">'+w.segs.map(s=>{
     const x0=x/T*1000,x1=(x+=s.dur)/T*1000;
     if(s.free)return `<rect x="${x0}" y="36" width="${x1-x0}" height="16" fill="#8e8e9355"/>`;
     const y=f=>52-Math.max(0,Math.min(1.6,inten(s,f)))/1.6*48;
-    return `<polygon points="${x0},52 ${x0},${y(s.lo)} ${x1},${y(s.hi)} ${x1},52" fill="${segColor(s)}"/>`;
+    return `<polygon points="${x0},52 ${x0},${y(s.lo)} ${x1},${y(s.hi)} ${x1},52" fill="${segColor(s,B)}"/>`;
   }).join('')+'</svg>';
 }
 function card(w){
@@ -2434,7 +2438,7 @@ function draw(){
   const ref=kind==='w'?(run?S.rFtp:S.ftp):thrKmh(),val=kind==='w'?s=>s.w:s=>s.s;
   const mine=s=>!s.free&&(!run||s.kind===(kind==='w'?'power':'pace')),sv=(f,i)=>f*ref*(i<nowI&&(R.segMap[R.gBase+i]||{}).sc||R.scale)/100,nowI=wo?(segAt(woTime())||{i:1e9}).i:0;
   const stride=Math.max(1,Math.floor(vis.length/pw)),k=Math.max(5,stride*2),pts=smooth(kind==='w'?vis.filter(s=>!s.nw):vis,val,k,stride);
-  let ymax=0,plan=false;
+  let ymax=0,plan=false;const B=iB(run);
   if(wo){wo.segs.forEach((s,i)=>{if(mine(s)){ymax=Math.max(ymax,sv(s.lo,i),sv(s.hi,i));plan=true}})}
   else{for(const s of vis)if(s.tg!=null){ymax=Math.max(ymax,s.tg);plan=true}ymax=Math.max(ymax,run?runSpd():targetW()||0)}
   for(const p of pts)ymax=Math.max(ymax,p[1]);
@@ -2447,10 +2451,10 @@ function draw(){
     else{ctx.moveTo(xa,mainB);ctx.lineTo(xa,Y(va));ctx.lineTo(xa+w,Y(vb));ctx.lineTo(xa+w,mainB)}
     ctx.fill();ctx.globalAlpha=1};
   if(wo){let a=t0;for(const [i,s] of wo.segs.entries()){const xa=X(a),xb=X(a+=s.dur);
-    if(mine(s))block(xa,xb,sv(s.lo,i),sv(s.hi,i),segColor(s),.42);else{const v=Math.min(ref*.5,ymax*.4);block(xa,xb,v,v,'#8e8e93',.18)}}}
+    if(mine(s))block(xa,xb,sv(s.lo,i),sv(s.hi,i),segColor(s,B),.42);else{const v=Math.min(ref*.5,ymax*.4);block(xa,xb,v,v,'#8e8e93',.18)}}}
   else if(!low){let i=0;while(i<vis.length){const s=vis[i];if(s.tg==null){i++;continue}let j=i;while(j+1<vis.length&&vis[j+1].tg===s.tg)j++;
     const f=s.tg/ref,xa=Math.round(X(s.e-1)*dpr)/dpr,xb=Math.round(X(vis[j].e)*dpr)/dpr;
-    ctx.fillStyle=segColor({kind:run?'pace':'',lo:f,hi:f});ctx.globalAlpha=.36;ctx.fillRect(xa,Y(s.tg),xb-xa,mainB-Y(s.tg));ctx.globalAlpha=1;i=j+1}}
+    ctx.fillStyle=segColor({kind:run?'pace':'',lo:f,hi:f},B);ctx.globalAlpha=.36;ctx.fillRect(xa,Y(s.tg),xb-xa,mainB-Y(s.tg));ctx.globalAlpha=1;i=j+1}}
   if(!low&&ref<ymax*.97){const y=Math.round(Y(ref))+.5;ctx.strokeStyle=C.ink2;ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();ctx.setLineDash([]);
     label(x1-2,y-12<mainT+9?y+12:y-12,[{t:kind==='s'?'Terskel '+fmt(S.tPace)+' /km':(run?'Terskel ':'FTP ')+ref+' W'}],true)}
   if(!low)path(pts,Y,C.ink,stride+5);

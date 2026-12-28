@@ -107,7 +107,8 @@ Med API-nøkkelen lagt inn følger tersklene det som står på intervals.icu, s�
 - Et tall du skriver inn i Tråkk, gjelder bare på den enheten, og blir stående til det samme tallet endres på intervals.icu. «Hent terskler fra intervals.icu» under Innstillinger tar tallene derfra med en gang.
 - Tersklene byttes aldri av seg selv mens en økt pågår.
 - Mål i prosent følger terskelen. Faste mål, som 200 W, står der de sto.
-- Sonene i øktene er også de samme som der. Står det «Z2» i en løpeøkt, bruker Tråkk grensene du har for sone 2 i løping på intervals.icu, og styrer etter midten av den. Det gjelder watt, tempo og puls, og fargene i planen.
+- Sonene i øktene er også de samme som der. Står det «Z2» i en løpeøkt, bruker Tråkk grensene du har for sone 2 i løping på intervals.icu, og styrer etter midten av den. Det gjelder watt, tempo og puls.
+- Fargen på et steg viser hvor hardt det er på skalaen I1–I5, og er den samme i Planlegg, i øktlista og i grafen mens du kjører. Endrer du grensene under Soner i Planlegg, følger fargene med. Frie steg på rulla, for eksempel med mål i puls, er grå.
 - Har du satt en egen innendørs-FTP på intervals.icu, er det den som gjelder i Tråkk.
 
 ## Ruter
