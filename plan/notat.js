@@ -5,7 +5,7 @@
 const P=root.TraakkPlanDel,{st,K,U}=P,{esc,I}=U;
 let edit=false;
 const memoKey=(e=st.ed)=>!e?'cal':e.on?'o:'+e.on:e.draft?'d:'+e.draft:e.g?'g:'+e.g:e.src&&e.by!=null?'s:'+e.p.id:'ed';
-const get=k=>(st.memo||{})[k]||'',save=()=>P.C.DB.put('kv',st.memo,'planNote').catch(e=>P.C.log('Notat: '+e.message));
+const get=k=>(st.memo||{})[k]||'',save=()=>P.C.DB.put('kv',st.memo,'planNote').then(P.tell).catch(e=>P.C.log('Notat: '+e.message));
 function memoSet(t,k=memoKey()){st.memo=st.memo||{};if(t.trim())st.memo[k]=t;else delete st.memo[k];save()}
 /* notatet følger planen når den lagres, legges i kalenderen eller sendes. Fra en delt plan, eller når planen dupliseres, blir det med som en kopi. Har planen et notat der den kommer, beholdes begge */
 function memoMove(a,b,e){
@@ -16,7 +16,7 @@ const memoCopy=(a,b)=>{const t=get(a);if(t&&!get(b)){st.memo[b]=t;save()}};
 const memoBack=e=>{if(e.mk){const k=memoKey(e);if(k!==e.mk&&!/^s:/.test(k))memoMove(e.mk,k);delete e.mk}};
 const memoDrop=k=>{if(get(k)){delete st.memo[k];save()}};
 /* notater til utkast som ikke finnes lenger. Kjøres ved start, når det ikke er noe å angre */
-function memoTidy(){let n=0;for(const k in st.memo||{})if(k[0]==='d'&&k[1]===':'&&!(st.D.plans||{})[k.slice(2)]||/^g:/.test(k)&&!(st.D.links||{})[k.slice(2)]||k==='ed'&&!st.ed){delete st.memo[k];n++}if(n)save()}
+function memoTidy(){let n=0;for(const k in st.memo||{})if(k[0]==='d'&&k[1]===':'&&!(st.D.plans||{})[k.slice(2)]||k==='ed'&&!st.ed){delete st.memo[k];n++}if(n)save()}
 
 /* ---------- Markdown ---------- */
 const inl=t=>esc(t).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[\s(])[*_]([^\s*_][^*_]*)[*_](?=$|[\s).,:;!?])/g,'$1<i>$2</i>').replace(/~~([^~]+)~~/g,'<s>$1</s>').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');

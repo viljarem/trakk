@@ -45,7 +45,8 @@ body.plan{padding-bottom:140px}
 .ssn{padding:10px 14px 8px;margin-bottom:14px}
 .blks,.mos{position:relative;height:18px}
 .blks:empty{height:4px}
-.blks button{position:absolute;top:0;height:16px;border-radius:5px;background:var(--card2);color:var(--ink2);font:600 11px/16px var(--font);padding:0 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-right:2px solid var(--card);text-align:left;cursor:pointer}
+.blks button{position:absolute;top:0;height:16px;border-radius:5px;background:var(--card2);color:var(--ink2);font:600 11px/16px var(--font);padding:0 5px;border-right:2px solid var(--card);text-align:left;cursor:pointer}
+.blks button span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .blks button::after{content:'';position:absolute;inset:-8px 0}
 .bars{position:relative;display:flex;height:84px;max-width:100%;touch-action:pan-y;cursor:pointer}
 .bars .cur{position:absolute;top:-2px;bottom:-2px;border-radius:7px;background:color-mix(in srgb,var(--blue) 14%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--blue) 45%,transparent);transition:left .2s,width .2s}

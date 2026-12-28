@@ -39,6 +39,7 @@ module.exports=({ok})=>{
   ...require('./claude')({ok,start}),
   ...require('./planer')({ok,start}),
   ...require('./gang')({ok,start}),
+  ...require('./kryss').plan({ok,start}),
   async planlegg({browser,srv}){
     console.log('15. Planlegg: kalender og enkeltøkter');
     const h=await start(browser,srv.url,{open:false}),{p,s,w}=h;await w(250);
@@ -174,7 +175,7 @@ module.exports=({ok})=>{
     ok(!s.log.length,'ingenting er sendt til intervals.icu underveis',s.log.length);
     const seen=()=>p.$$eval('.cgw [data-d]',l=>l.map(e=>e.dataset.d+': '+[...e.querySelectorAll('.ev .et b')].map(b=>b.textContent).join(', ')).join('\n'));
     const n=await h.count(),was=await seen();await p.reload();await w(300);
-    ok(await p.textContent('#hPlanN')===n+' endringer er ikke sendt','forsiden sier fra om det som ikke er sendt',await p.textContent('#hPlanN'));
+    ok(await p.textContent('#hPlanN')===n+' endringer er ikke sendt, så de vises ikke her ennå','forsiden sier fra om det som ikke er sendt',await p.textContent('#hPlanN'));
     await h.open();
     ok(await h.count()===n&&await seen()===was,'utkastet er der etter omlasting',n+' endringer');
     // forlate byggeren med endringer som ikke er lagret

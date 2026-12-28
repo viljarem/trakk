@@ -1,6 +1,6 @@
 # Neste versjon
 
-Samleliste for det som skal gjøres etter 1.1. Nye ting legges til under «Innboks» og flyttes når de er avklart.
+Samleliste for det som skal gjøres etter 1.1.1. Nye ting legges til under «Innboks» og flyttes når de er avklart.
 
 ## Skal gjøres
 
@@ -47,12 +47,28 @@ Må på plass før del 2 bygges:
 
 Ting som dukker opp underveis.
 
+- Ferie fra midt i en uke til midt i neste, i en plan som er lagt inn delvis: «Skyv alt» flytter bare ukedagene du går glipp av. Legger du inn resten av planen etterpå, kan to like økter havne på samme dag. Avklare hva som er riktig: skyve hele planen, eller la den ene falle ut
+- Avklare: skal watt og fart i økta ha de samme sonefargene som I1–I5 i Planlegg?
+
 ## Venter
 
 - Dagsform underveis i økta
 - Testøkter som oppdaterer soner
 - Regelbasert trener
 - Innlogging og sikkerhetskopi
+
+## Ferdig i 1.1.1
+
+Hele appen ble gått gjennom på nytt, og det som ikke var riktig eller lett å forstå, er rettet.
+
+- Flere enheter: uker lagt inn fra telefonen kjennes igjen på Mac-en, og blir ikke doble selv om svaret fra intervals.icu blir borte
+- Ferie i en plan som er lagt inn delvis: resten av ukene kommer rett etter, og du får vite det hvis planen da går forbi konkurransen
+- To vinduer: utkastet og notatene følger med, det du gjør i ett blir ikke borte når et annet sender, og en økt lastes opp én gang
+- En økt kan bare gå i én fane om gangen. Lukkes den, spør den andre om du vil fortsette
+- Dagens økt ligger klar i Sykkel og Løp med ett trykk
+- Det du har fylt ut, forkastes ikke uten at du blir spurt
+- Kjappskriving: mer blir forstått, og det som ikke blir det, sies fra om
+- Click som ikke svarer, og girskift med motstanden rulla fikk, står i loggen
 
 ## Ferdig i 1.1
 

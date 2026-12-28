@@ -50,8 +50,8 @@ const whole=p=>p.on?K.toPlan(K.view(p.base,p.D),BASE,{name:p.name,note:p.note,we
 const chgTxt=p=>[p.name!==p.was.name?'nytt navn':'',p.weeks!==p.was.weeks?'nå '+plural(p.weeks,'uke','uker'):'',...[['add','ny','nye'],['mod','endret','endret'],['del','fjernet','fjernet']].map(([k,a,b])=>{const n=Object.keys(p.D[k]).length;return n?plural(n,a,b):''})].filter(Boolean).join(', ');
 const draftTxt=p=>p.on?chgTxt(p):plural(p.weeks,'uke','uker')+' · '+plural(p.items.filter(K.isW).length,'økt','økter');
 /* «X (kopi)», «X (kopi 2)» …, det første som er ledig */
-function copyName(n){
-  const b=n.replace(/ \(kopi(?: \d+)?\)$/,''),used=new Set([...(st.fold||[]).filter(f=>f.own).map(f=>f.name),...Object.values(st.D.plans||{}).map(p=>p.name)]);
+function copyName(n,tatt){
+  const b=n.replace(/ \(kopi(?: \d+)?\)$/,''),used=new Set([...(st.fold||[]).filter(f=>f.own).map(f=>f.name),...Object.values(st.D.plans||{}).map(p=>p.name),tatt]);
   for(let i=1;;i++){const x=b+(i>1?' (kopi '+i+')':' (kopi)');if(!used.has(x))return x}
 }
 const nextMon=()=>{const m=K.monday(P.today());return P.today()===m?m:K.addDays(m,7)};
@@ -71,7 +71,8 @@ function openIcu(f,o){
   const p=K.planFromIcu(f),k=draftOn(f.id);if(!f.own)return openPlan(p,{tag:true,src:f.name,by:f.by||''});if(k)return openOwn(st.D.plans[k],k,o);
   openOwn({on:f.id,name:p.name,note:p.note,weeks:p.weeks,was:{name:p.name,weeks:p.weeks},base:K.planBase(f,BASE),D:K.EMPTY()},null,o);
 }
-const keepEd=()=>{const e=st.ed;let o=null;if(e){o={...e};delete o.undo;if(!e.on)delete o.base}P.C.DB.put('kv',o,'planE').catch(()=>{})};
+const keepEd=()=>{const e=st.ed,DB=P.C.DB;if(!e){const id=st.edId;if(id)DB.get('kv','planE').then(o=>{if(!st.ed&&o&&o.p&&o.p.id===id)return DB.put('kv',null,'planE')}).catch(()=>{});return}      // en plan som står åpen i et annet vindu, blir liggende
+  const o={...e};delete o.undo;if(!e.on)delete o.base;st.edId=e.p.id;DB.put('kv',o,'planE').catch(()=>{})};
 /* avtrykk av planen, så vi vet om noe er endret siden den ble åpnet, også etter omlasting */
 const sig=e=>{let h=5381;for(const c of JSON.stringify([e.p.name,e.p.weeks,e.D.add,...(e.on?[e.D.mod,e.D.del]:[])]))h=(Math.imul(h,33)^c.charCodeAt(0))>>>0;return h},chg=e=>sig(e)!==e.sig;
 /* endrer du en delt plan uten å duplisere den først, blir den en kopi av seg selv, med sitt eget navn */
@@ -98,7 +99,8 @@ function closeSheet(){
 }
 /* legger planen blant utkastene. Er ingenting endret i en plan som ligger på intervals.icu, er det ikke noe å lagre */
 function toDraft(e){
-  const k=e.draft||'p'+uid(),p=e.on?{on:e.on,was:e.was,name:e.p.name.trim()||e.was.name,note:e.p.note,weeks:e.p.weeks,base:e.base,D:e.D}:outPlan();p.start=e.start;
+  /* er utkastet sendt eller slettet fra et annet vindu mens du endret det, blir det du har, en egen kopi. Ellers ville samme plan ligge der to ganger */
+  const ute=e.draft&&!e.on&&!(st.D.plans||{})[e.draft],k=!ute&&e.draft||'p'+uid(),p=e.on?{on:e.on,was:e.was,name:e.p.name.trim()||e.was.name,note:e.p.note,weeks:e.p.weeks,base:e.base,D:e.D}:outPlan();p.start=e.start;if(ute){p.name=copyName(p.name,p.name);setTimeout(()=>P.C.toast('Planen ble sendt fra et annet vindu. Det du har her, er lagret som «'+p.name+'»'),0)}
   const put=D=>{if(p.on&&!K.planN(p))delete D.plans[k];else{const o=D.plans[k];if(o&&!p.on){if(o.fid)p.fid=o.fid;if(o.sent)p.sent=o.sent}D.plans[k]=p}};   // en plan som er delvis sendt, husker mappa si, så den ikke lages to ganger
   put.k=k;return put;
 }
@@ -153,7 +155,7 @@ function wizard(){
     const E=K.placePlan(p,w.start,uid),W=Array.from({length:p.weeks},(_,i)=>K.weekSum(E,[],K.addDays(w.start,7*i))),v=Math.min(w.view,p.weeks-1),m=K.addDays(w.start,7*v),h=p.hours[v],L=E.filter(e=>K.isW(e)&&e.date>=m&&e.date<=K.addDays(m,6)),n=E.filter(K.isW).length,all=W.map(x=>x.sec/3600),hs=all.filter((_,i)=>!p.hours[i].easy&&p.hours[i].ph!=='taper'),top=Math.max(...(hs.length?hs:all)),lo=Math.min(...(hs.length?hs:all));
     /* høyst ett hint: for kort tid til å øke, øktene har nådd taket sitt, eller langturen er langt unna det målet trenger */
     const slow=p.slow&&w.h1-p.peak>=.5,few=!slow&&hs.length&&w.h1-top>=.75,mx=s=>Math.max(0,...E.filter(e=>K.isW(e)&&K.sportOf(e.type)===s).map(e=>e.sec/60)),short=Object.entries(G.long).find(([s,m])=>mx(s)&&mx(s)<m*.6);
-    const hint=slow?(hs.length>1?`Fra ${K.nf(w.h0,1)} til ${K.nf(w.h1,1)} timer på ${plural(hs.length,'uke','uker')} er mer enn ti prosent opp i uka. Planen stopper på ${K.nf(p.peak,1)} timer.`:`Det er for kort tid til å trappe opp. Planen går ut fra ${K.nf(w.h0,1)} timer i uka, og trapper ned mot konkurransen.`)
+    const hint=slow?(hs.length>1?`Timene øker høyst ti prosent i uka, og ikke når en ny periode begynner. Fra ${K.nf(w.h0,1)} timer rekker planen å komme opp i ${K.nf(p.peak,1)}, ikke ${K.nf(w.h1,1)}.`:`Det er for kort tid til å trappe opp. Planen går ut fra ${K.nf(w.h0,1)} timer i uka, og trapper ned mot konkurransen.`)
       :few?`Øktene blir ikke lengre enn det som er nyttig for målet. Vil du opp i ${K.nf(w.h1,1)} timer, legger du til en økt under «En vanlig uke».`
       :p.cut?`Timene rekker ikke til alle øktene. I ${p.cut===p.weeks?'ukene':plural(p.cut,'uke','uker')} er de rolige tatt ut, så langturen og intervallene får plass. Setter du uka sammen selv, blir alle med.`
       :short&&hs.length>=4?`Den lengste ${short[0]==='ride'?'sykkelturen':short[0]==='run'?'løpeturen':'økta'} blir ${K.hm(mx(short[0])*60)}. Til ${G.n.toLowerCase()} er ${K.hm(short[1]*60)} vanlig. Øk timene, eller ta bort en rolig økt under «En vanlig uke».`:'';
@@ -185,8 +187,8 @@ function zoneTab(){
     <p class="zf"><button class="lnk" data-a="open:z:${sp}">${on?'Ferdig':'Endre grensene'}</button>${c[sp]?`<button class="lnk" data-a="zstd:${sp}">Bruk standard</button>`:''}</p>`};
   const pace=v=>K.mmss(v)+' /km',n=v=>v+'';
   return `<div class="znt"><p>I1–I5 er skalaen til Olympiatoppen, lik i alle idretter, med terskelen øverst i I3. Økter merkes ut fra tiden i sonene: <b>lett</b> (I1–I2), <b>moderat</b> (I3) eller <b>hard</b> (I4–I5).</p></div><div class="zg">
-  <section class="card2 s-ride"><h3><span class="ei">${I.ride}</span>Sykkel</h3>${inp('ftp',P.S.ftp,'W','FTP','ride.p',[P.S.ftp,A.ride&&A.ride.p],v=>v+' W')}${inp('rh',P.S.lthrB,'slag/min','Terskelpuls','ride.h',[P.S.lthrB,A.ride&&A.ride.h],n)}${tab('ride',[['p','Watt'],['h','Puls']])}</section>
-  <section class="card2 s-run"><h3><span class="ei">${I.run}</span>Løp</h3>${inp('tp',K.mmss(P.S.tPace),'per km','Terskelfart','run.s',[1000/P.S.tPace,A.run&&A.run.s],v=>pace(1000/v))}${inp('lh',P.S.lthr,'slag/min','Terskelpuls','run.h',[P.S.lthr,A.run&&A.run.h],n)}${inp('rp',P.S.rFtp,'W','Terskelwatt (Stryd)','run.p',[P.S.rFtp,A.run&&A.run.p],v=>v+' W')}${tab('run',[['s','Fart'],['h','Puls'],['p','Watt']])}</section>
+  <section class="card2 s-ride"><h3><span class="ei">${I.ride}</span>Sykkel</h3>${inp('ftp',P.S.ftp,'W','FTP','ride.p',[P.S.ftp,A.ride&&A.ride.p],v=>v+' W')}${inp('rh',P.S.lthrB,'bpm','Terskelpuls','ride.h',[P.S.lthrB,A.ride&&A.ride.h],n)}${tab('ride',[['p','Watt'],['h','Puls']])}</section>
+  <section class="card2 s-run"><h3><span class="ei">${I.run}</span>Løp</h3>${inp('tp',K.mmss(P.S.tPace),'per km','Terskeltempo','run.s',[1000/P.S.tPace,A.run&&A.run.s],v=>pace(1000/v))}${inp('lh',P.S.lthr,'bpm','Terskelpuls','run.h',[P.S.lthr,A.run&&A.run.h],n)}${inp('rp',P.S.rFtp,'W','Terskelwatt (Stryd)','run.p',[P.S.rFtp,A.run&&A.run.p],v=>v+' W')}${tab('run',[['s','Fart'],['h','Puls'],['p','Watt']])}</section>
   <section class="card2 s-swim"><h3><span class="ei">${I.swim}</span>Svøm</h3>${inp('css',Z.swim.css?K.mmss(Z.swim.css):'','per 100 m','CSS (terskelfart)','swim.s',[T.swim.s,A.swim&&A.swim.s],v=>K.mmss(100/v)+' /100 m')}
     <div class="css"><p class="hint">Har du ikke CSS? Svøm 400 m og 200 m så fort du klarer, med god pause mellom, og skriv inn tidene:</p><div class="two"><label class="fl"><span>400 m</span><input data-f="z:t400" value="${st.t400||''}" placeholder="7:20" autocomplete="off"></label><label class="fl"><span>200 m</span><input data-f="z:t200" value="${st.t200||''}" placeholder="3:30" autocomplete="off"></label></div>${cssTxt()}</div>
     ${tab('swim',[['s','Fart']])}${P.S.key&&Z.swim.css&&A.at&&(!A.swim||!A.swim.s||Math.abs(100/A.swim.s-Z.swim.css)>=.5)?`<div class="tip in"><p>${A.swim&&A.swim.s?'intervals.icu har en annen CSS.':'intervals.icu har ingen CSS. Uten den kan ikke klokka få målfart i svømmeøktene.'}</p><button class="btn sec" data-a="csssend">Lagre CSS på intervals.icu</button></div>`:''}</section></div>
@@ -229,5 +231,5 @@ function cssSend(){
 }
 
 P.tabs({libTab,planTab,wizard,planEd,zoneTab});
-Object.assign(P,{setStart,libItem,newLib,openPlan,openOwn,openIcu,dupPlan,whole,chgTxt,draftTxt,outPlan,refold,loose,keepEd,closeSheet,savePlan,sig,edChg:chg,closeEd,toDraft,mons,monTxt,nextMon,wzNew,wzHours,wzPlan,wzWeek,icuZones,zUse,zSet,zBound,cssSend,cssNow});
+Object.assign(P,{copyName,setStart,libItem,newLib,openPlan,openOwn,openIcu,dupPlan,whole,chgTxt,draftTxt,outPlan,refold,loose,keepEd,closeSheet,savePlan,sig,edChg:chg,closeEd,toDraft,mons,monTxt,nextMon,wzNew,wzHours,wzPlan,wzWeek,icuZones,zUse,zSet,zBound,cssSend,cssNow});
 })(self);

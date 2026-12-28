@@ -42,14 +42,14 @@ function load(){
     try{
       const [ev,ac,ft]=await Promise.all([getEvents(),getActs().catch(e=>{C.log('Aktiviteter: '+e.message);return null}),P.getFit().catch(e=>{C.log('CTL: '+e.message);return null})]);
       if(gen===st.gen){                                                                  // er noe sendt imens, kan svaret være eldre enn det som alt vises
-        st.base=ev;if(ac)st.acts=ac;if(ft)st.fit=ft;st.at=Date.now();st.err='';const r=K.rebase(st.base,st.D);if(!P.fetched(r))told(r);cache();keep();
+        const før=st.at?st.base:null;st.base=ev;if(ac)st.acts=ac;if(ft)st.fit=ft;st.at=Date.now();st.err='';const r=K.rebase(st.base,st.D,før);if(!P.fetched(r)){told(r);P.arkNew()}cache();keep();
       }
     }catch(e){st.err=e.message;C.log('Planlegg: '+e.message)}
     st.busy=null;paint();
   })();
   paint();return st.busy;
 }
-const told=r=>{if(r.lost&&r.lost.length)C.toast('«'+r.lost[0]+'» finnes ikke lenger på intervals.icu. Det du har, ligger klart som en ny plan');else if(r.gone.length)C.toast((r.gone.length===1?'«'+r.gone[0]+'» finnes':r.gone.length+' økter du hadde endret, finnes')+' ikke lenger på intervals.icu, så endringen er tatt bort')};
+const told=r=>{if(r.dup)C.toast(root.TraakkPlanDel.dupTxt(r.dup));else if(r.lost&&r.lost.length)C.toast('«'+r.lost[0]+'» finnes ikke lenger på intervals.icu. Det du har, ligger klart som en ny plan');else if(r.gone.length)C.toast((r.gone.length===1?'«'+r.gone[0]+'» finnes':r.gone.length+' økter du hadde endret, finnes')+' ikke lenger på intervals.icu, så endringen er tatt bort')};
 /* mapper, øktbibliotek og planer hentes først når du åpner Bibliotek eller Planer. Bare det som trengs, tas vare på. «own» er det som er ditt; det andre har delt, endres aldri herfra */
 const slim=f=>({id:f.id,type:f.type,name:f.name||'Uten navn',description:f.description||'',duration_weeks:f.duration_weeks||0,own:!f.owner,by:f.owner&&f.owner.name||'',children:(f.children||[]).map(c=>({id:c.id,day:c.day,days:c.days,type:c.type,name:c.name,description:c.description,moving_time:c.moving_time,distance:c.distance,icu_training_load:c.icu_training_load,tags:c.tags,indoor:c.indoor,target:c.target,carbs_per_hour:c.carbs_per_hour,color:c.color,for_week:c.for_week,time:c.time}))});
 function loadFolders(force,quiet){                      // quiet: den som ber om det, viser selv hva som er blitt annerledes
@@ -68,33 +68,53 @@ function loadFolders(force,quiet){                      // quiet: den som ber om
 }
 
 /* ---------- endringer ---------- */
-function keep(){st.rev=(st.rev||0)+1;C.DB.put('kv',st.D,'planD').catch(e=>C.log('Utkast: '+e.message));C.store.set('planN',K.count(st.D))}
+/* står Planlegg åpen i flere vinduer, får de andre vite at noe er lagret, og leser det på nytt (start.js) */
+const tell=()=>C.store.set('planV',Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+/* kjent er utkastet slik dette vinduet sist leste eller skrev det. Har et annet vindu skrevet noe siden, flettes det inn: det som er endret der og ikke her, blir med. Er det samme endret begge steder, gjelder det som er gjort her. Er det borte her fordi det er sendt, og endret der, blir endringen med */
+let kjent=null;const P0=()=>root.TraakkPlanDel,lest=d=>{kjent=JSON.stringify(d||K.EMPTY())};
+function flett(D,old,ny){
+  const J=x=>JSON.stringify(x),map=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};let n=0;
+  for(const k of new Set([...Object.keys(old),...Object.keys(ny)])){
+    if(k==='libTry'){if(J(old[k])!==J(ny[k])&&J(D[k])===J(old[k])){if(ny[k]===undefined)delete D[k];else D[k]=ny[k]}continue}
+    const a=map(old[k]),b=map(ny[k]);
+    for(const i of Object.keys(a))if(b[i]!==undefined&&map(D[k])[i]===undefined&&J(a[i])!==J(b[i])){
+      if(k==='add'||k==='mod'||k==='plans'&&b[i].on){D[k][i]=b[i];n++}else if(k==='plans'){D[k][i+'x']={...b[i],fid:undefined,sent:undefined,name:P0().copyName(b[i].name)};n++}}
+    for(const i of new Set([...Object.keys(a),...Object.keys(b)]))if(J(a[i])!==J(b[i])&&J(map(D[k])[i])===J(a[i])){if(b[i]===undefined)delete D[k][i];else(D[k]=D[k]||{})[i]=b[i];n++}}
+  return n;
+}
+function keep(){
+  st.rev=(st.rev||0)+1;C.store.set('planN',K.count(st.D));let n=0;
+  return C.DB.upd('kv','planD',l=>{if(kjent!=null&&l&&JSON.stringify(l)!==kjent)n=flett(st.D,JSON.parse(kjent),l);kjent=JSON.stringify(st.D);return st.D})
+    .then(()=>{if(n){if(!P0().sending())K.rebase(st.base,st.D);st.undo=[];st.back=null;st.rev++;C.store.set('planN',K.count(st.D));paint();P0().arkNew(true)}tell();return n}).catch(e=>C.log('Utkast: '+e.message));
+}
 const fit=e=>{e.p.weeks=Math.max(e.p.weeks,K.planWeeks(K.view(e.base,e.D),BASE));e.D.weeks=e.p.weeks};   // planen vokser når noe legges etter siste uke
 const saved=v=>v===st?keep():root.TraakkPlanDel.keepEd();
-function edit(fn,msg,v=V()){v.undo.push(JSON.stringify(v.D));if(v.undo.length>50){v.undo.shift();if(v===st&&st.back&&--st.back.n<1)st.back=null}fn(v.D,v.base||[]);if(v!==st)fit(v);saved(v);paint();if(msg)C.toast(msg)}
+/* nye økter som tas bort igjen, kan være på vei til intervals.icu fra et annet vindu, eller ha kommet fram uten svar: da skal de bort der også (rebase i kjerne.js) */
+const bort=(D,ny)=>{for(const k in D.add)if(!ny.add[k])(ny.bort=ny.bort||{})[k.slice(1)]=Date.now()};
+function edit(fn,msg,v=V()){st.ut=st.tab;v.undo.push(JSON.stringify(v.D));if(v.undo.length>50){v.undo.shift();if(v===st&&st.back&&--st.back.n<1)st.back=null}const had={add:{...v.D.add}};fn(v.D,v.base||[]);if(v===st)bort(had,v.D);else fit(v);saved(v);paint();if(msg)C.toast(msg)}
 /* st.back = {n, u, e}: steget som la planen e i kalenderen eller blant utkastene, er nummer n i angrelista u */
 function undo(){
-  const v=V(),s=v.undo.pop();if(!s)return;v.D=JSON.parse(s);
+  const v=V(),s=v.undo.pop();if(!s)return;const had=v.D;v.D=JSON.parse(s);if(v===st)bort(had,v.D);if(v===st)K.rebase(st.base,st.D);       // kalenderen kan være hentet på nytt siden steget ble gjort
   if(v!==st){if(v.D.weeks)v.p.weeks=v.D.weeks;if(v.p.race&&v.D.raceDay!=null)v.p.race.day=v.D.raceDay}
   else if(st.back&&st.back.u===st.undo&&st.undo.length<st.back.n){const e=st.back.e;st.back=null;st.ed=e;root.TraakkPlanDel.memoBack(e);keep();root.TraakkPlanDel.keepEd();paint();C.toast('Angret. Planen er åpnet igjen');return}   // planen åpnes igjen, så den ikke blir borte
   saved(v);paint()}
 const evs=()=>{const v=V(),ok=st.ed&&root.TraakkPlanDel.doneIn(st.ed);return st.ed?K.view(v.base,v.D).map(e=>({...e,isNew:!!v.on&&e.isNew,done:null,ok:!!ok&&ok.has(K.diffDays(e.date,BASE)+'|'+e.type+'|'+e.name)})):K.pair(K.view(st.base,st.D),st.acts)};      // i en plan er bare det som skiller seg fra intervals.icu, nytt
-const find=k=>evs().find(e=>e.key===k);
+const now=k=>{const v=V();return K.nowKey(v.D,v.base||[],k)},find=k=>{k=now(k);return evs().find(e=>e.key===k)};
 const put1=(D,x)=>{const u=uid(),e={cat:'WORKOUT',type:'',name:'',desc:'',sec:0,dist:0,load:null,tags:[],indoor:false,target:'AUTO',carbs:null,time:'00:00:00',end:x.date,...x,uid:u,key:'n'+u};delete e.id;delete e.doc;delete e.upd;delete e.err;delete e.done;delete e.ok;delete e.mod;delete e.isNew;delete e.pa;delete e.pn;delete e.cal;D.add[e.key]=e;return e};
-const pn=d=>'uke '+(Math.floor(K.diffDays(d,BASE)/7)+1)+', '+K.DAGER[K.wday(d)],real=d=>st.ed&&st.ed.start?K.addDays(st.ed.start,K.diffDays(d,BASE)):'',nm=d=>st.ed?pn(d)+(real(d)?' '+K.dShort(real(d)).replace(/^\S+ /,''):''):K.dLong(d);
+const pn=d=>'uke '+(Math.floor(K.diffDays(d,BASE)/7)+1)+', '+K.DAGER[K.wday(d)],real=d=>st.ed&&st.ed.start?root.TraakkPlanDel.dayAt(st.ed,K.diffDays(d,BASE)):'',nm=d=>st.ed?pn(d)+(real(d)?' '+K.dShort(real(d)).replace(/^\S+ /,''):''):K.dLong(d);
 /* det som alt ligger i kalenderen i ukene planen dekker: jobb og andre kalendere, ferie, sykdom, konkurranser og korte notater. Vises på dagene mens planen bygges */
-const around=()=>{const e=st.ed;if(!e||!e.start)return [];const z=K.addDays(e.start,7*e.p.weeks-1);return K.view(st.base,st.D).filter(x=>x.date<=z&&x.end>=e.start&&!K.gid(x)&&!x.pa&&(x.cal||K.isRace(x)||K.isOff(x)||x.cat==='NOTE'&&!x.week&&K.diffDays(x.end,x.date)<6))};
+const around=()=>{const e=st.ed;if(!e||!e.start)return [];const z=root.TraakkPlanDel.dayAt(e,7*e.p.weeks-1);return K.view(st.base,st.D).filter(x=>x.date<=z&&x.end>=e.start&&!K.gid(x)&&!x.pa&&(x.cal||K.isRace(x)||K.isOff(x)||x.cat==='NOTE'&&!x.week&&K.diffDays(x.end,x.date)<6))};
 const aCard=x=>`<div class="cx${K.isRace(x)?' race':''}" title="${esc(x.name)}"><span class="ei">${K.isRace(x)?I.race:x.cal?I.cal:x.cat==='HOLIDAY'?I.off:K.isOff(x)?I.sick:I.note}</span><span>${esc(x.name||(x.cat==='HOLIDAY'?'Ferie':K.isOff(x)?'Syk':'Notat'))}${clk(x)}</span></div>`;
 const clk=x=>x.cal&&x.time!=='00:00:00'?` <small>${x.time.slice(0,5)}${x.er&&x.end===x.date&&!/T00:00/.test(x.er)?'–'+x.er.slice(11,16):''}</small>`:'';
 /* de to delene av en brick flyttes sammen */
 const mates=(E,e)=>(e.tags||[]).includes('brick')?E.filter(x=>x!==e&&x.date===e.date&&(x.tags||[]).includes('brick')&&!x.done&&!x.lock):[];
 function move(key,date){
-  const E=evs(),e=E.find(x=>x.key===key);if(!e||e.date===date)return;const L=[e,...mates(E,e)];
+  key=now(key);const E=evs(),e=E.find(x=>x.key===key);if(!e||e.date===date)return;const L=[e,...mates(E,e)];
   edit((D,b)=>{for(const x of L)K.change(D,b,x.key,K.moveTo(x,date))},'Flyttet til '+nm(date));
 }
 const bare=e=>({cat:e.cat,type:e.type,name:e.name,desc:e.desc,sec:e.sec,dist:e.dist,load:e.load,tags:e.tags,indoor:e.indoor,target:e.target,carbs:e.carbs,time:e.time});
-function copy(key,date){const E=evs(),e=E.find(x=>x.key===key);if(e)edit(D=>{for(const x of [e,...mates(E,e)])put1(D,{...bare(x),date})},'Kopiert til '+nm(date))}
-function del(key){const E=evs(),e=E.find(x=>x.key===key);if(e)edit((D,b)=>K.remove(D,key,b),'«'+(e.name||'Økta')+'» er fjernet')}
+function copy(key,date){key=now(key);const E=evs(),e=E.find(x=>x.key===key);if(e)edit(D=>{for(const x of [e,...mates(E,e)])put1(D,{...bare(x),date})},'Kopiert til '+nm(date))}
+function del(key){key=now(key);const E=evs(),e=E.find(x=>x.key===key);if(e)edit((D,b)=>K.remove(D,key,b),'«'+(e.name||'Økta')+'» er fjernet')}
 const canMove=e=>!e.lock&&!e.done;
 
 /* ---------- økter fra tekst ---------- */
@@ -130,7 +150,7 @@ function paint(){
   if(!el)return;
   const over=O.isOpen();edBox.hidden=!over;body.hidden=over;
   if(!over)put(body,st.ed?planEd():st.wz?wizard():`<div class="plh"><div class="plt"><h2>Planlegg</h2>${st.tab==='kal'?root.TraakkPlanDel.memoBtn():''}<button class="tb" data-a="claude">${I.chat}<span>Spør Claude</span></button></div><div class="segc tabs2" role="tablist">${TABS.map(([k,t])=>`<button role="tab" data-a="tab:${k}" aria-selected="${st.tab===k}"${st.tab===k?' class="act"':''}>${t}</button>`).join('')}</div></div>${st.tab==='kal'?calendar():st.tab==='bib'?libTab():st.tab==='plan'?planTab():zoneTab()}`);
-  const n=st.ed?0:K.count(st.D),v=V(),show=!over&&!st.wz&&(st.ed?v.undo.length>0:n>0||v.undo.length>0&&st.tab==='kal');
+  const n=st.ed?0:K.count(st.D),v=V(),show=!over&&!st.wz&&(st.ed?v.undo.length>0:n>0||v.undo.length>0&&(st.tab==='kal'||st.tab===st.ut));
   bar.hidden=!show;
   if(show)put(bar,`<button class="ub" data-a="undo"${v.undo.length?'':' disabled'}>${I.undo}<span>Angre</span></button>${st.ed||!n?'':`<span class="bn"><b>${plural(n,'endring','endringer')}</b><small>${S.key?'ikke sendt':'bare på denne enheten'}</small></span><button class="btn" data-a="review">Se over${S.key?'<span> og send</span>':''}</button>`}`);
 }
@@ -150,9 +170,9 @@ const rng=m=>{const b=K.addDays(m,6),mo=x=>K.MND[+x.slice(5,7)-1].slice(0,3);ret
 let FX=null;                                           // CTL og ATL dag for dag, regnet ut når kalenderen tegnes
 const ctlOf=m=>{const r=FX&&FX.get(K.addDays(m,6));return r?Math.round(r.c):null};
 function strip(E,M,o={}){
-  const rc=o.plan?[]:around().filter(K.isRace).map(x=>K.addDays(BASE,K.diffDays(K.monday(x.date),st.ed.start))),pl=!!(o.plan||st.ed),cur=o.cur||V().mon,sums=M.map(m=>K.weekSum(E,pl?[]:st.acts,m)),now=K.monday(today()),val=s=>pl||s.mon>=now?s.plan:s.done,max=Math.max(5*3600,...sums.map(s=>Math.max(s.sec,s.doneSec)))*1.04,n=M.length,pct=i=>(i/n*100).toFixed(3)+'%';
+  const rc=o.plan?[]:around().filter(K.isRace).map(x=>root.TraakkPlanDel.dayOf(st.ed,x.date)).filter(n=>n!=null).map(n=>K.monday(K.addDays(BASE,n))),pl=!!(o.plan||st.ed),cur=o.cur||V().mon,sums=M.map(m=>K.weekSum(E,pl?[]:st.acts,m)),now=K.monday(today()),val=s=>pl||s.mon>=now?s.plan:s.done,max=Math.max(5*3600,...sums.map(s=>Math.max(s.sec,s.doneSec)))*1.04,n=M.length,pct=i=>(i/n*100).toFixed(3)+'%';
   const mo=[];M.forEach((m,i)=>{if(!pl){const end=K.addDays(m,6);if(i===0||end.slice(0,7)!==M[i-1].slice(0,7)&&+end.slice(8)<=7)mo.push([i,K.MND[+end.slice(5,7)-1].slice(0,3)])}else if(i%4===0)mo.push([i,String(i+1)])});
-  const bl=K.blocksOf(E).map(b=>{const a=Math.max(0,Math.floor(K.diffDays(K.monday(b.from),M[0])/7)),z=Math.min(n-1,Math.floor(K.diffDays(K.monday(b.to),M[0])/7));return z>=0&&a<n&&z>=a?`<button data-a="ev:${esc(b.key)}" style="left:${pct(a)};width:${pct(z-a+1)}" title="${esc(b.name)}" aria-label="Perioden ${esc(b.name)}">${esc(b.name)}</button>`:''}).join('');
+  const bl=K.blocksOf(E).map(b=>{const a=Math.max(0,Math.floor(K.diffDays(K.monday(b.from),M[0])/7)),z=Math.min(n-1,Math.floor(K.diffDays(K.monday(b.to),M[0])/7));return z>=0&&a<n&&z>=a?`<button data-a="ev:${esc(b.key)}" style="left:${pct(a)};width:${pct(z-a+1)}" title="${esc(b.name)}" aria-label="Perioden ${esc(b.name)}"><span>${esc(b.name)}</span></button>`:''}).join('');
   const i0=M.indexOf(cur),lb=m=>pl?'Uke '+(M.indexOf(m)+1):wkLbl(m);
   return `<div class="card2 ssn"><div class="blks">${bl}</div><div class="bars" data-strip>${i0>=0?`<i class="cur" style="left:${pct(i0)};width:${pct(Math.min(o.n||rows(),n-i0))}"></i>`:''}${sums.map((s,i)=>{const v=val(s),done=!pl&&s.mon<now;
     return `<button data-a="${o.act||'go'}:${s.mon}" tabindex="${s.mon===cur?0:-1}" class="${done||pl?'done':''}${s.mon===now&&!pl?' now':''}" aria-label="${lb(s.mon)}: ${hc(done?s.doneSec:s.sec)} ${done?'gjort av '+hc(s.sec)+' planlagt':'planlagt'}" title="${lb(s.mon)}: ${hc(done?s.doneSec:s.sec)}${done&&s.sec?' av '+hc(s.sec):''}">${done&&s.sec?`<u style="bottom:${(s.sec/max*100).toFixed(1)}%"></u>`:''}${s.race.length||rc.includes(s.mon)?`<b>${I.race}</b>`:''}${[...K.SPORTS,'other'].map(k=>v[k]?`<i class="c-${k}" style="height:${(v[k]/max*100).toFixed(1)}%"></i>`:'').join('')}</button>`}).join('')}</div>${root.TraakkPlanDel.fitChart(o.fit||FX,M,cur,o.n||rows(),lb)}<div class="mos">${mo.map(([i,t])=>`<span style="left:${pct(i)}">${t}</span>`).join('')}</div>${pl?'':'<p class="key"><i class="f"></i>gjort<i></i>planlagt<u></u>planen for uka</p>'}</div>`;
@@ -169,7 +189,7 @@ const blkTxt=(s)=>{if(!s.block.name)return '';const n=Math.round((K.diffDays(K.m
 function calendar(){
   const E=evs(),M=mondays(E),W=wide(),v=V(),now=K.monday(today());if(!v.mon)v.mon=now;
   if(st.ed&&!M.includes(v.mon))v.mon=M[M.length-1];
-  FX=root.TraakkPlanDel.fitDays(E,M,st.ed?{base:BASE,start:st.ed.start,link:root.TraakkPlanDel.linked(st.ed)}:null);
+  FX=root.TraakkPlanDel.fitDays(E,M,st.ed?{base:BASE,start:st.ed.start,at:st.ed.start&&(d=>root.TraakkPlanDel.dayAt(st.ed,K.diffDays(d,BASE))),link:root.TraakkPlanDel.linked(st.ed)}:null);
   const weeks=Array.from({length:rows()},(_,i)=>K.addDays(v.mon,7*i)).filter(m=>!st.ed||M.includes(m)),last=K.addDays(weeks[weeks.length-1],6);
   const from=st.ed?v.mon:v.mon<today()?today():v.mon,warn=from<=last?K.warnings(E,from,last,st.ed?[]:st.acts):[],used=new Set(E.map(e=>e.done).filter(Boolean)),free=st.ed?[]:st.acts.filter(a=>!used.has(a));
   const s0=sumOf(E,v.mon),nav=`<div class="wn"><button class="rb" data-a="wk:-1" data-nav="-1" aria-label="Uka før">${I.left}</button><div class="wt"><b>${W?(st.ed?wkLbl(v.mon)+(weeks.length>1?'–'+(K.diffDays(weeks[weeks.length-1],BASE)/7+1):''):cap(K.MND[+K.addDays(v.mon,3).slice(5,7)-1])+' '+K.addDays(v.mon,3).slice(0,4)):wkLbl(v.mon)}</b><small>${st.ed?'av '+st.ed.p.weeks+(!W&&real(v.mon)?' · '+rng(real(v.mon)):''):W?'':rng(v.mon)}</small></div><button class="rb" data-a="wk:1" data-nav="1" aria-label="Uka etter">${I.right}</button>
@@ -215,7 +235,7 @@ const spChips=(a='a')=>`<div class="chips spc" role="group" aria-label="Idrett">
 /* biblioteket ved siden av kalenderen på stor skjerm. Øktene dras rett inn på en dag */
 function sidePane(){const L=flt(library()).sort((a,b)=>b.fav-a.fav);return `<aside class="card2 sidep" aria-label="Bibliotek"><p class="hint">Dra en økt til en dag.</p>${spChips('a')}<div class="lrs">${L.slice(0,80).map(x=>libRow(x,'lib')).join('')||'<p class="hint">Ingen økter.</p>'}</div></aside>`}
 
-root.TraakkPlanDel={st,V,K,U,O,FG,th,cfg,saveZ,req,getEvents,load,loadFolders,keep,edit,undo,evs,find,put1,nm,pn,real,around,wId,mates,move,copy,del,bare,canMove,parsed,stepsOf,tagFor,tplEv,library,pickLib,addLib,setFav,isFav,favs,homeF,HOME,paint,mondays,wkLbl,rng,strip,stack,spLine,tagLine,sumOf,calendar,card,libRow,flt,spChips,cache,told,span,today,hc,plural,wide,CS,BASE,HID,stdLib,
+root.TraakkPlanDel={tell,lest,st,V,K,U,O,FG,th,cfg,saveZ,req,getEvents,load,loadFolders,keep,edit,undo,evs,find,put1,nm,pn,real,around,wId,mates,move,copy,del,bare,canMove,parsed,stepsOf,tagFor,tplEv,library,pickLib,addLib,setFav,isFav,favs,homeF,HOME,paint,mondays,wkLbl,rng,strip,stack,spLine,tagLine,sumOf,calendar,card,libRow,flt,spChips,cache,told,span,today,hc,plural,wide,CS,BASE,HID,stdLib,
   get C(){return C},get S(){return S},get Z(){return Z},get el(){return el},get body(){return body},get edBox(){return edBox},get bar(){return bar},
   init(ctx){C=ctx;S=ctx.S;el=ctx.root;Z=Object.assign({swim:{},cfg:{},pool:25,at:0},C.store.get('zones',{}));
     el.innerHTML='<div id="plB"></div><div id="plO" hidden></div><div id="plBar" role="region" aria-label="Endringer" hidden></div>';body=el.children[0];edBox=el.children[1];bar=el.children[2];st.mon=K.monday(today())}};

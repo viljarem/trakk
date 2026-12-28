@@ -125,14 +125,14 @@ module.exports=({ok,txt,settle})=>{
     const kjør=async()=>{await p.click('#bStart');await p.clock.runFor(7000);await settle(p);const m=Object.values((await dbGet(p,'kv','current')).segMap).map(x=>x.t);await p.click('#bStop');await p.click('#shOk');await inne(p);return m},maal=async(sp,n)=>{await lastInn(sp,n);return kjør()};
     const plan=async n=>{await hjem(p);await p.click('#bPlan');await p.waitForSelector('#plB .bars');await inne(p);await p.locator('.ev',{hasText:n}).first().click();await p.waitForSelector('#xs:not([hidden])');const r=[...(await p.innerText('#xsB')).matchAll(/(?:rampe|I\d) · (.+)/g)].map(x=>x[1]);await p.keyboard.press('Escape');await inne(p);return r};
     /* målet i økta skal være midt i området Planlegg viser. Tempo sammenlignes som fart */
-    const tall=t=>/km\/t/.test(t)?+t.match(/([\d.]+) km\/t/)[1]:parseFloat(t),midt=t=>{const v=t.split('–').map(x=>{const m=x.match(/^(\d+):(\d+)/);return m?3600/(m[1]*60+ +m[2]):parseFloat(x)});return (v[0]+v[v.length-1])/2};
+    const tall=t=>/km\/t/.test(t)?+t.match(/([\d,]+) km\/t/)[1].replace(',','.'):parseFloat(t),midt=t=>{const v=t.split('–').map(x=>{const m=x.match(/^(\d+):(\d+)/);return m?3600/(m[1]*60+ +m[2]):parseFloat(x)});return (v[0]+v[v.length-1])/2};
     const like=(m,r)=>m.length===r.length&&m.every((t,i)=>Math.abs(tall(t)-midt(r[i]))<=(/km/.test(t)?.1:1));
     const nede={m:'GET',path:/./,n:99,how:500};y.fail.push(nede);await p.reload();await inne(p);const p0=await stolper('run',L);nede.n=0;await back(p,1);
     const p1=await stolper('run',L),p2=await stolper('bike',B);
     ok(p1==='60.8–86 #8e8e93,81–81 #0a84ff,105–105 #ffd60a,118.7–118.7 #ff9f0a,80.5–80.5 #0a84ff,73–73 #8e8e93,54.7–54.7 #0a84ff,67.9–67.9 #30d158,86–60.8 #8e8e93,75–75 #8e8e93','løp: sonene i en økt har grensene fra intervals.icu, og farge etter sonen',p1);
     ok(p2==='61–61 #0a84ff,97.5–97.5 #ffd60a,159–159 #ff453a,40–90 #0a84ff','sykkel har sine egne grenser',p2);
     const m2=await maal('run',L),r2=await plan(L),m3=await maal('bike',B),r3=await plan(B);
-    ok(m2.join()==='235 W,259 W,336 W,380 W,5:48 /km (10.4 km/t),6:24 /km (9.4 km/t),146 bpm,154 bpm,235 W,240 W'&&like(m2,r2),'målet er midt i området Planlegg viser, også for puls i prosent av makspulsen',m2.join()+' · '+r2.join());
+    ok(m2.join()==='235 W,259 W,336 W,380 W,5:48 /km (10,4 km/t),6:24 /km (9,4 km/t),146 bpm,154 bpm,235 W,240 W'&&like(m2,r2),'målet er midt i området Planlegg viser, også for puls i prosent av makspulsen',m2.join()+' · '+r2.join());
     ok(m3.join()==='159 W,254 W,413 W,169 W'&&like(m3,r3)&&r2[0]==='195–275 W'&&r2[8]==='275–195 W','det samme på sykkel, og en rampe går fra bunn til topp eller motsatt vei',m3.join()+' · '+r3.join());
     ok(p0===p1,'grensene huskes på enheten, så de gjelder også uten nett',p0);
     /* bare sonene endres. Økta som er valgt, følger med, og Tråkk sier ingenting om terskler */
@@ -141,7 +141,7 @@ module.exports=({ok,txt,settle})=>{
     /* egen terskelpuls: sonene flytter seg like mye */
     await inn(p,'run');await skriv(p,'sLthr','182');const m5=await maal('run',L);ok(m5[6]==='152 bpm'&&m5[7]==='154 bpm'&&m5[1]==='253 W'&&like(m5,await plan(L)),'pulssonene følger terskelpulsen du skriver inn, og makspulsen står',m5.join());
     for(const o of y.sport.slice(0,2))o.power_zones=o.pace_zones=o.hr_zones=o.max_hr=null;await back(p,1);const m6=await maal('run',L);
-    ok(m6[1]==='208 W'&&m6[4]==='5:39 /km (10.6 km/t)'&&m6[6]==='155 bpm'&&m6[7]==='160 bpm'&&like(m6,await plan(L))&&(await stolper('bike',B)).startsWith('65–65 '),'uten soner der gjelder standarden, den samme i økta og i Planlegg',m6.join());
+    ok(m6[1]==='208 W'&&m6[4]==='5:39 /km (10,6 km/t)'&&m6[6]==='155 bpm'&&m6[7]==='160 bpm'&&like(m6,await plan(L))&&(await stolper('bike',B)).startsWith('65–65 '),'uten soner der gjelder standarden, den samme i økta og i Planlegg',m6.join());
     await shut(p);
   }
 };

@@ -4,7 +4,7 @@ Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i net
 
 - Styrer smartrulle via Bluetooth FTMS: ERG (fast watt) og stigning. Laget for Elite Suito-T, men skal virke med andre ruller som støtter FTMS
 - Pulsbelte og wattmåler via standard Bluetooth. Sensorer som faller ut, kobles til igjen av seg selv
-- Zwift Click (v1 og v2): + / − justerer watt (fri sykling) eller intensitet (økt)
+- Zwift Click (v1 og v2): + / − justerer watt (ERG) eller intensitet (økt), og girer i Stigning og på ruter
 - Planlagte økter fra intervals.icu hentes av seg selv (i dag og sju dager fram), eller import av .zwo-filer
 - Tersklene følger intervals.icu, så de er like på alle enhetene dine
 - Ruter tegnet i kart, med motstand etter terreng og virtuelle gir (Click eller Di2)
@@ -23,7 +23,7 @@ Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i net
 
 Åpne siden i Chrome eller Edge. Safari og Firefox støtter ikke Web Bluetooth. Styrkemodusen trenger ikke Bluetooth og virker i alle nettlesere.
 Velg sykkel, løp, styrke eller Planlegg på forsiden. «‹ Tråkk» øverst tar deg tilbake dit, når ingen økt pågår.
-Legg inn FTP og intervals.icu API-nøkkel under Innstillinger. Nøkkelen lagres bare lokalt i nettleseren. Under feltet står det om intervals.icu godtok den.
+Legg inn FTP og intervals.icu API-nøkkel under Innstillinger, som ligger inne i Sykkel, Løp og Styrke. Nøkkelen kan også legges inn med «Legg inn nøkkel» i Planlegg. Nøkkelen lagres bare lokalt i nettleseren. Under feltet står det om intervals.icu godtok den.
 
 - Tilbake-knappen i nettleseren, og på Android, går til forsiden og ikke ut av Tråkk. Mens en økt går, blir du stående i økta.
 - Et tallfelt tar bare imot tall som gir mening. Skriver du noe annet, sier Tråkk hva feltet tåler, og det gamle tallet blir stående.
@@ -40,9 +40,10 @@ Trykk på en sensor øverst, og velg den i listen nettleseren viser. Nettleseren
 - **Grå prikk:** ikke valgt. Får Tråkk ikke kontakt med en sensor du velger, står det hva du kan prøve.
 - Faller wattmåleren ut, brukes watt fra rulla, og omvendt. Faller Stryd ut, fortsetter løpeøkta med farten du hadde.
 - Bare én app om gangen kan styre rulla. Nekter den Tråkk å styre, vises watt og kadens likevel, og Tråkk tar over når den andre appen har sluppet den.
-- I pause og når økta er over, går rulla ned til høyst halvparten av FTP. Når du fortsetter, får den målet tilbake.
+- I pause og når økta er over, går rulla i ERG ned til høyst halvparten av FTP. I Stigning og på ruter blir det flatt. Når du fortsetter, får den målet tilbake.
 - Skjermen holdes våken mens økta går, og et kvarter inn i en pause.
 - Click v1 er én knapp. Click v2 er to løse knapper: koble til den høyre, der + øker og B senker. Den venstre er låst av Zwift, og slutter å sende etter rundt et minutt hvis den ikke har vært koblet til Zwift-appen det siste døgnet.
+- Med Click eller Di2 girer du i Stigning, på ruter og i frie steg. I ERG endrer knappene watt, og i en økt intensiteten.
 - Click og Di2 legger seg til å sove når de ikke brukes. Trykk én gang for å vekke dem, så er de tilbake etter et øyeblikk.
 - På Android glemmer Chrome en sensor som har vært borte i noen minutter. Trykk på den og søk på nytt.
 
@@ -52,19 +53,21 @@ Virker en sensor ikke som den skal, trykk «Kopier logg» nederst under Innstill
 
 Kalenderen viser det som er planlagt og det som er gjort, uke for uke, med tid per idrett. Med API-nøkkelen lagt inn hentes kalenderen din fra intervals.icu. Uten nøkkel virker alt på enheten, og kan sendes senere.
 
-**Trygg redigering.** Alt du endrer, ligger som et utkast på enheten til du trykker «Se over». Der står nøyaktig hva som blir nytt, endret og fjernet, og hver endring kan angres. Først når du trykker «Send», endres noe på intervals.icu. Er en økt endret der i mellomtiden, stopper Tråkk og viser det. Blir forbindelsen borte underveis, kan du prøve igjen uten at noe legges inn to ganger. Tråkk kontrollerer at øktene ble lest riktig, og viser feil fra klokka på økta.
+**Trygg redigering.** Alt du endrer, ligger som et utkast på enheten til du trykker «Se over». Der står nøyaktig hva som blir nytt, endret og fjernet, og hver endring kan angres. Først når du trykker «Send», endres noe på intervals.icu. Er en økt endret der i mellomtiden, stopper Tråkk og viser det. Blir forbindelsen borte underveis, kan du prøve igjen uten at noe legges inn to ganger. Tråkk kontrollerer at øktene ble lest riktig, og viser feil fra klokka på økta. Står Tråkk åpen i flere vinduer, følger utkastet og notatene med i alle, og det du gjør i ett, blir ikke borte om et annet sender samtidig. Et ark som står åpent, regnes ut på nytt før noe endres.
 
-- **Én økt:** trykk + på en dag. Skriv økta kjapt («15 min I1, 4 x 8 min I3 p 2 min, 10 min I1»), start med et forslag, eller sett den sammen av steg. Lengde og innsats kan dras rett i grafen. «Start nå» åpner dagens økt på rulla, på mølla eller i styrkeloggen.
-  - Kjappskrivingen leser også «10 x 400 m på 1:30 p 60 s», «6 x 30/30», «1 t 15 rolig» og fart som «5 km 4:30/km». Det Tråkk ikke forstår, står som «Forstår ikke», så ingenting blir gjettet eller borte.
+- **Én økt:** trykk + på en dag. Skriv økta kjapt («15 min I1, 4 x 8 min I3 p 2 min, 10 min I1»), start med et forslag, eller sett den sammen av steg. Lengde og innsats kan dras rett i grafen. «Åpne økta» gjør økta klar på rulla eller mølla, og ▶ starter den. En styrkeøkt begynner med «Start nå».
+  - Kjappskrivingen leser også «10 x 400 m på 1:30 p 60 s», «6 x 30/30», «1 t 15 rolig» og fart som «5 km 4:30/km». To nabosoner kan skrives sammen («4 x 8 min I3–I4»), og pausen kan stå før eller etter innsatsen. Målet kan stå først («I4: 6 x 3 min») eller for seg selv etter et komma («60 min I2, 90 rpm»). «p 90» er sekunder og «p 3» er minutter.
+  - Det Tråkk ikke forstår, står som «Forstår ikke», så ingenting blir gjettet eller borte. Det gjelder også det som kan bety to ting («2 x 20 min p 15»), det som bare er telt («6 stigningsløp»), en del av steget foran («2 t, siste 30 min I3») og avgangstider i svøm. Flere sett rundt et sett («3 sett 10 x 40/20»), soner langt fra hverandre og rampe setter du sammen av steg i stedet.
+  - I svøm blir ord som bein, pull, padler og teknikk med i teksten på steget.
   - Navnet lages av innholdet, som «3 × 12 min I3 + 6 × 30/30 s I5», til du skriver et eget.
   - Et tall byggeren ikke kan bruke, endrer ingenting, og «Ferdig» lagrer ikke før feltet er rettet.
 - **Svøm:** skriv eller velg meter, antall, fart, hvile, svømmeart og utstyr. Tråkk skriver riktig tekst for intervals.icu, med bassenglengden, og legger farten i teksten så den vises på klokka.
 - **Styrke:** trykk på en muskel på figuren, så får du øvelsene som trener den. Figuren viser hva økta dekker, og hva som mangler.
 - **Brick:** sykkel og løp rett etter hverandre. De to flyttes sammen, også når du endrer dagen i byggeren.
-- **Kalenderen:** dra økter mellom dager (hold inne på berøringsskjerm, når siden står stille), eller bruk «Flytt til …». En hviledag skyver øktene til første ledige dag, og ved ferie eller sykdom velger du om øktene skal flyttes, tas bort eller bli stående. Tråkk sier fra om to harde dager på rad, tung beinstyrke dagen før en hard økt, og uker som øker for mye: over 30 % mer belastning enn snittet av de tre ukene før, og minst 15 % over den tyngste av dem. Perioder i årshjulet åpnes med et trykk, og lange oppføringer fra kalendere du abonnerer på, står på hver av dagene.
+- **Kalenderen:** dra økter mellom dager (hold inne på berøringsskjerm, når siden står stille), eller bruk «Flytt til …». En hviledag skyver øktene til første ledige dag, og ved ferie eller sykdom velger du om øktene skal flyttes, tas bort eller bli stående. Tråkk sier fra om to harde dager på rad, tung beinstyrke dagen før en hard økt, og uker som øker for mye: over 30 % mer belastning enn snittet av de tre ukene før, og minst 20 % over den tyngste av dem. Perioder i årshjulet åpnes med et trykk, og lange oppføringer fra kalendere du abonnerer på, står på hver av dagene.
 - **Bibliotek:** egne økter, favoritter, styrkemaler, standardøkter og øktene fra mappene dine på intervals.icu. Dra dem inn i kalenderen, eller legg dem rett i planen du har åpen.
 - **Planer:** velg mål og dato, så regnes planen bakover i grunntrening, bygging og nedtrapping. «Dupliser», ved hver plan i lista og inne i planen, gir deg en egen kopi av en plan, også en som er delt med deg, og den kan du bygge videre på. En delt plan endres aldri. Dine egne planer kan også endres der de ligger: bare det du har endret, sendes, og først når du har sett over. Uker kan kopieres, settes inn og tas ut. Velg når planen starter, så vises jobb og andre kalendere du abonnerer på i intervals.icu, ferie og konkurranser på dagene mens du bygger. Planen legges i kalenderen fra uka du velger, eller slik at den slutter på en bestemt dato, og kan tas ut igjen samlet.
-  - Timene går jevnt opp mot toppen, aldri mer enn ti prosent fra uke til uke, med tre uker opp og én lett. Nedtrappingen regnes i dager fram mot konkurransen. Veiviseren viser timene per idrett, og legger styrke etter en hard økt, aldri tung beinstyrke dagen før intervaller.
+  - Timene går jevnt opp mot toppen, med tre uker opp og én lett. De øker aldri mer enn ti prosent fra den siste fulle uka, og ikke i den første fulle uka av en ny periode, for da blir øktene hardere. Nedtrappingen regnes i dager fram mot konkurransen. Veiviseren viser timene per idrett, og legger styrke etter en hard økt, aldri tung beinstyrke dagen før intervaller.
   - Starter planen i uka du er i, legges ikke øktene på dagene som er passert, inn. Står konkurransen alt i kalenderen den dagen, legges den ikke inn en gang til.
   - Angrer du etter at planen er lagt i kalenderen eller lagret, åpnes planen igjen, så ingenting er borte.
   - Ved ferie eller sykdom beholder «Skyv alt» ukedagene, og lar de siste fjorten dagene før konkurransen stå.
@@ -72,9 +75,9 @@ Kalenderen viser det som er planlagt og det som er gjort, uke for uke, med tid p
   - Bare det som er nytt, endret eller tatt ut av planen, blir endret i kalenderen. Det som er gjort eller passert, røres ikke.
   - Har du flyttet, endret eller tatt ut en økt i kalenderen selv, blir den stående. Er den samme økta også endret i planen, velger du hvilken som gjelder.
   - Du kan legge inn bare de første ukene, for eksempel til og med uke 4, og resten når de er klare. Tråkk foreslår ukene du har jobbet med siden sist.
-  - Er planen skjøvet hele uker i kalenderen, kommer de neste ukene rett etter.
+  - Er planen skjøvet hele uker i kalenderen, kommer de neste ukene rett etter. Går den da forbi konkurransen, sier Tråkk hvor mange uker du bør ta bort.
   - En økt du legger til i kalenderen underveis, kan tas med i planen. Da gjelder «Ta ut» den også.
-  - Koblingen ligger på enheten. På en annen enhet, og for planer som ble lagt inn før versjon 1.1, finner Tråkk planen ut fra øktene som ligger der. Er noe ulikt, spør den før den endrer.
+  - Koblingen ligger på enheten. På en annen enhet, og for planer som ble lagt inn før versjon 1.1, finner Tråkk planen ut fra øktene som ligger der. Er noe ulikt, spør den før den endrer. Uker som er lagt inn fra en annen enhet, kjennes igjen, så de ikke blir doble, og kalenderen hentes på nytt når du kommer tilbake til Tråkk.
 - **Notat:** en lapp til deg selv, med enkel Markdown og huskeliste, for det du tenkte mens du planla. Ett for hver plan, og ett for kalenderen. Det lagres av seg selv, ligger bare på enheten og sendes aldri. Dupliserer du planen, blir notatet med.
 - **CTL og ATL:** grafen under ukene viser CTL (kondisjon) og ATL (tretthet) framover, og hver uke viser CTL ved slutten av uka. Tallene fram til i går kommer fra intervals.icu. Derfra regnes det på samme måte som der, med belastningen av det som er planlagt, og på nytt når du flytter, endrer eller tar bort en økt. Økter uten beregnet belastning, som styrke, teller ikke med. Pek på eller dra langs grafen for å lese av en dag.
 - **Konkurransedag:** mål per etappe, bytter, tid underveis og en ernæringsplan med tidspunkt for drikke og gel. Farten som foreslås på sykkel, er regnet fra FTP og vekt på flat vei, og er et utgangspunkt du retter selv. Det du skriver selv i beskrivelsen, blir stående som notat.
@@ -88,7 +91,7 @@ En økt som Tråkk leser annerledes enn intervals.icu, åpnes som tekst, og det 
 
 ## Planlagte økter
 
-Planlegg øktene i Tråkk eller på intervals.icu. Når API-nøkkelen er lagt inn, henter Tråkk øktene fra i dag og sju dager fram av seg selv: når appen åpnes, når du kommer tilbake til den, og når du går til forsiden. Forsiden viser neste økt for hver sport. «Hent fra intervals.icu» under Økter henter på nytt med en gang.
+Planlegg øktene i Tråkk eller på intervals.icu. Når API-nøkkelen er lagt inn, henter Tråkk øktene fra i dag og sju dager fram av seg selv: når appen åpnes, når du kommer tilbake til den, og når du går til forsiden. Forsiden viser neste økt for hver sport, og inne i Sykkel og Løp ligger dagens økt klar i stegpanelet: trykk på den, og så ▶. «Hent fra intervals.icu» under Økter henter på nytt med en gang.
 
 - Tråkk husker planen på enheten, så den finnes også uten nett.
 - En planlagt økt du har gjort i Tråkk, merkes «gjort» og kobles til planen når den lastes opp.
@@ -146,7 +149,7 @@ I FIT-fila har pusten de samme feltnavnene som i Tymewears egne filer (`tyme_min
 
 ## Løping på mølle
 
-Velg «Løp» øverst. Koble til Stryd, pulsbelte og eventuelt pustesensoren.
+Velg «Løp» på forsiden. Koble til Stryd, pulsbelte og eventuelt pustesensoren.
 Terskeltempo, terskelwatt og terskelpuls hentes fra intervals.icu (se «Terskler»). Uten API-nøkkel legger du dem inn under Innstillinger.
 Uten Stryd bruker Tråkk farten du stiller inn med + / −, også i wattsteg. I en økt med tempomål viser Tråkk hvilken fart du skal stille mølla på, både for steget du er i og for det neste.
 Et Android-nettbrett i Chrome ved mølla fungerer fint, stående eller liggende.
@@ -154,10 +157,11 @@ Et Android-nettbrett i Chrome ved mølla fungerer fint, stående eller liggende.
 
 ## Styrke og kjerne
 
-Velg «Styrke» øverst. Start fra en mal, for eksempel den ferdige beinøkta «Ettbeins beinstyrke», fra en styrkeøkt du har planlagt på intervals.icu, eller med en tom økt der du velger øvelsene underveis.
+Velg «Styrke» på forsiden. Start fra en mal, for eksempel den ferdige beinøkta «Ettbeins beinstyrke», fra en styrkeøkt du har planlagt på intervals.icu, eller med en tom økt der du velger øvelsene underveis.
 
 - Hver øvelse viser hva du gjorde sist, og et forslag til i dag. Klarte du alle arbeidssettene sist, går vekta opp ett steg (2,5 kg, kan endres under Innstillinger). Uten vekt foreslås én rep mer, og i tidsøvelser fem sekunder mer. Er det over åtte uker siden sist, foreslås det samme som sist.
 - Kryss av settet når det er gjort. Pausen starter av seg selv, og når den er over, piper Tråkk og sier hva som er neste. Planke og andre tidsøvelser har egen tidtaker med fem sekunders nedtelling. Er øvelsen per side, får du fem sekunder til å bytte, og så samme tid en gang til.
+- Trykk på nummeret foran et sett for å merke det som oppvarming. Da teller det ikke som arbeidssett.
 - Tar du øvelsene i en annen rekkefølge, følger «neste» med: videre i øvelsen du sist krysset av i, så øvelsene etter den, og til slutt de du hoppet over. Forslaget til neste gang går bare opp når alle settene som var planlagt, er gjort.
 - Statistikk viser beste resultat for hver øvelse: anslått 1RM for øvelser med vekt, flest reps med kroppsvekt, og lengste tid. Trykk på en øvelse for å se utviklingen over tid og alle gangene. Under en økt kommer du dit ved å trykke på navnet til øvelsen.
 - I «Pull-ups med avlastning» skriver du hvor mange kilo apparatet hjelper med. Det vises som −20 kg, teller ikke som volum, og mindre avlastning enn før er rekord.
@@ -226,7 +230,7 @@ npm test                       # alt, tre deler om gangen
 npm test -- tilkobling rulle   # bare noen deler
 ```
 
-Delene er `sykkel`, `ruter`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `soner`, `tyme`, `terskler`, `oktsoner`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `claude`, `planlegg`, `bygger`, `plansending`, `planer`, `planretting`, `dupliser`, `egenplan`, `kalenderplan`, `pagaende`, `utkastplan`, `notatctl`, `planmobil`, `uttover`, `ramme`, `motor`, `maskin` og `logg`.
+Delene er `sykkel`, `ruter`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `soner`, `tyme`, `terskler`, `oktsoner`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `claude`, `planlegg`, `bygger`, `plansending`, `planer`, `planretting`, `dupliser`, `egenplan`, `kalenderplan`, `pagaende`, `utkastplan`, `notatctl`, `planmobil`, `uttover`, `ramme`, `toenheter`, `ferieplan`, `tovinduer`, `vinduplan`, `dagensokt`, `styrkekryss`, `knappekryss`, `faner`, `motor`, `maskin` og `logg`.
 
 Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. Enhetene oppfører seg som i Chrome: de kan falle ut, henge, svare feil eller tregt, og rulla svarer på hver kommando. Testene kontrollerer at Tråkk kobler til igjen, at ingen gamle verdier blir stående, og at rulla får riktig mål. De kontrollerer også klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, import og statistikk, og at FIT-filene kan leses av Garmins offisielle leser. I tillegg kontrollerer de øktvisningen på nettbrett, stående og liggende: at alt får plass uten rulling, stegpanelet og teksten fra økta.
 
@@ -235,6 +239,8 @@ Planlegg testes mot et liksom-intervals.icu (`tests/icu.js`) med oppdiktede økt
 Sonene i grafen testes ved å lese bildet av den (`tests/soner.js`): ved 165 slag og terskel 170 skal punktet for pulsen ligge midt i I3. Soneprofilene (`tests/tyme.js`) testes mot det samme liksom-intervals.icu, med reglene nettsiden deres har for dem. Tersklene (`tests/terskler.js`) testes med flere enheter på samme konto: at alle får de samme tallene, at egne tall blir stående, og at ingenting byttes mens en økt pågår eller du skriver i et felt. Delen `oktsoner` ser at «Z2» gir det samme i øktlista, i økta og i Planlegg.
 
 Ruter testes mot liksomtjenester (`tests/ruter.js`) som kan være trege, opptatt eller borte, og med oppdiktet terreng: bruer, tunneler, ferge, juv og riksgrense.
+
+`tests/kryss.js` tar det som skjer på tvers: to enheter, to vinduer, svar som blir borte, en økt som går i to faner, ferie midt i en plan, og skjemaer som lukkes før de er lagret.
 
 `uttover` ser økta fra setet: stegnavn, tråkkfrekvens, økter uten steg og oppsummeringen. Delene i `tests/v1.js` tar kantene rundt:
 

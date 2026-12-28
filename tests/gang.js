@@ -8,14 +8,14 @@ const J=JSON.stringify;
    – en ny oppdatering rett etterpå har ingenting å gjøre */
 function anySync(rounds,seed){
   const R=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff,pick=a=>a[Math.floor(R()*a.length)],int=(a,b)=>a+Math.floor(R()*(b-a+1)),T='2027-01-13',M=K.monday(T);
-  const TXT=['- 1h 65-75%','- 30m Z2 Pace','Tekst\n\n- 15m 60%\n\n3x\n- 8m 90%\n- 2m 50%','','Bare tekst'];let u=0,asks=0,mods=0,found=0;
-  const uid=()=>'trakk-abcdefgh-'+(++u),item=d=>{const n=R()<.12;return {day:d,days:n?pick([1,7,14]):1,cat:n?'NOTE':'WORKOUT',type:n?'':pick(['Ride','Run','WeightTraining']),name:pick(['Rolig','Terskel','Lang','Styrke']),desc:pick(TXT),sec:n?0:pick([0,1800,3600]),dist:0,load:null,tags:pick([[],['lett'],['hard','x']]),indoor:R()<.2,target:'AUTO',carbs:pick([null,60]),color:null}};
-  const main=x=>J([x.cat,x.type,x.name,x.desc.trim(),(x.tags||[]).slice().sort(),!!x.indoor,x.carbs||null]),evL=e=>J([e.date,K.diffDays(e.end,e.date)+1])+main(e),itL=(s,x)=>J([K.addDays(s,x.day),x.days])+main(x);
+  const TXT=['- 1h 65-75%','- 30m Z2 Pace','Tekst\n\n- 15m 60%\n\n3x\n- 8m 90%\n- 2m 50%','','Bare tekst'];let u=0,asks=0,mods=0,found=0,other=0,twins=0;
+  const S0=seed,uid=()=>'trakk-abcdefgh-'+S0+'x'+(++u),item=d=>{const n=R()<.12;return {day:d,days:n?pick([1,7,14]):1,cat:n?'NOTE':'WORKOUT',type:n?'':pick(['Ride','Run','WeightTraining']),name:pick(['Rolig','Terskel','Lang','Styrke']),desc:pick(TXT),sec:n?0:pick([0,1800,3600]),dist:0,load:null,tags:pick([[],['lett'],['hard','x']]),indoor:R()<.2,target:'AUTO',carbs:pick([null,60]),color:null}};
+  const main=x=>J([x.cat,x.type,x.name,x.desc.trim(),(x.tags||[]).slice().sort(),!!x.indoor,x.carbs||null]),evL=e=>J([e.date,K.diffDays(e.end,e.date)+1])+main(e),itL=(s,x)=>J([K.addDays(s,x.day+(x.off||0)),x.days])+main(x);
   for(let t=0;t<rounds;t++)try{
     const W=int(1,6),start=K.addDays(M,7*int(-3,2)),p={name:'Plan',note:'',weeks:W,race:null,items:Array.from({length:int(1,18)},()=>item(int(0,7*W-1))).sort((a,b)=>a.day-b.day)},to=R()<.3?int(1,W):0;
     let base=[],D=K.EMPTY(),id=100;const cal=()=>K.view(base,D).map(e=>({...e,done:e.fin||null})),put=e=>base.push({...e,id:++id,key:'e'+id});
     for(let i=int(0,4);i--;)put({uid:'annet-'+i,cat:'WORKOUT',type:'Ride',name:'Egen økt',desc:'',sec:3600,dist:0,load:null,tags:[],indoor:false,target:'AUTO',carbs:null,time:'00:00:00',date:K.addDays(M,int(-10,30)),end:''});for(const e of base)e.end=e.date;
-    const own=J(base),opt=(s,n)=>({start:s,to:n,today:T,uid,tag:null}),keep=(r,p,s,n)=>({name:p.name,start:s,weeks:p.weeks,to:n,items:r.items});
+    const own=J(base),opt=(s,n)=>({g:'abcdefgh',start:s,to:n,today:T,uid,tag:null}),keep=(r,p,s,n)=>({name:p.name,start:s,weeks:p.weeks,to:n,items:r.items});
     const r0=K.planSync({start,items:[]},p,cal(),opt(start,to));if(r0.mod.length||r0.del.length||r0.ask.length)return 'runde '+t+': en ny plan endrer noe som ligger der';
     for(const a of r0.add)put({...a.ev});let L=keep(r0,p,start,to);
     /* alt fram til i går lå der alt fra før. Noe av det er gjort */
@@ -33,29 +33,37 @@ function anySync(rounds,seed){
     const was0=new Map(base.map(e=>[e.key,e])),mineF=e=>['name','date'].filter(k=>was0.get(e.key)&&was0.get(e.key)[k]!==e[k]),bef=new Map(before.map(e=>[e.key,e]));
     for(const a of r.mod){const f=mineF(bef.get(a.key)).find(k=>k in a.patch);if(f)return 'runde '+t+': bytter '+f+' som du har endret i kalenderen, uten å spørre'}
     for(const a of r.del)if(mineF(bef.get(a.key)).length)return 'runde '+t+': tar ut en økt du har endret i kalenderen, uten å spørre';
-    for(const a of r.add){const x=L.items.find(x=>x.u&&!bef.has('n'+x.u)&&!before.some(e=>e.uid===x.u)&&K.addDays(L.start,x.day)===a.date&&x.name===a.name&&x.desc===a.ev.desc&&x.type===a.ev.type);if(x&&s2===start&&!q.items.some(y=>y!==x&&y.day===x.day&&y.name===x.name&&y.desc===x.desc))return 'runde '+t+': legger inn igjen en økt du har tatt ut av kalenderen'}
+    for(const a of r.add){const x=L.items.find(x=>x.u&&!bef.has('n'+x.u)&&!before.some(e=>e.uid===x.u)&&K.addDays(L.start,x.day+(x.off||0))===a.date&&x.name===a.name&&x.desc===a.ev.desc&&x.type===a.ev.type);if(x&&s2===start&&!q.items.some(y=>y!==x&&y.day===x.day&&y.name===x.name&&y.desc===x.desc))return 'runde '+t+': legger inn igjen en økt du har tatt ut av kalenderen'}
     for(const l of [r.add,r.mod,r.del,...(use?[r.ask]:[])])for(const a of l){if(a.k==='add')D.add[a.ev.key]=a.ev;else if(a.k==='mod')K.change(D,base,a.key,a.patch);else K.remove(D,a.key,base)}
     const now=cal(),fixed=e=>e.done||e.end<T||!/^trakk/.test(e.uid),old=l=>l.filter(e=>fixed(e)).map(e=>e.uid+evL(e)).sort().join('\n');
     const cut=new Set([...r.del,...r.ask].filter(a=>a.patch&&a.patch.end&&!a.patch.date).map(a=>a.key));      // perioder som er avsluttet i går, er nå passert
     if(old(before)!==now.filter(e=>fixed(e)&&!cut.has(e.key)).map(e=>e.uid+evL(e)).sort().join('\n'))return 'runde '+t+': noe som er gjort, passert eller ditt eget, er endret';
     if(J(now.filter(e=>/^annet/.test(e.uid)).map(({done,...e})=>e))!==J(JSON.parse(own).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id)))return 'runde '+t+': en økt utenom planen er endret';
     const L2=keep(r,q,s2,to2),live=new Map(now.map(e=>[e.uid,e]));
-    for(const x of L2.items){const d=K.addDays(s2,x.day),z=K.isW(x)?d:K.addDays(d,x.days-1),e=x.u&&live.get(x.u);if(to2&&Math.floor(x.day/7)>=to2){if(x.u)return 'runde '+t+': en økt etter siste uke som skulle inn';continue}if(z<T)continue;
+    for(const x of L2.items){const d=K.addDays(s2,x.day+(x.off||0)),z=K.isW(x)?d:K.addDays(d,x.days-1),e=x.u&&live.get(x.u);if(to2&&Math.floor(x.day/7)>=to2){if(x.u)return 'runde '+t+': en økt etter siste uke som skulle inn';continue}if(z<T)continue;
       if(e&&fixed(e))continue;const was=[...touched].some(k=>k===x.u);
       if(!e){if(was)continue;if(use||!r.ask.some(a=>a.k==='add'&&a.ev.uid===x.u))return 'runde '+t+': mangler '+itL(s2,x)}
       else if(evL(e)!==itL(s2,x)&&(use?!was:!was))return 'runde '+t+': ulik\n'+evL(e)+'\n'+itL(s2,x)}
     const mine=new Set(L2.items.map(x=>x.u)),extra=now.filter(e=>/^trakk/.test(e.uid)&&!fixed(e)&&!mine.has(e.uid)&&!r.ask.some(a=>a.key===e.key));if(extra.length)return 'runde '+t+': noe som er tatt ut av planen, ligger igjen: '+extra.map(evL).join();
     const r2=K.planSync(L2,q,now,opt(s2,to2));if(r2.add.length+r2.mod.length+r2.del.length+r2.ask.length)return 'runde '+t+': noe igjen å gjøre etterpå: '+J({add:r2.add,mod:r2.mod,del:r2.del,ask:r2.ask});
+    /* hentes kalenderen på nytt, er utkastet som før. Har en annen enhet lagt inn det samme imens, blir ingenting dobbelt, og planen kjenner øktene igjen */
+    {const cl=x=>JSON.parse(J(x)),all=(b,D)=>K.view(b,D).map(e=>evL(e)).sort().join('\n'),b8=cl(base),D8={...cl(D),links:{abcdefgh:cl(L2)}},a8=all(b8,D8),n8=Object.keys(D8.add).length;if(K.rebase(b8,D8).dup||all(b8,D8)!==a8)return 'runde '+t+': utkastet endres når kalenderen hentes på nytt';
+      const b9=[...cl(base),...Object.values(cl(D.add)).map((e,i)=>({...e,uid:'trakk-abcdefgh-o'+i,id:5000+i,key:'e'+(5000+i),isNew:undefined}))],D9={...cl(D),links:{abcdefgh:cl(L2)}},d9=K.rebase(b9,D9).dup,u9=new Set(K.view(b9,D9).map(e=>e.uid));
+      if(d9!==n8||all(b9,D9)!==a8||L2.items.some((x,i)=>x.u&&live.has(x.u)&&!u9.has(D9.links.abcdefgh.items[i].u)))return 'runde '+t+': økter fra en annen enhet blir doble eller mister koblingen til planen: '+[d9,n8];if(d9)twins++}
     /* du kan alltid få kalenderen helt lik planen igjen */
     const r4=K.planSync({...L2,items:L2.items.map(x=>({...x,q:1}))},q,now,opt(s2,to2));if(r4.add.length||r4.mod.length||r4.del.length)return 'runde '+t+': retter kalenderen uten å spørre';
     const b5=base.map(e=>({...e})),D5=JSON.parse(J(D));for(const a of r4.ask){if(a.k==='add')D5.add[a.ev.key]=a.ev;else if(a.k==='mod')K.change(D5,b5,a.key,a.patch);else K.remove(D5,a.key,b5)}
-    const l5=new Map(K.view(b5,D5).map(e=>[e.uid,e]));for(const x of r4.items){const d=K.addDays(s2,x.day),z=K.isW(x)?d:K.addDays(d,x.days-1);if(z<T||to2&&Math.floor(x.day/7)>=to2)continue;const c=x.u&&live.get(x.u);if(c&&fixed(c))continue;const e=l5.get(x.u);if(!e||evL(e)!==itL(s2,x))return 'runde '+t+': kalenderen blir ikke lik planen: '+itL(s2,x)+' / '+(e&&evL(e))}
+    const l5=new Map(K.view(b5,D5).map(e=>[e.uid,e]));for(const x of r4.items){const d=K.addDays(s2,x.day+(x.off||0)),z=K.isW(x)?d:K.addDays(d,x.days-1);if(z<T||to2&&Math.floor(x.day/7)>=to2)continue;const c=x.u&&live.get(x.u);if(c&&fixed(c))continue;const e=l5.get(x.u);if(!e||evL(e)!==itL(s2,x))return 'runde '+t+': kalenderen blir ikke lik planen: '+itL(s2,x)+' / '+(e&&evL(e))}
+    /* en annen enhet legger inn resten av ukene, og en økt til. Denne enheten skal finne dem igjen, ikke legge dem inn en gang til */
+    if(to2){const g6=now.filter(e=>/^trakk/.test(e.uid)),A6=K.planLink(q,s2,g6),q6={...q,items:[...q.items,{...item(int(0,7*q.weeks-1)),name:'Ny der'}]},r6=K.planSync(A6,q6,now,opt(s2,0)),D6=K.EMPTY(),b6=now.map(e=>({...e}));for(const a of [...r6.add,...r6.ask])if(a.k==='add')D6.add[a.ev.key]=a.ev;
+      const n6=K.view(b6,D6),r7=K.planSync(L2,q6,n6,opt(s2,0)),cnt=l=>{const m={};for(const e of l)if(/^trakk/.test(e.uid)){const k=e.date+e.type+e.name;m[k]=(m[k]||0)+1}return m},was6=cnt(n6),twin=r7.add.find(a=>(was6[a.ev.date+a.ev.type+a.ev.name]||0)>=q6.items.filter(x=>x.name===a.ev.name&&x.type===a.ev.type&&K.addDays(s2,x.day)===a.ev.date).length);
+      if(twin&&s2===L2.start&&!L2.items.some(x=>x.off)&&!K.weekOff(L2,n6).some(d=>d))return 'runde '+t+': legger inn en økt som en annen enhet alt har lagt inn: '+J(twin.ev);if(r7.add.length<r6.add.length)other++}
     /* en annen enhet, som ikke husker noe, finner fram til den samme planen, og endrer ingenting uten å spørre */
     const g=now.filter(e=>/^trakk/.test(e.uid)),A=K.planLink(q,s2,g),r3=K.planSync(A,q,now,opt(s2,A.to)),fit=g.filter(e=>K.isW(e)&&L2.items.some(x=>x.u===e.uid&&evL(e)===itL(s2,x)));
     if(r3.add.length||r3.mod.length||r3.del.length)return 'runde '+t+': en annen enhet endrer kalenderen uten å spørre: '+J(r3);
     if(fit.length>=8&&fit.length>g.filter(K.isW).length*.8){found++;const m=K.planOf(g,[{name:'Noe annet',items:[item(0),item(1)]},q],'');if(!m||m.p!==q||m.start!==s2)return 'runde '+t+': en annen enhet finner ikke planen'}
   }catch(e){return 'runde '+t+': '+(e.stack||e)}
-  return asks>rounds/10&&mods>rounds/10&&found>rounds/50?'':'for få endringer: '+[asks,mods,found];
+  return asks>rounds/10&&mods>rounds/10&&found>rounds/50&&other>rounds/50&&twins>rounds/10?'':'for få endringer: '+[asks,mods,found,other,twins];
 }
 module.exports=({ok,start})=>{
   const clean=h=>[...h.s.bad,...h.p.errs].join(' | ');

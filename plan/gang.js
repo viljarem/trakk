@@ -5,12 +5,14 @@
 'use strict';
 const P=root.TraakkPlanDel,{st,K,U,plural}=P,{esc,uid}=U,{ark,shut,mi,xseg,fld}=P;
 const links=()=>st.D.links||{},cal=()=>K.pair(K.view(st.base,st.D),st.acts),dayTxt=d=>+d.slice(8)+'. '+K.MND[+d.slice(5,7)-1],own8=/^[0-9a-z]{8}$/;
-const tok=()=>uid().replace(/[^0-9a-z]/g,''),mark=g=>()=>'trakk-'+g+'-'+tok().slice(-12),clean=({u,t,q,...x})=>x;
+const tok=()=>uid().replace(/[^0-9a-z]/g,''),mark=g=>()=>'trakk-'+g+'-'+tok().slice(-12),clean=({u,t,q,off,...x})=>x;
 const name=(g,n)=>P.C.store.set('planNavn',Object.fromEntries([...Object.entries(P.C.store.get('planNavn',{})).filter(([k])=>k!==g),[g,n]].slice(-40)));
 
 /* planene slik kalenderen har dem nå: er alt skjøvet der, er starten det også */
 let lm={};
-const link=g=>{const T=P.today();if(lm.b!==st.base||lm.r!==st.rev||lm.a!==st.acts||lm.t!==T)lm={b:st.base,r:st.rev,a:st.acts,t:T,m:new Map()};if(!lm.m.has(g)){const L=links()[g];lm.m.set(g,L?K.planShift(L,cal(),T):null)}return lm.m.get(g)};
+/* ligger det flere uker der enn det som ble lagt inn herfra, er de lagt inn fra en annen enhet. En økt du selv har tatt med i planen, står ikke i den, og teller ikke */
+const seen=(L,g)=>{if(!L.to)return L;const kn=new Set([...L.items.map(x=>x.u),...(L.x||[])]),uke=e=>Math.floor(K.diffDays(e.date,L.start)/7),w=Math.max(0,...cal().filter(e=>K.gid(e)===g&&K.isW(e)&&!kn.has(K.eRef(e))&&L.items.some(x=>x.type===e.type&&x.name===e.name&&Math.floor(x.day/7)===uke(e))).map(e=>uke(e)+1));return w>L.to?{...L,to:w>=L.weeks?0:w}:L};
+const link=g=>{const T=P.today();if(lm.b!==st.base||lm.r!==st.rev||lm.a!==st.acts||lm.t!==T)lm={b:st.base,r:st.rev,a:st.acts,t:T,m:new Map()};if(!lm.m.has(g)){const L=links()[g];const q=L&&seen(K.planShift(L,cal(),T),g);lm.m.set(g,q?{...q,off:K.weekOff(q,cal())}:null)}return lm.m.get(g)};
 
 /* planene som ligger i kalenderen: {id, name, list, rest (kan tas ut), cut (perioder du er midt i), L eller m (planen øktene ser ut til å komme fra)}. Regnes ut på nytt bare når noe er endret */
 let gm={};
@@ -20,10 +22,14 @@ function groups(){
   const all=[...at(true,f=>'o:'+f.id),...Object.entries(st.D.plans||{}).map(([k,p])=>({...P.whole(p),ref:p.on?'o:'+p.on:'d:'+k})),...at(false,()=>'')];
   const X=links(),own=new Map(),names={...P.C.store.get('planNavn',{})};for(const g in X){names[g]=X[g].name;for(const u of [...X[g].items.map(x=>x.u),...(X[g].x||[])])if(u)own.set(u,g)}
   const G=K.planGroups(cal(),all,names,own);for(const g in X)if(!G.some(q=>q.id===g))G.push({id:g,name:X[g].name,list:[]});
-  const g=G.map(q=>{const L=link(q.id);return {...q,L,m:L?null:K.planOf(q.list,all,q.name),rest:q.list.filter(e=>!e.done&&e.date>=T&&!K.isRace(e)),cut:q.list.filter(e=>e.cat==='NOTE'&&e.date<T&&e.end>=T)}})
-    .filter(q=>q.rest.length||q.L&&K.addDays(q.L.start,7*q.L.weeks-1)>=T);
+  const g=G.map(q=>{const L=link(q.id),m=L?null:K.planOf(q.list,all,q.name);return {...q,name:q.name==='Plan'&&m?m.p.name:q.name,L,m,rest:q.list.filter(e=>!e.done&&e.date>=T&&!K.isRace(e)),cut:q.list.filter(e=>e.cat==='NOTE'&&e.date<T&&e.end>=T)}})
+    .filter(q=>q.rest.length||(q.list.length||P.S.key&&!st.at)&&from(q)&&K.addDays(from(q).s,7*from(q).n-1)>=T&&(q.L||(l=>l.items.every(x=>x.u||!K.isW(x)||l.to&&x.day>=7*l.to))(K.planLink(q.m.p,q.m.start,q.list))));
   gm={b:st.base,f:st.fold,a:st.acts,r:st.rev,t:T,g};return g;
 }
+/* datoen en dag i planen har i kalenderen, når planen starter s, og tilbake. Er noen av ukene skjøvet, følger datoene med */
+const offOf=(e,k)=>{const L=e&&e.start&&linked(e);return L&&L.start===e.start&&L.off?(L.off[Math.min(k,L.off.length-1)]||0):0};
+const dayAt=(e,n)=>K.addDays(e.start,n+offOf(e,Math.floor(n/7)));
+function dayOf(e,d){for(let k=0;k<e.p.weeks;k++){const m=K.addDays(e.start,7*k+offOf(e,k)),n=K.diffDays(d,m);if(n>=0&&n<7)return 7*k+n}return null}
 const from=q=>q.L?{s:q.L.start,n:q.L.weeks}:q.m?{s:q.m.start,n:q.m.p.weeks}:null;
 const restTxt=g=>{const w=g.rest.filter(K.isW).length;return plural(w,'økt','økter')+(g.rest.length?', '+K.dShort(g.rest[0].date)+'–'+K.dShort(g.rest[g.rest.length-1].date):'')};
 /* hvor langt du er kommet */
@@ -37,9 +43,11 @@ function runRow(q){
 }
 
 /* ---------- fortsett på en plan ---------- */
+/* merket til en plan som ble lagt inn på intervals.icu: det samme hver gang, så notatet finner den igjen */
+const hash8=t=>{let a=2166136261,b=5381;for(const c of String(t)){a=Math.imul(a^c.charCodeAt(0),16777619);b=Math.imul(b,33)^c.charCodeAt(0)}return ((a>>>0).toString(36)+(b>>>0).toString(36)+'00000000').slice(0,8)};
 /* planen som {g, L}. Er den lagt inn på en annen enhet, eller før Tråkk husket slikt, kobles øktene i kalenderen til planen de kommer fra. Finnes ikke den lenger, lages planen av øktene som ligger der */
 function linkOf(q){
-  if(q.L)return {g:q.id,L:q.L};const g=own8.test(q.id)?q.id:tok().slice(0,8);let p,s;
+  if(q.L)return {g:q.id,L:q.L};const g=own8.test(q.id)?q.id:hash8(q.id);let p,s;
   if(q.m){p=q.m.p;s=q.m.start}
   else{s=K.monday(q.list[0].date);p=K.toPlan(q.list.filter(e=>!K.isRace(e)).map(e=>({...P.bare(e),color:e.color||null,date:e.date,end:e.end})),s,{name:q.name,note:'',weeks:1,race:null})}
   return {g,L:{...K.planLink(p,s,q.list),name:q.name,ref:q.m?p.ref||'':''}};
@@ -60,9 +68,9 @@ function doneIn(e){
   const L=linked(e);if(!L)return null;if(dm.L===L&&dm.b===st.base&&dm.a===st.acts&&dm.r===st.rev)return dm.s;
   const C=new Map(cal().map(x=>[K.eRef(x),x])),s=new Set(L.items.filter(x=>x.u&&(C.get(x.u)||{}).done).map(x=>x.day+'|'+x.type+'|'+x.name));dm={L,b:st.base,a:st.acts,r:st.rev,s};return s;
 }
-const syncOpt=(e,L,to,u)=>({start:e.start||L.start,to,today:P.today(),uid:u,tag:e.on?P.tagFor:null});
+const syncOpt=(e,L,to,u)=>({g:e.g,start:e.start||L.start,to,today:P.today(),uid:u,tag:e.on?P.tagFor:null});
 /* det som er ulikt uansett hvem som endret det: økter du selv har flyttet, endret eller tatt ut i kalenderen */
-const odd=L=>({...L,items:L.items.map(x=>({...x,q:1}))}),oddN=(e,L)=>K.planSync(odd(L),P.outPlan(),cal(),syncOpt(e,L,L.to,()=>'x')).ask.length;
+const oddS=(L,g)=>new Set(K.planSync({...L,items:L.items.map(x=>({...x,q:1}))},{name:L.name,weeks:L.weeks,items:L.items.map(({t,...x})=>t?{...x,tags:K.withTag(x.tags,t)}:x)},cal(),{g,start:L.start,to:L.to,today:P.today(),uid:()=>'x'}).ask.filter(a=>a.id[0]==='j').map(a=>+a.id.slice(1))),odd=(L,g)=>{const S=oddS(L,g);return {...L,items:L.items.map((x,i)=>S.has(i)?{...x,q:1}:x)}},oddN=(e,L)=>oddS(L,e.g).size;
 /* linja øverst i planen: hva som ligger i kalenderen, og om noe gjenstår */
 function runTxt(e){
   const L=linked(e);if(!L)return '';const at='I kalenderen fra '+dayTxt(L.start)+(L.to?', til og med uke '+L.to:'');if(P.S.key&&!st.at)return at+'.';
@@ -79,7 +87,7 @@ function remember(D,g,p,r,o){
 }
 /* hvor planen ligger etterpå. Er den endret uten at endringene lagres, har kalenderen sin egen utgave */
 const refOf=(e,un,put)=>e.on?un&&!put?'':'o:'+e.on:put?'d:'+put.k:e.draft&&!un?'d:'+e.draft:'';
-const toSel=(v,n,s)=>`<select data-f="to"><option value="0">Hele planen, ${plural(n,'uke','uker')}</option>${Array.from({length:n-1},(_,i)=>`<option value="${i+1}"${v===i+1?' selected':''}>Til og med uke ${i+1} (${K.dShort(K.addDays(s,7*i+6)).replace(/^\S+ /,'')})</option>`).join('')}</select>`;
+const toSel=(v,n,s)=>`<select data-f="to"><option value="0">Hele planen, ${plural(n,'uke','uker')}</option>${Array.from({length:n-1},(_,i)=>`<option value="${i+1}"${v===i+1?' selected':''}>Til og med uke ${i+1} (${K.dShort(s(i)).replace(/^\S+ /,'')})</option>`).join('')}</select>`;
 const saveRow=q=>`<label class="mrow"><span>Lagre endringene i planen også</span><input type="checkbox" class="sw" data-f="save"${q.save?' checked':''}></label>`;
 
 /* ---------- oppdater kalenderen ---------- */
@@ -92,17 +100,22 @@ function newTo(L,p){
   for(let k=L.to;k<p.weeks;k++){const s=b(k);if(s!==a(k)&&!(n&&k-n>=L.to&&s===a(k-n)))to=k+1}return to>=p.weeks?0:to;
 }
 function syncSheet(){
-  const e=st.ed,L=linked(e);if(!L)return placeSheet();if(!ready())return;
-  const p=P.outPlan(),un=!!(e.on||e.draft)&&P.edChg(e),s=e.start||L.start,q={to:newTo(L,p),save:un,use:new Set(),all:false},d=oddN(e,L);let r;const calc=()=>{r=K.planSync(q.all?odd(L):L,p,cal(),syncOpt(e,L,q.to,mark(e.g)))};calc();
+  const e=st.ed;let L=linked(e);if(!L)return placeSheet();if(!ready())return;
+  const p=P.outPlan(),un=!!(e.on||e.draft)&&P.edChg(e),s=e.start||L.start,q={to:newTo(L,p),save:un,use:new Set(),all:false};let d=oddN(e,L),r;const calc=()=>{r=K.planSync(q.all?odd(L,e.g):L,p,cal(),syncOpt(e,L,q.to,mark(e.g)))};calc();
+  /* er kalenderen eller planen endret siden dette ble regnet ut, også i et annet vindu, vises det på nytt før noe gjøres */
+  const sig=()=>JSON.stringify([r.add.map(a=>a.name+a.date),r.mod.map(a=>[a.key,a.patch]),r.del.map(a=>a.key),r.ask.map(a=>[a.id,a.key,a.f])]),fersk=()=>{const a=sig();L=linked(e)||L;d=oddN(e,L);calc();if(sig()===a)return true;q.use.clear();re();return false};
+  /* konkurransen i kalenderen, når planen nå går forbi den: etter at planen er skjøvet, for eksempel */
+  const late=()=>{const W=s===L.start&&L.off||[],D=p.items.filter(x=>K.isW(x)&&(!q.to||x.day<7*q.to)).map(x=>K.addDays(s,x.day+(W[Math.min(Math.floor(x.day/7),W.length-1)]||0))).sort(),z=D[D.length-1],c=z&&cal().filter(x=>x.cat==='RACE_A'&&x.date>=s&&x.date<z&&K.diffDays(z,x.date)<28).pop();
+    if(!c)return '';const n=Math.ceil(K.diffDays(z,c.date)/7);return `<p class="hint warn">Konkurransen er ${dayTxt(c.date)}, men planen går til ${dayTxt(z)}. Ta bort ${n===1?'en uke':n+' uker'} i planen, så treffer nedtrappingen.</p>`};
   const todo=()=>[...r.add,...r.mod,...r.del,...r.ask.filter(a=>q.use.has(a.id))],shift=s!==L.start,news=()=>un&&q.save||shift||(q.to||p.weeks)!==(L.to||p.weeks);
   const sum=()=>{const t=[r.add.length?plural(r.add.length,'ny','nye'):'',r.mod.length?r.mod.length+' endres':'',r.del.length?r.del.length+' tas ut':''].filter(Boolean);return t.length?`<p class="xsum"><b>${list(t)}</b></p>`:r.ask.length?'':`<p class="xsum">${d?'Alt i planen er lagt inn':'Kalenderen er lik planen'}${q.to?' til og med uke '+q.to+'. Resten av ukene ligger bare i planen':''}.</p>`};
-  const re=ark({id:'sync',title:'Oppdater kalenderen',html:()=>`${shift?`<p class="xsum">Planen flyttes fra ${dayTxt(L.start)} til ${dayTxt(s)}.</p>`:''}${p.weeks>1?fld('I kalenderen',toSel(q.to,p.weeks,s)):''}${sum()}${r.old?`<p class="hint">Det som er gjort eller passert, blir stående som det er.</p>`:''}
+  const re=ark({id:'sync',ny:()=>{if(!fersk())P.C.toast('Kalenderen er endret. Se over en gang til');else re()},title:'Oppdater kalenderen',html:()=>`${shift?`<p class="xsum">Planen flyttes fra ${dayTxt(L.start)} til ${dayTxt(s)}.</p>`:''}${p.weeks>1?fld('I kalenderen',toSel(q.to,p.weeks,k=>P.dayAt({...e,start:s},7*k+6))):''}${late()}${sum()}${r.old?`<p class="hint">Det som er gjort eller passert, blir stående som det er.</p>`:''}
     ${r.ask.length?`<div class="ask1"><p class="hint">${r.ask.every(a=>a.q)?'Planen og kalenderen er ulike her. Kalenderen blir stående hvis du ikke bytter':'Endret i kalenderen siden sist. Blir stående hvis du ikke bytter'}</p>${r.ask.map(a=>`<label class="mrow"><span><b>${esc(a.name)}</b><small>${esc(askTxt(a))}</small></span><input type="checkbox" class="sw" data-f="use:${a.id}" aria-label="Bruk planen: ${esc(a.name)}"${q.use.has(a.id)?' checked':''}></label>`).join('')}${r.ask.length>2?`<button class="lnk" data-x="all">${q.use.size<r.ask.length?'Bruk planen for alle':'Behold alle som de er'}</button>`:''}</div>`:''}
     ${un?saveRow(q):''}<div class="mis">${d&&!q.all&&!r.ask.length?mi('odd',plural(d,'økt','økter')+' er annerledes i kalenderen'):''}${mi('ny','Legg inn planen en gang til')}</div>`,
     foot:()=>`<button class="btn" data-x="ok">${todo().length?'Oppdater':r.ask.length?'Behold kalenderen':news()?'Lagre':'Lukk'}</button>`,
     input:el=>{const f=el.dataset.f;if(f==='to'){q.to=+el.value;q.use.clear();calc()}else if(f==='save')q.save=el.checked;else if(f.startsWith('use:'))q.use[el.checked?'add':'delete'](f.slice(4));re()},
     on:{odd:()=>{q.all=true;calc();re()},all:()=>{if(q.use.size<r.ask.length)for(const a of r.ask)q.use.add(a.id);else q.use.clear();re()},ny:()=>{shut();placeSheet()},ok:()=>{
-      const A=todo();shut();if(!A.length&&!r.ask.length&&!news())return;
+      if(!fersk())return P.C.toast('Kalenderen er endret. Se over en gang til');const A=todo();shut();if(!A.length&&!r.ask.length&&!news())return;
       const put=un&&q.save&&P.toDraft(e),key=P.memoKey(e),ref=refOf(e,un,put),first=A.map(a=>a.date).filter(d=>d>=P.today()).sort()[0]||P.today();P.closeEd();st.tab='kal';st.mon=K.monday(first);name(e.g,p.name);
       P.edit((D,b)=>{apply(D,b,A,p.name);if(put)put(D);remember(D,e.g,p,r,{start:s,to:q.to,ref,x:L.x})},A.length?plural(A.length,'endring','endringer')+' i kalenderen'+(P.S.key?'. Se over og send når du er klar':''):'Kalenderen er som den var',st);
       P.memoMove(key,ref||'g:'+e.g,e);st.back={n:st.undo.length,u:st.undo,e}}}});
@@ -114,14 +127,16 @@ function placeSheet(){
   const busy=()=>{const z=K.addDays(q.start,7*n()-1);return cal().filter(x=>!x.lock&&!x.done&&x.date>=q.start&&x.date>=P.today()&&(K.isW(x)?x.date<=z:x.cat==='NOTE'&&x.end<=z&&K.diffDays(x.end,x.date)>=6))},rd=()=>race?K.addDays(q.start,race.day):'',has=()=>race?cal().find(x=>K.isRace(x)&&x.date===rd()):null;        // ligger konkurransen der alt, legges den ikke inn en gang til
   /* starter planen i uka du er i, hoppes øktene på dagene som er passert, over: de skal ikke stå i kalenderen som økter du ikke tok */
   const calc=g=>K.planSync({start:q.start,items:[]},{...P.outPlan(),name:e.p.name.trim()||'Plan'},[],syncOpt({...e,start:q.start},null,q.to,mark(g))),past=()=>q.start<P.today()?P.outPlan().items.filter(x=>K.isW(x)&&Math.floor(x.day/7)<n()&&K.addDays(q.start,x.day)<P.today()).length:0;
-  const run=again?null:groups().find(g=>g.name===P.outPlan().name||g.name===e.p.name);
-  const re=ark({id:'place',title:'Legg i kalenderen',html:()=>{const b=busy(),nw=b.filter(K.isW).length,np=b.length-nw,end=K.addDays(q.start,7*n()-1);return `${run?`<div class="nbx"><p>«${esc(run.name)}» ligger alt i kalenderen.</p>${un?'':'<button class="lnk" data-x="run">Fortsett på den</button>'}</div>`:''}${fld('Planen starter',`<select data-f="start">${P.mons(q.start).map(m=>`<option value="${m}"${m===q.start?' selected':''}>${P.monTxt(m)}</option>`).join('')}</select>`)}
-    ${fld(race?'eller velg datoen for konkurransen':'eller velg datoen den skal være ferdig',`<input type="date" data-f="end" value="${race?rd():K.addDays(q.start,7*N-1)}">`)}${race&&q.pick&&q.pick!==rd()?`<p class="hint">I planen ligger konkurransen på en ${K.DAGER[K.wday(rd())]}, så den havner ${K.dLong(rd())}. Går løpet en annen dag, flytter du det i kalenderen etterpå.</p>`:''}${N>1?fld('Legg inn',toSel(q.to,N,q.start)):''}<p class="xsum">${plural(n(),'uke','uker')}, til ${K.dLong(end)}.${q.to?' Resten legger du inn når du vil, fra «Pågående planer».':''}${past()?' '+plural(past(),'økt','økter')+' ligger på dager som er passert, og legges ikke inn.':''}</p>
+  const alt=()=>again?null:groups().find(g=>g.name===P.outPlan().name||g.name===e.p.name)||null;let run=alt();
+  const nyRun=()=>{const had=run;run=alt();return !had&&!!run};      // lagt inn fra et annet vindu mens arket sto åpent
+  const re=ark({id:'place',ny:()=>{nyRun();re()},title:'Legg i kalenderen',html:()=>{const b=busy(),nw=b.filter(K.isW).length,np=b.length-nw,end=K.addDays(q.start,7*n()-1);return `${run?`<div class="nbx"><p>«${esc(run.name)}» ligger alt i kalenderen.</p>${un?'':'<button class="lnk" data-x="run">Fortsett på den</button>'}</div>`:''}${fld('Planen starter',`<select data-f="start">${P.mons(q.start).map(m=>`<option value="${m}"${m===q.start?' selected':''}>${P.monTxt(m)}</option>`).join('')}</select>`)}
+    ${fld(race?'eller velg datoen for konkurransen':'eller velg datoen den skal være ferdig',`<input type="date" data-f="end" value="${race?rd():K.addDays(q.start,7*N-1)}">`)}${race&&q.pick&&q.pick!==rd()?`<p class="hint">I planen ligger konkurransen på en ${K.DAGER[K.wday(rd())]}, så den havner ${K.dLong(rd())}. Går løpet en annen dag, flytter du det i kalenderen etterpå.</p>`:''}${N>1?fld('Legg inn',toSel(q.to,N,k=>K.addDays(q.start,7*k+6))):''}<p class="xsum">${plural(n(),'uke','uker')}, til ${K.dLong(end)}.${q.to?' Resten legger du inn når du vil, fra «Pågående planer».':''}${past()?' '+plural(past(),'økt','økter')+' ligger på dager som er passert, og legges ikke inn.':''}</p>
     ${b.length?`<div class="fl"><span>I disse ukene ligger ${[nw?plural(nw,'planlagt økt','planlagte økter'):'',np?plural(np,'periode','perioder'):''].filter(Boolean).join(' og ')} fra før</span>${xseg('old',[['keep','Behold'],['drop','Ta ut']],q.old,'Øktene som ligger der fra før')}</div>`:''}
     ${race&&has()?`<p class="xsum">${esc('«'+(has().name||'Konkurransen')+'»')} ligger alt i kalenderen ${K.dLong(rd())}.</p>`:race?`<label class="mrow"><span>Legg inn konkurransen, ${K.dLong(rd())}</span><input type="checkbox" class="sw" data-f="race"${q.race?' checked':''}></label>${q.race?fld('Navn på konkurransen',`<input data-f="name" value="${esc(q.name)}" placeholder="${esc(K.GOAL[race.goal]?K.GOAL[race.goal].n:'Konkurranse')}" autocomplete="off">`):''}`:''}${un?saveRow(q):''}`},
     foot:()=>'<button class="btn" data-x="ok">Legg inn</button>',
     input:el=>{const f=el.dataset.f;if(f==='end'){if(K.isDate(el.value)){const d=race?K.addDays(el.value,-race.day):K.addDays(el.value,-(7*N-1));q.start=K.monday(d);q.pick=el.value}}else if(f==='race'||f==='save')q[f]=el.checked;else if(f==='to')q.to=+el.value;else{q[f]=el.value;if(f==='start')q.pick=''}re()},
     on:{old:v=>{q.old=v;re()},run:()=>{shut();openRun(run.id)},ok:()=>{
+      if(nyRun())return re();
       const g=tok().slice(0,8),p={...P.outPlan(),name:e.p.name.trim()||'Plan'},drop=q.old==='drop'?busy():[],r=calc(g),G=race&&K.GOAL[race.goal],key=P.memoKey(e),dbl=has(),put=q.save&&P.toDraft({...e,start:q.start}),ref=refOf(e,un,put);shut();name(g,p.name);
       P.closeEd();st.tab='kal';st.mon=q.start;
       P.edit((D,b)=>{for(const x of drop)K.remove(D,x.key,b);apply(D,b,r.add);if(put)put(D);else if(e.draft&&D.plans[e.draft])D.plans[e.draft].start=q.start;remember(D,g,p,r,{start:q.start,to:q.to,ref});
@@ -148,12 +163,12 @@ const runAt=d=>groups().find(q=>{const r=from(q);return r&&d>=r.s&&d<K.addDays(r
 /* tar med en økt du har lagt til i kalenderen, så «Ta ut» gjelder den også. En ny økt får samme merke som planen, så andre enheter ser det. Ellers huskes det her */
 function joinRun(key,id){
   const q=groups().find(x=>x.id===id),e=P.find(key);if(!q||!e)return;const {g,L}=linkOf(q);
-  P.edit(D=>{const X=D.links=D.links||{},l=X[g]=X[g]||{...L};if(D.add[key]){const u=mark(g)();D.add['n'+u]={...D.add[key],uid:u,key:'n'+u};delete D.add[key]}else l.x=[...(l.x||[]),K.eRef(e)]},'Hører nå til «'+q.name+'»',st);
+  key=e.key;P.edit(D=>{const X=D.links=D.links||{},l=X[g]=X[g]||{...L};if(D.add[key]){const u=mark(g)();D.add['n'+u]={...D.add[key],uid:u,key:'n'+u};delete D.add[key];l.x=[...(l.x||[]),u]}else l.x=[...(l.x||[]),K.eRef(e)]},'Hører nå til «'+q.name+'»',st);
 }
 /* planen er sendt og har fått nummer på intervals.icu, eller den er borte der og er blitt et utkast: koblingen og notatet følger med */
 function moveRef(a,b){for(const L of Object.values(links()))if(L.ref===a)L.ref=b;P.memoMove(a,b)}
 /* ny nøkkel: bare planer som ennå ikke er sendt, ligger fortsatt i kalenderen */
 function dropLinks(){const X=links(),left=new Set(Object.values(st.D.add).map(e=>e.uid));for(const g in X)if(!X[g].items.some(x=>left.has(x.u)))delete X[g];if(st.ed&&st.ed.g&&!X[st.ed.g]){delete st.ed.g;delete st.ed.L}}
 
-Object.assign(P,{links,groups,runRow,runOf,linked,openRun,doneIn,runTxt,syncSheet,placeSheet,outSheet,runAt,joinRun,moveRef,dropLinks,calE:cal});
+Object.assign(P,{dayAt,dayOf,links,groups,runRow,runOf,linked,openRun,doneIn,runTxt,syncSheet,placeSheet,outSheet,runAt,joinRun,moveRef,dropLinks,calE:cal});
 })(self);

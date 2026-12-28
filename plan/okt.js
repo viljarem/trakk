@@ -27,7 +27,7 @@ function open(o){
 }
 function read(txt){const P=K.parse(txt);B.items=P.items;B.note=P.note;B.odd=P.odd;if(P.pool){B.pool=P.pool;B.poolY=P.poolY}}
 function readEx(l){const x=C.planLine(l);if(!x)return null;const e=x.e;return {ex:e.id,n:e.n,sets:x.sets||3,v:x.v||C.tgV(C.defTg(e)),time:e.k==='t',sd:e.sd,kg:x.kg==null?null:Math.abs(x.kg),rest:x.rest,g:e.g,...(x.tail?{tail:x.tail}:{})}}
-const isDirty=()=>!!B&&state()!==B.start;
+const isDirty=()=>!!B&&(state()!==B.start||B.sport!=='str'&&!B.asText&&!!(B.q||'').trim());      // tekst i «Skriv økta kjapt» teller også
 function close(){B=null;if(H)H.innerHTML=''}
 /* forlate byggeren: spør hvis noe er endret */
 function leave(go){
@@ -249,7 +249,7 @@ function onClick(e){
   if(a==='more'){B.more=!B.more;return paint()}
   if(a==='sel'){B.sel=isSel(+p)?null:p;return paint()}
   if(a==='astext'){B.asText=!B.asText;B.warn='';B.sel=null;return paint()}
-  if(a==='lib')return B.o.lib(result());
+  if(a==='lib')return quickIn()&&B.o.lib(result());
   if(a==='exadd')return pick(null);
   if(a==='mktpl'){const X=exs();C.addTpl({id:'t'+Date.now().toString(36),name:nameNow(),items:X.map(x=>({ex:x.ex,sets:+x.sets||3,v:+x.v||8,rest:x.rest??C.defRest(C.exById(x.ex)||{g:'s'})}))});C.toast('Lagret som mal under Styrke');return}
   if(a==='quick')return useQuick();
@@ -359,10 +359,16 @@ function onDown(e){
   const mv=q=>move(q.clientY,q.clientX),up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);H.classList.remove('drag');for(const q of H.querySelectorAll('.lift'))q.classList.remove('lift')};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
 }
+function quickIn(){
+  if(B.sport==='str'||B.asText||!B.q.trim())return true;const q=K.quick(B.q,B.sport,th(),cfg());if(q.bad.length){C.toast('Forstår ikke: '+q.bad.join(', '));return false}
+  useQuick();return true;
+}
 function save(){
   if(document.activeElement&&H.contains(document.activeElement))document.activeElement.blur();
   /* feltet du sto i da du trykket, hadde en verdi som ikke kan brukes: dette trykket lagrer ikke, så du får sett over. Neste trykk lagrer */
   if(B.bad&&Date.now()-B.bad<1500){B.bad=0;return}
+  /* tekst i «Skriv økta kjapt» som ikke er lagt til ennå, blir med. Er noe ikke forstått, stopper lagringen så du ser det */
+  if(!quickIn())return;
   /* en ny økt må ha innhold eller varighet. En som finnes fra før, kan alltid lagres, også når den bare har et navn */
   const r=result(),str=B.sport==='str';if(B.o.fresh&&!r.desc.trim()&&!(str?B.secOwn&&B.sec:B.sec))return C.toast(str?'Legg til minst én øvelse':'Legg til minst ett steg');
   const o=B.o,same=!o.fresh&&!isDirty();close();if(same)o.cancel();else o.save(r);

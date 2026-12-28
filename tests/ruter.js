@@ -35,7 +35,7 @@ module.exports=({open,ok,txt,settle})=>({
       w.at=async(x,y=.5,o)=>{const b=await p.locator('#map').boundingBox();await p.mouse.click(b.x+b.width*x,b.y+b.height*y,o)};
       w.tick=async(ms=200)=>{await p.clock.runFor(ms);await settle(p)};
       w.calc=async()=>{await w.tick();await w.tick(1200)};                                      // venter også ut pausen mellom to kall
-      w.stat=async re=>parseFloat((await p.textContent('#rStats')).match(re)?.[1]||0);w.km=()=>w.stat(/Distanse([\d.]+) km/);w.hint=()=>txt(p,'rHint');w.says=async()=>(await p.textContent('#toast')).trim();
+      w.stat=async re=>parseFloat(((await p.textContent('#rStats')).match(re)?.[1]||'0').replace(',','.'));w.km=()=>w.stat(/Distanse([\d,]+) km/);w.hint=()=>txt(p,'rHint');w.says=async()=>(await p.textContent('#toast')).trim();
       w.shut=()=>p.evaluate(()=>['rRide','rSave'].every(i=>document.getElementById(i).disabled));
       w.lines=()=>p.evaluate(()=>['#map path[stroke="#0a84ff"][fill="none"]:not([stroke-dasharray])','#map path[stroke-dasharray]'].map(q=>document.querySelectorAll(q).length).join('+'));   // streker: ferdig + på vei
       w.dots=()=>p.evaluate(()=>document.querySelectorAll('#map path[fill-opacity="1"]').length);
@@ -57,7 +57,7 @@ module.exports=({open,ok,txt,settle})=>({
     w.hold=true;await at(.42);await calc();const w0=[await hint(),await lines(),await shut()].join();w.hold=false;asked[0].go();await calc();const k2=await km(),q0=asked[0];
     ok(w0==='Beregner rute … Du kan tegne videre.,0+1,true'&&k2>1&&await lines()==='1+0'&&!(await shut())&&await hint()==='Klikk for å forlenge ruten.','to klikk gir en rute langs vei, med distanse, høydemeter og stigning. Den er prikket til den er klar',(await p.textContent('#rStats')).replace(/([a-z])(?=\d)/g,'$1 ').replace(/(?<=[m%])(?=[A-Z])/g,' · '));
     ok(q0.method==='POST'&&q0.b.costing==='bicycle'&&q0.b.elevation_interval===30&&q0.b.locations.every(l=>l.search_cutoff===300)&&q0.ref===own&&q0.id===new URL(srv.url).host+'/','rutetjenesten får vite hvilket nettsted som spør, slik de ber om, og ingenting mer',q0.ref+' · '+q0.id);
-    ok(kv.length>0&&kv.every(n=>n<=50)&&await stat(/Bratteste([\d.]+)/)<7,'høydene er Kartverkets, ikke de som hopper opp og ned',kv.reduce((a,b)=>a+b,0)+' punkter i '+kv.length+' kall');
+    ok(kv.length>0&&kv.every(n=>n<=50)&&await stat(/Bratteste([\d,]+)/)<7,'høydene er Kartverkets, ikke de som hopper opp og ned',kv.reduce((a,b)=>a+b,0)+' punkter i '+kv.length+' kall');
 
     w.hold=true;await at(.5);await tick();await tick(1200);await at(.58);await calc();await at(.66);await calc();
     const n1=asked.length,c1=kv.length;asked[1].go();await calc();const part=await lines();w.hold=false;asked[2].go();await calc();const k5=await km();
@@ -80,7 +80,7 @@ module.exports=({open,ok,txt,settle})=>({
     ok(w3==='Rutetjenesten svarer ikke. Er du på nett? Prøv igjen'&&await lines()==='1+0','uten nett får du vite det med en gang',w3);
 
     w.ill=1;const n6=asked.length;await at(.67,.4);await calc();await tick(1200);const e1=[await hint(),await shut()].join(),c4=kv.length;await at(.69,.4);await calc();const c5=kv.length;w.ill=0;await p.click('#rAgain');await calc();
-    ok(e1==='Høydene er omtrentlige, for Kartverket svarte ikke. Prøv igjen,false'&&c5===c4&&asked.length===n6+2&&await hint()==='Klikk for å forlenge ruten.'&&await stat(/Bratteste([\d.]+)/)<7,'svarer ikke Kartverket, får du ruten likevel, og kan hente høydene på nytt uten å beregne veien igjen',e1);
+    ok(e1==='Høydene er omtrentlige, for Kartverket svarte ikke. Prøv igjen,false'&&c5===c4&&asked.length===n6+2&&await hint()==='Klikk for å forlenge ruten.'&&await stat(/Bratteste([\d,]+)/)<7,'svarer ikke Kartverket, får du ruten likevel, og kan hente høydene på nytt uten å beregne veien igjen',e1);
     const k6=await km(),n7=asked.length,h7=w.high.length;await at(.93,.4);await calc();
     ok(await km()>k6&&/Fant ingen vei dit/.test(await says())&&await lines()==='1+0'&&asked.length===n7+1&&w.high.length===h7&&!(await shut()),'går det ingen vei dit, blir det en rett linje, også over vann',await says());
     await p.click('#rUndo');await calc();const n10=asked.length;w.hold=true;await at(.7,.42);await calc();await at(.92,.42);await at(.72,.42);await at(.73,.45);await calc();w.hold=false;asked.at(-1).go();for(let i=0;i<8;i++)await tick(1200);
@@ -104,7 +104,7 @@ module.exports=({open,ok,txt,settle})=>({
     await p.click('#cTr');await settle(p);const t0=tiles().length;await p.click('#rlist [data-rr]');await settle(p);
     ok(await p.isVisible('#rideMap.leaflet-container')&&tiles().length>t0&&tiles().every(x=>x.ref===own)&&(await p.textContent('#rideMap .leaflet-control-attribution')).trim()==='© OpenStreetMap','kartet er med når du sykler ruten');
     await p.click('#bStart');await p.clock.runFor(61000);const info=await txt(p,'rideInfo');
-    ok(parseFloat(info)>.15&&/ km · \d+ moh$/.test(info),'du flytter deg langs ruten når du tråkker',info);
+    ok(parseFloat(info.replace(',','.'))>.15&&/ km · \d+ moh$/.test(info),'du flytter deg langs ruten når du tråkker',info);
     const inv=()=>p.evaluate(()=>['map','rideMap'].map(i=>getComputedStyle(document.querySelector('#'+i+' .leaflet-tile-pane')).filter.includes('invert')).join());
     await p.emulateMedia({colorScheme:'light'});const lys=await inv();await p.emulateMedia({colorScheme:'dark'});
     ok(lys==='false,false'&&await inv()==='true,true','kartet blir mørkt i mørk modus',await inv());
@@ -116,7 +116,7 @@ module.exports=({open,ok,txt,settle})=>({
 
     /* utlandet, på telefon */
     const f=await world({});await f.go([45.07,6.05,12],{width:390,height:844});await f.at(.2);await f.at(.8);await f.calc();
-    ok(await f.km()>1&&f.kv.length===0&&f.high.length===0&&f.asked.length===1&&await f.stat(/Bratteste([\d.]+)/)<=15&&await f.hint()==='Klikk for å forlenge ruten.','i utlandet spørres ikke Kartverket, og de grove høydene jevnes ut',(await f.p.textContent('#rStats')).replace(/([a-z])(?=\d)/g,'$1 ').replace(/(?<=[m%])(?=[A-Z])/g,' · '));
+    ok(await f.km()>1&&f.kv.length===0&&f.high.length===0&&f.asked.length===1&&await f.stat(/Bratteste([\d,]+)/)<=15&&await f.hint()==='Klikk for å forlenge ruten.','i utlandet spørres ikke Kartverket, og de grove høydene jevnes ut',(await f.p.textContent('#rStats')).replace(/([a-z])(?=\d)/g,'$1 ').replace(/(?<=[m%])(?=[A-Z])/g,' · '));
     await f.p.click('#rFollow');await f.calc();ok(f.high.length===1&&f.high[0].b.shape.length>20&&await f.stat(/Høydemeter(\d+) m/)>20,'rette linjer i utlandet får høyder fra den samme tjenesten',f.high[0].b.shape.length+' punkter');
     const fit=await f.p.evaluate(()=>{const c=document.querySelector('.cred').getBoundingClientRect(),m=document.querySelector('.cred .mail').getBoundingClientRect();return [document.documentElement.scrollWidth<=innerWidth,c.right<=innerWidth,m.right<=innerWidth].join()});
     ok(fit==='true,true,true','kontakt og kilder får plass på telefonen');

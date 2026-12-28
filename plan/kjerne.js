@@ -225,7 +225,7 @@ function pct(t,sport,th){
   if(u==='%')return [a,b];
   if(u==='max')return T.max&&T.h?[a*T.max/T.h,b*T.max/T.h]:[a*1.1,b*1.1];
   if(u==='abs'){
-    if(m==='s'){const v=x=>PER[t.per]/x;return T.s?[v(a)/T.s*100,v(b)/T.s*100]:null}
+    if(m==='s'){const v=x=>PER[t.per]/x,s=thr(sport,th);return s?[v(a)/s*100,v(b)/s*100]:null}      // uten terskel anslås innsatsen fra den samme farten som tida regnes med
     const r=m==='p'?T.p:T.h;return r?[a/r*100,b/r*100]:null;
   }
   if(u==='z'){
@@ -292,7 +292,7 @@ function live(t,sport,th){
   const p=pct(t,sport,th);if(!p)return '';
   if(t.m==='p')return T.p?two(p[0],p[1],v=>String(Math.round(v*T.p/100)))+' W':'';
   if(t.m==='h')return T.h?two(p[0],p[1],v=>String(Math.round(v*T.h/100)))+' bpm':'';
-  if(!T.s)return '';const per=sport==='swim'?100:1000;
+  const per=sport==='swim'?100:1000;if(!T.s)return t.u==='abs'?two(Math.min(t.a,t.b)*per/PER[t.per],Math.max(t.a,t.b)*per/PER[t.per],mmss)+(sport==='swim'?' /100 m':' /km'):'';      // farten som er skrevet, vises også når terskelen mangler
   return two(Math.max(...p),Math.min(...p),v=>mmss(per/(T.s*v/100)))+(sport==='swim'?' /100 m':' /km');
 }
 
@@ -329,28 +329,32 @@ function autoName(items,sport,th,cfg){
 
 /* ---------- skriv økta kjapt ----------
    «15 min I1, 4 x 8 min I3 p 2 min, 10 min I1» eller «400 m rolig, 8 x 100 m I3 p 20 s» → rader */
-const Q_U='timer|time|minutter|minutt|min|sekunder|sekund|sek|meter|mtr|km|t|h|m|s|\'|"';
+const Q_U='timer|time|minutters|minutter|minutt|min|sekunders|sekunder|sekund|sek|meter|mtr|km|t|h|m|s|\'|"';
 const Q_LEN=new RegExp('^(\\d+(?:[.,]\\d+)?)\\s*('+Q_U+')?(?:\\s*(\\d{1,2})\\s*(min|m|sek|s|")(?![a-zæøå]))?(?![a-zæøå\\d])','i');
 /* lengden først i teksten: {sec} eller {m}, og n = hvor mange tegn som er lest. rep: tallet står i «N x …», der 400 uten enhet er meter når du løper */
 function qLen(t,sport,rep){
   let c=t.match(/^(\d{1,2}):(\d\d):(\d\d)(?!\d)/);if(c)return {sec:+c[1]*3600+ +c[2]*60+ +c[3],n:c[0].length};       // t:mm:ss
   c=t.match(/^(\d{1,2}):(\d\d)\s*(?:timer|time|t|h)(?![a-zæøå])/i);if(c)return {sec:+c[1]*3600+ +c[2]*60,n:c[0].length};                  // «1:45 t»
+  c=t.match(/^(\d{1,2})\s*[th]([0-5]\d)(?=\s|$)(?!\s*(?:min|m|sek|s)\b)/i);if(c)return {sec:+c[1]*3600+ +c[2]*60,n:c[0].length};   // «1t30»
   const m=t.match(Q_LEN);if(!m)return null;c=t.match(/^(\d{1,2}):(\d\d)(?!\d|\s*(?:\/|min\/|per))/);
   if(c)return {sec:+c[1]*60+ +c[2],n:c[0].length};
   const v=+m[1].replace(',','.'),u=(m[2]||'').toLowerCase(),n1=m[3]?t.search(new RegExp('\\s*'+m[3]+'\\s*'+m[4].replace('"','\\"')+'(?![a-zæøå])')):m[0].length;let n=m[0].length;if(!(v>0))return null;   // n1: uten «30 min» i «1 t 30 min»
   if(!u)return sport==='swim'&&v>=25?{m:v,n:n1}:sport==='run'&&rep&&v>=100?{m:v,n:n1}:sport!=='swim'&&v<=300?{sec:v*60,n:n1}:null;
   if(u==='km')return {m:v*1000,n:n1};
-  if(u==='meter'||u==='mtr'||u==='m'&&(sport==='swim'||v>=100))return {m:v,n:n1};
+  if(u==='meter'||u==='mtr'||u==='m'&&(sport==='swim'||v>=100||sport==='run'&&rep&&v>=40))return {m:v,n:n1};      // «4x80 m» er korte drag, ikke 80 minutter
+  if(u==='m'&&sport==='run'&&rep&&v>20)return null;                                                            // «3x30 m» kan være begge deler
   let ex=m[3]?+m[3]*(/^m/i.test(m[4])?60:1):0;
   if(/^(t|h|time|timer)$/.test(u)){
     if(!m[3]){const x=t.slice(n).match(/^\s*(\d{1,2})(?=\s|$)(?!\s*(?:[x×*%:]|w\b|watt|rpm|spm|bpm|slag|km|m\b|s\b|sek))/);if(x&&+x[1]<60){ex=+x[1]*60;n+=x[0].length}}   // «1 t 15» er en time og et kvarter
     return {sec:Math.round(v*3600)+ex,n}}
-  if(/^(m|min|minutt|minutter|')$/.test(u))return {sec:Math.round(v*60)+ex,n};
-  return {sec:Math.round(v),n};
+  /* «3 min 30 s» hører sammen, men «3 min 1 min jogg» er to ting */
+  if(/^(m|min|minutt|minutters?|')$/.test(u)){const to=m[3]&&!/^m/i.test(m[4]);return {sec:Math.round(v*60)+(to?ex:0),n:to?n:n1}}
+  return {sec:Math.round(v),n:n1};
 }
 /* det som står igjen når alt Tråkk forstår av mål og takt er tatt bort. Står det tall igjen, er noe ikke lest */
 const Q_KNOWN=[/\d{2,3}\s*(?:[-–]\s*\d{2,3}\s*)?(?:rpm|spm)\b/gi,/(?:kadens|tråkkfrekvens|frekvens)\s*\d{2,3}(?:\s*[-–]\s*\d{2,3})?/gi,/\d{2,3}\s*(?:[-–]\s*\d{2,3})?\s*%/g,/\d{2,4}\s*(?:[-–]\s*\d{2,4})?\s*w(?:att)?\b/gi,/\d{2,3}\s*(?:[-–]\s*\d{2,3})?\s*(?:bpm|slag|i puls)/gi,/puls\s*\d{2,3}(?:\s*[-–]\s*\d{2,3})?/gi,
-  /(?:på\s+)?(?:\d{1,2}:)?\d{1,2}[:.]\d\d\s*(?:[-–]\s*\d{1,2}[:.]\d\d)?\s*(?:min)?\s*(?:\/|per|pr\.?)?\s*(?:km|100\s*m?)?/gi,/på\s+\d{1,3}\s*(?:s|sek|sekunder)\b/gi,/(?:^|[^a-zæøå])(?:i|z|sone\s*)[1-5]\b/gi];
+  /(?:på\s+)?(?:\d{1,2}:)?\d{1,2}[:.]\d\d\s*(?:[-–]\s*\d{1,2}[:.]\d\d)?\s*(?:min)?\s*(?:\/|per|pr\.?)?\s*(?:km|100\s*m?)?/gi,/på\s+\d{1,3}\s*(?:s|sek|sekunder)\b/gi,/(?:^|[^a-zæøå])(?:i|z|sone\s*)[1-5](?:_[1-5])?\b/gi];
+const qMask=t=>Q_KNOWN.reduce((a,r,i)=>i===6||i===7?a:a.replace(r,x=>'_'.repeat(x.length)),t);      // mål og takt dekket til, så lengden kan finnes også når målet står først: «I2: 20 min»
 const qLeft=t=>Q_KNOWN.reduce((a,r)=>a.replace(r,' '),' '+t+' ');
 function qCad(t,sport){
   let m=t.match(/(?:^|\s)(\d{2,3})\s*(?:[-–]\s*(\d{2,3})\s*)?(rpm|spm)\b/i);if(m)return {cad:[+m[1],+(m[2]||m[1])],...(m[3].toLowerCase()==='spm'?{spm:true}:{})};
@@ -368,31 +372,60 @@ function qAim(t,sport,th,cfg,dist){
     if(m=t.match(/(?:^|\s)(på\s+)?(\d{1,2})[:.](\d\d)(?::(\d\d))?\s*(?:[-–]\s*(\d{1,2})[:.](\d\d))?\s*(?:min)?\s*(\/|per|pr\.?)?\s*(km|100)?/i)){
       const a=m[4]!=null?+m[2]*3600+ +m[3]*60+ +m[4]:+m[2]*60+ +m[3],b=m[5]?+m[5]*60+ +m[6]:a,unit=m[7]||m[8],k=dist?PER[per]/dist:0;
       /* med «på» er det tida på distansen. Uten: fart, hvis den gir mening, ellers tida på distansen */
-      const pace=out(a,b),time=k?out(a*k,b*k):null,r=unit?pace:m[1]?time||pace:pace||time;if(r)return r;
+      const pace=out(a,b),time=k?out(a*k,b*k):null,near=x=>{const f=PER[per]/x/T0*100;return f>=85&&f<=130},tid=time&&near((a+b)/2*k)&&!near((a+b)/2)&&!/rolig|lett|lugn|oppv|varm|jogg|innsv|utsv|(?:^|\s)(?:inn|ut|ned)/i.test(t);      // «1600 m 6:40» er tida, for 6:40 per km er ikke et drag
+      const r=unit?pace:m[1]||tid?time||pace:pace||time;if(r)return r;
     }
   }
-  if(m=t.match(/(?:^|[^a-zæøå])(?:i|z|sone\s*)([1-5])\b/i))return mk(+m[1],/puls/i.test(t)?'h':M);
-  if(/maks|spurt|svært hardt/i.test(t))return mk(5);if(/hard/i.test(t))return mk(4);if(/terskel|css/i.test(t))return mk(3);if(/moderat/i.test(t))return mk(3);if(/lang|jevn/i.test(t))return mk(2);if(/rolig|lett|lugn/i.test(t))return mk(1);
+  if(m=t.match(/(?:^|[^a-zæøå])(?:i|z|sone\s*)([1-5])(?:_([1-5]))?\b/i)){const h=/puls/i.test(t)?'h':M,x=mk(+m[1],h),y=mk(+(m[2]||m[1]),h);return {...x,a:Math.min(x.a,y.a),b:Math.max(x.b,y.b)}}
+  if(/maks|spurt|svært hardt/i.test(t))return mk(5);if(/hard/i.test(t))return mk(4);if(/terskel|css/i.test(t))return mk(3);if(/moderat/i.test(t))return mk(3);if(/lang|jevn/i.test(t))return mk(2);if(/rolig|lett|lugn|restitu|easy|recovery/i.test(t))return mk(1);
   return null;
 }
+/* et tall uten enhet er minutter (eller meter i vann), men ikke når det teller noe: «6 stigningsløp», «4 korte drag» og «8 lengder» er ikke minutter */
+const Q_NUM='stigning|strides?|sprint|spurt|lengder?|hopp|gang(?:er)?|rep(?:s|etisjoner)?|mil|runder?|omgang(?:er)?|dag(?:er)?|uker?|basseng|sett|serier?|økter?|etapper?|blokker|stk|trapper',
+  Q_LONE=new RegExp('^\\d+(?:[.,]\\d+)?\\s+(?:[a-zæøå]+\\s+){0,2}?[a-zæøå]*(?:'+Q_NUM+'|drag|intervall|bakker)(?:sløp|er|e)?(?![a-zæøå])','i'),Q_LONE_N=new RegExp('^\\d+(?:[.,]\\d+)?\\s+(?:[a-zæøå]+\\s+)?(?:'+Q_NUM+')(?:sløp|er|e)?(?![a-zæøå])','i');
+const Q_SW=[['Crawl','crawl|cr|fri'],['Rygg','rygg(?:crawl|svøm\\w*)?'],['Bryst','bryst(?:svøm\\w*)?'],['Butterfly','butterfly|fly'],['Medley','medley|im'],['Bein','bein(?:spark)?|ben(?:spark)?|kick'],['Pull','pull(?:\\s?-?buoy)?'],['Padler','padler|paddles?'],['Teknikk','teknikk|drills?']].map(([n,r])=>[n,new RegExp('(^|[^a-zæøå])(?:'+r+')(?![a-zæøå])','i')]);
+const qSwim=t=>Q_SW.filter(([,r])=>r.test(t)).map(x=>x[0]).join(' ');
+const qLone=(t,sport,rep)=>!new RegExp('^\\d+(?:[.,]\\d+)?\\s*(?:'+Q_U+')(?![a-zæøå])','i').test(t)&&(rep?parseInt(t,10)<(sport==='run'?100:sport==='swim'?25:1e9)&&Q_LONE_N.test(t):Q_LONE.test(t));
+/* antall sett rundt settet, to ulike soner i samme steg og rampe kan ikke skrives kjapt. Heller «Forstår ikke» enn noe annet enn det som står der */
+const Q_SETS=/(?:^|\s)(?:\d{1,2}|to|tre|fire|fem|seks)\s*(?:sett|sets?|serier?|runder?|omgang(?:er)?|gang(?:er)?|[x×*])(?![a-zæøå])/i;
+/* avgang hvert annet minutt, og noe som er en del av det foran («2 t, siste 30 min I3»), kan heller ikke skrives kjapt */
+const Q_AVG=/avgang|(?:^|\s)hver(?:t|\.)?\s*\d|start\s*(?:på\s*)?\d/i,Q_DEL_AV=/(?:^|\s)(?:siste|første|herav|hvorav|derav|inkl\w*|underveis)(?![a-zæøå])/i;
+const qTwo=t=>/(?:^|[^a-zæøå])(?:opp|ned)?ramp/i.test(t)||new Set([...t.matchAll(/(?:^|[^a-zæøå])(?:i|z|sone\s*)([1-5](?:_[1-5])?)\b/gi)].map(m=>m[1])).size>1;
+/* skrivemåter som betyr det samme: «1½ t» er 1.5 t, «@4:05» er «@ 4:05», og nabosonene «I1–I2» og «sone 2-3» er ett spenn, skrevet i1_2 mens linja leses */
+const Q_DEL={'½':.5,'¼':.25,'¾':.75,'1/2':.5,'1/4':.25,'3/4':.75};
+const Q_TALL={to:2,tre:3,fire:4,fem:5,seks:6,sju:7,syv:7,'åtte':8,ni:9,ti:10};
+const qNorm=t=>String(t||'')
+  /* «4 x (8 min I3 + 2 min I1)»: to deler er drag og pause. Flere deler kan ikke skrives kjapt */
+  .replace(/([x×*]\s*)\(([^()]*)\)/gi,(x,a,b)=>{const d=b.split(/\s*(?:[+,;\/]|\sog\s)\s*(?=\d)/i);return d.length===1?x:a+(d.length===2&&/[a-zæøå]/i.test(d[0])?d.join(' pause '):d.join(' & '))})
+  .replace(/[()]/g,' ').replace(/(^|\s)(p|pause|hvile)\.\s*(?=\d)/gi,'$1$2 ')
+  .replace(/(^|[^a-zæøå\d])(\d{1,2}|to|tre|fire|fem|seks|sju|syv|åtte|ni|ti)\s+(?:ganger|repetisjoner|reps?|drag|intervall(?:er)?)\s*(?:(?:på|à|av|x|med)\s*)?(?=\d)/gi,(x,p,n)=>p+(Q_TALL[n.toLowerCase()]||n)+' x ')
+  .replace(/(^|[^a-zæøå])(?:i|z|sone\s*)([1-5])\s+(?:og|eller)\s+(?:i|z|sone\s*)?([1-5])(?!\d|[:.,]\d|\s*(?:[x×*%]|[a-zæøå"']))/gi,(x,p,a,b)=>Math.abs(a-b)===1?p+'i'+Math.min(a,b)+'_'+Math.max(a,b):x)
+  .replace(/((?:^|[^a-zæøå\d])(?:i|z|sone\s*)[1-5])\s+(?=[½¼¾])/gi,'$1, ').replace(/(\d+)?\s*([½¼¾])/g,(x,a,b)=>(/^\s/.test(x)&&!a?' ':'')+String(+(a||0)+Q_DEL[b])).replace(/(^|[^\d/])(?:(\d+)\s+)?([13]\/[24])(?=\s*(?:t|timer?)(?![a-zæøå]))/gi,(x,p,a,b)=>Q_DEL[b]?p+String(+(a||0)+Q_DEL[b]):x).replace(/@(?=\S)/g,'@ ')
+  .replace(new RegExp('(^|[^a-zæøå])(?:i|z|sone\\s*)([1-5])(?:\\s*(?:[-–]|til)\\s*(?:i|z|sone\\s*)([1-5])\\b|[-–]([1-5])(?!\\d|[:.,]\\d|\\s*(?:(?:'+Q_U+')(?![a-zæøå])|[x×*%])))','gi'),(x,p,a,b,c)=>{const q=+(b||c),l=Math.min(a,q),h=Math.max(a,q);return h-l===1?p+'i'+l+'_'+h:h===l?p+'i'+l:x});
 function quick(text,sport,th,cfg){
-  const QP=/^(\d+(?:[.,:]\d+)?\s*(?:min|m|s|sek|sekunder|minutter|minutt)?)\s*(?:pause|hvile)\.?$/i,isRep=p=>/\d\s*[x×*]\s*\d/i.test(p);
-  const parts=String(text||'').split(/\n|;|\+|,(?!\d)|,(?=\d+\s*[x×])|,(?=\d{2,}\s*(?:m|min|t|s|km)\b)|\s+og\s+(?=\D*\d)|\.\s+(?=\d)|\s[-–]\s(?=\d{1,2}\s*[x×*]\s*\d)/i).map(s=>s.trim()).filter(Boolean)
-    .reduce((a,p)=>{const last=a.length&&isRep(a[a.length-1]),pw=p.match(QP);
-      if(last&&/^(?:med\s+)?(?:p|pause|hvile)\.?\s*:?\s*\d/i.test(p))a[a.length-1]+=' '+p;else if(last&&pw)a[a.length-1]+=' pause '+pw[1];else a.push(p);return a},[]),items=[],bad=[],mkS=mk(sport,cfg);
+  const alene=(p,f)=>/\d/.test(p)&&!/\d/.test(qLeft(p))&&(!/\d[:.]\d\d/.test(p)||/\/|@|(?:^|\s)(?:per|pr|på|fart|tempo)(?![a-zæøå])/i.test(p)||sport!=='ride'&&/^\d{1,2}[:.]\d\d$/.test(p)&&/\d\s*(?:km|m|meter)(?![a-zæøå])/i.test(f));
+  /* «90 s pause», «90 sek joggepause», «2 min aktiv pause» og «2 min rolig jogg mellom» hører til dragene foran */
+  const QP=/^(?:med\s+)?(\d+(?:[.,:]\d+)?\s*(?:min|m|s|sek|sekunders?|minutters?|minutt|km|meter|mtr)?)(?![a-zæøå])\s*(?:(?:(?:aktiv|rolig)\s+)?(?:[a-zæøå]*pause|hvile|p)|[a-zæøå][a-zæøå\s]*\smellom(?:\s[a-zæøå\s]*)?)\.?$/i,isRep=p=>/\d\s*[x×*]\s*\d/i.test(p);
+  const parts=qNorm(text).split(/\n|;|\+|,(?!\d)|,(?=\d+\s*[x×])|,(?=\d{2,}\s*(?:m|min|t|s|km)\b)|\s+og\s+(?=\D*\d)|\.\s+(?=\d)|\s[-–]\s(?=\d{1,2}\s*[x×*]\s*\d)/i).map(s=>s.trim()).filter(Boolean)
+    .reduce((a,p)=>{const i=a.length-1,f=i>=0?a[i]:'',last=f&&isRep(f),pw=p.match(QP),pp=p.match(/^(?:med\s+)?(?:p|pause|hvile)\s*:?\s*(?=\d)/i),har=/(?:^|\s)(?:p|pause|hvile)\s*:?\s*\d|\d\s*(?:min|m|s|sek)?\s*\/\s*\d/i.test(f);
+      /* et mål for seg selv, som «90 rpm», «240 W» og «puls 140», hører til steget foran. Er det drag, står det foran pausen */
+      if(f&&alene(p,f)){const m=f.match(/^(?:.*?\s)?\d{1,2}\s*[x×*]\s*(?=\d)/i),w=m&&!/\d\s*(?:min|m|s|sek)?\s*\/\s*\d/.test(f)&&qLen(f.slice(m[0].length),sport,true),n=w?m[0].length+w.n:f.length;a[i]=f.slice(0,n)+' '+p+f.slice(n);return a}
+      /* dragene får den første pausen. Kommer det en til, er den et eget steg før det neste */
+      if(last&&pp)har?a.push('pause '+p.slice(pp[0].length)):a[i]+=' '+p;else if(last&&pw&&!har)a[i]+=' pause '+pw[1]+(sport==='swim'&&/^\d+$/.test(pw[1].trim())&&!/pause|hvile/i.test(p)?' rolig':'');else a.push(p);return a},[]),items=[],bad=[],mkS=mk(sport,cfg);
   const M=MAIN[sport]||'p',T=z=>{const [a,b]=aim(sport,M,z,cfg);return {m:M,u:'%',a,b}};
   /* ikke lest: tall som står igjen, eller en tid som ikke ble til fart (på sykkel, eller en fart som ikke gir mening) */
-  const TIME=/(?:^|\s)(?:på\s+)?\d{1,2}[:.]\d\d|(?:^|\s)på\s+\d{1,3}\s*(?:s|sek)/i,odd=(txt,t,dist)=>/\d/.test(qLeft(txt.replace(/(?:^|\s)(?:på\s+)?\d{1,3}\s*(?:s|sek|sekunder)\b/i,dist&&t&&t.m==='s'?' ':'$&')))||TIME.test(txt)&&!(t&&t.m==='s');
+  const TIME=/(?:^|\s)(?:på\s+)?\d{1,2}[:.]\d\d|(?:^|\s)på\s+\d{1,3}\s*(?:s|sek)/i,odd=(txt,t,dist)=>/\d/.test(qLeft(txt.replace(/(?:^|\s)(?:på\s+)?\d{1,3}\s*(?:s|sek|sekunder)\b/i,x=>dist&&t&&t.m==='s'&&qAim(x,sport,th,cfg,dist)?' ':x)))||TIME.test(txt)&&!(t&&t.m==='s');
   const UNIT=new RegExp('^(\\d+(?:[.,]\\d+)?)\\s*('+Q_U+')?(?![a-zæøå])','i'),bare=t=>/^\d+(?:[.,]\d+)?$/.test(t.trim());
-  for(const p of parts){
+  for(const [nr,p] of parts.entries()){
+    if(Q_AVG.test(p)||nr&&(Q_DEL_AV.test(p)||/^[1-5]$/.test(p))){bad.push(p);continue}
     let m=p.match(/^(?:.*?\s)?(\d{1,2})\s*[x×*]\s*(?=\d)/i);
     if(m){
       /* det som står foran «N x»: en egen del av økta når det har en lengde, ellers en merkelapp */
-      const pre=p.slice(0,m[0].length).replace(/\d{1,2}\s*[x×*]\s*$/,'').replace(/[\s,.:–-]*(?:\s(?:og|med|så|deretter|pluss))?[\s,.:–-]*$/i,'').trim();
-      if(/\d\s*(?:timer|time|min|km|meter|mtr|sek|[tmhs])\b|\d:\d\d/i.test(pre)){const r=quick(pre,sport,th,cfg);if(r.bad.length||!r.items.length){bad.push(p);continue}items.push(...r.items)}
-      const n=+m[1],rest=p.slice(m[0].length);
-      const sl=rest.match(/^([^/]*?)\s*\/\s*(\d.*)$/),pm=rest.match(/^(.*?)[\s,(]+(?:med\s+)?(?:p|pause|hvile)\.?\s*:?\s*(\d.*)$/i)||rest.match(/^(.*\S)\s+(\d+(?:[.,:]\d+)?\s*(?:min|m|s|sek|sekunder|minutter|minutt)?)\s*(?:pause|hvile)\.?\s*$/i)||(!/\/\s*(?:km|100)/i.test(rest)&&sl)||null;
-      let wt=pm?pm[1]:rest,q=pm?pm[2]:null,short=false;
+      const pre=p.slice(0,m[0].length).replace(/\d{1,2}\s*[x×*]\s*$/,'').replace(/[\s,.:–-]*(?:\s(?:og|med|så|deretter|pluss))?[\s,.:–-]*$/i,'').trim(),pt=/\d|terskel|css|moderat|hard|maks/i.test(pre)?pre:'';let egen=false;      // «I4: 6x3 min»: målet kan stå foran
+      if(/\d\s*(?:timer|time|min|km|meter|mtr|sek|[tmhs])\b|\d:\d\d|^\d+\s+[a-zæøå]{2,}/i.test(pre)&&!Q_SETS.test(pre)){const r=quick(pre,sport,th,cfg);if(r.bad.length||!r.items.length){bad.push(p);continue}items.push(...r.items);egen=true}
+      const n=+m[1],rest=p.slice(m[0].length);if(Q_SETS.test(pre)||/^\d{1,2}\s*[x×*]\s*\d/.test(rest)){bad.push(p);continue}
+      const sl=rest.match(/^([^/]*?)\s*\/\s*(\d.*)$/),pm=rest.match(/^(.*?)[\s,(]+(?:med\s+)?(?:p|pause|hvile)\.?\s*:?\s*(\d.*)$/i)||rest.match(/^(.*?\S)[\s(]+(\d+(?:[.,:]\d+)?\s*(?:min|m|s|sek|sekunders?|minutters?|minutt|km|meter)?\s*)(?:(?:aktiv|rolig)\s+)?(?:[a-zæøå]*pause|hvile)\)?\.?\s*(.*)$/i)||rest.match(/^(.*\S)\s+med\s+(\d.*(?:jogg|gange|rolig|mellom).*)$/i)||rest.match(/^(.*\S)\s+(\d+(?:[.,:]\d+)?\s*(?:min|m|s|sek|sekunder|minutter|km|meter)\s+(?:(?:rolig|lett|aktiv)\s+)?(?:jogg|gange|gå)[a-zæøå]*(?:\s+mellom)?)\.?$/i)||(!/\/\s*(?:km|100)/i.test(rest)&&sl)||null;
+      let wt=pm?pm[1]:rest,q=pm?(pm[2]+(pm!==sl&&pm[3]||'')).replace(/\)\s*$/,''):null,short=false;
       if(pm&&pm===sl){
         /* «30/30» er sekunder, «4/2» er minutter, og en enhet på den ene siden gjelder begge: «8/2 min», «400/200 m» */
         const qu=q.match(UNIT),wu=wt.trim().match(UNIT),wb=bare(wt);
@@ -401,39 +434,47 @@ function quick(text,sport,th,cfg){
         else if(!wb&&wu&&wu[2]&&qu&&!qu[2]&&sport!=='swim')q=q.replace(/^\d+(?:[.,]\d+)?/,x=>x+' '+wu[2]);
       }
       const w=qLen(wt,sport,true);
-      if(!w){bad.push(p);continue}
+      if(!w||qLone(wt,sport,true)||sport==='swim'&&/start/i.test(rest)){bad.push(p);continue}
       const work={k:'s',sec:short?+wt.trim():w.sec??null,m:short?null:w.m??null,kind:'',txt:''};
-      const aimTxt=wt.slice(short?wt.length:w.n)+(pm===sl&&q?' '+q.replace(UNIT,''):''),cad=qCad(aimTxt,sport);if(cad)Object.assign(work,cad);
-      const wa=qAim(aimTxt,sport,th,cfg,work.m);if(odd(aimTxt,wa,work.m)){bad.push(p);continue}
+      /* «1 min I5 / 1 min I1» og «8/2 min I3/I1»: sonen til pausen er ikke dragets */
+      const zs=/(?:^|[^a-zæøå])(?:i|z|sone\s*)[1-5]/i;let egetM=wt.slice(short?wt.length:w.n),pauseM=pm===sl&&q?q.replace(UNIT,''):'';
+      if(pauseM){const d=pauseM.split('/');if(zs.test(egetM)&&zs.test(pauseM)){if(!/(?:i|z|sone\s*)[12](?!\d)/i.test(pauseM)){bad.push(p);continue}pauseM=''}else if(d.length===2&&zs.test(d[0])&&/(?:i|z|sone\s*)[12](?!\d)|rolig|lett/i.test(d[1]))pauseM=d[0]}
+      let aimTxt=egetM+' '+pauseM;if(pt&&!egen&&!qAim(aimTxt,sport,th,cfg,work.m)&&qAim(pt,sport,th,cfg,work.m)&&!/\d/.test(qLeft(pt)))aimTxt+=' '+pt;const cad=qCad(aimTxt,sport);if(cad)Object.assign(work,cad);
+      const wa=qAim(aimTxt,sport,th,cfg,work.m);if(odd(aimTxt,wa,work.m)||qTwo(aimTxt)){bad.push(p);continue}if(sport==='swim')work.txt=qSwim(p);
       const dur=short?work.sec:w.sec??(sport==='run'&&w.m?w.m/thr(sport,th):null);
-      work.t=wa||T(dur&&dur<=180?5:dur&&dur<=300?4:3);
+      work.t=wa||T(/Bein|Teknikk/.test(work.txt)?1:dur&&dur<=180?5:dur&&dur<=300?4:3);
       const st=[work],z=zoneOf(sport,M,(e=>(e[0]+e[1])/2)(effort(work,sport,th,cfg)),cfg);
       if(!pm&&n>1){const len=work.sec??work.m/speed(work,sport,th,cfg);st.push(mkS.rest(sport==='swim'?(z>=4?30:20):z>=5?clamp(round(len,30),30,180):z===4?clamp(round(len*.6,30),60,180):clamp(round(len/4,30),60,180)))}
       if(q){
         /* svøm: «p 20» er sekunder, «p 100 rolig» er hundre meter rolig */
-        const sw=sport==='swim'?q.trim().match(/^(\d+)\s*(\S*)/):null,swM=sw&&sw[2]&&!new RegExp('^(?:'+Q_U+')$','i').test(sw[2])&&+sw[1]>=25&&+sw[1]%25===0;
-        const r=short?{sec:parseInt(q,10)}:swM?{m:+sw[1]}:qLen(q,sport==='swim'&&!/m/i.test(q)?'ride':sport,true);
-        if(r&&(r.sec||r.m)){let sec=r.sec??null;if(sport==='swim'&&r.sec&&/^\d+\s*$/.test(q.trim()))sec=parseInt(q,10);st.push(sec!=null?mkS.rest(sec):{k:'s',sec:null,m:r.m,kind:'r',txt:'',t:easy(sport,cfg)})}
+        q=q.trim();const sw=sport==='swim'?q.match(/^(\d+)(?![\d:.,])\s*(\S*)/):null,uten=sw&&!new RegExp('^(?:'+Q_U+')(?![a-zæøå])','i').test(sw[2]),swM=uten&&sw[2]&&!/^(?:(?:i|z)[1-5]|sone|på|@|med)/i.test(sw[2])&&+sw[1]>=25&&+sw[1]%25===0;
+        /* «p 90» er sekunder og «p 3» er minutter. «2 x 20 min p 15» kan være begge deler */
+        const bart=!sw&&!short&&pm!==sl&&q.match(/^(\d+)(?![\d:.,])\s*(\S*)/);if(bart&&+bart[1]>10&&!(sport==='run'&&+bart[1]>=100)&&!new RegExp('^(?:'+Q_U+')(?![a-zæøå])','i').test(bart[2])){if(+bart[1]<=20&&work.sec>=600){bad.push(p);continue}q=q.replace(/^\d+/,x=>x+' s')}
+        const r=short?{sec:parseInt(q,10),n:q.match(/^\d*/)[0].length}:swM?{m:+sw[1],n:sw[1].length}:uten?{sec:+sw[1],n:sw[1].length}:qLen(q,sport,true);
+        /* det som står etter pausen: målet for draget når det ikke står foran, som i «6x3 min p 2 min I3». «rolig jogg» hører til pausen. Kan det ikke leses, sier Tråkk fra */
+        const hale=r&&pm!==sl?q.slice(r.n).trim():'';let pt2=null;      // «p 2 min 100 W»: et lavt mål hører til pausen
+        if(hale){const ta=qAim(hale,sport,th,cfg,work.m),tc=qCad(hale,sport);if(odd(hale,ta,work.m)||qTwo(hale)){bad.push(p);continue}if(tc&&!cad)Object.assign(work,tc);if(ta&&!/rolig|lett|lugn|jogg|gange|aktiv|(?:i|z|sone\s*)1\b/i.test(hale)){const lav=(e=>(e[0]+e[1])/2)(effort({k:'s',sec:60,m:null,t:ta},sport,th,cfg))<=70;if(wa&&lav)pt2=ta;else if(!wa||ta.u==='abs')work.t=ta;else if(!/(?:i|z|sone\s*)2(?!\d)/i.test(hale)){bad.push(p);continue}}}
+        if(r&&(r.sec||r.m)){const sec=r.sec??null;st.push(sec!=null?{...mkS.rest(sec),...(pt2?{t:pt2}:{})}:{k:'s',sec:null,m:r.m,kind:'r',txt:'',t:easy(sport,cfg)})}
         else{bad.push(p);continue}}
       if(st.some(x=>x.kind==='r'?x.sec>1800:x.sec>3*3600)){bad.push(p);continue}       // en pause på over en halv time er en feillest enhet
       if(n>1)items.push({k:'r',n,name:'',steps:st});else items.push(...st);
       continue;
     }
-    const kind=/oppv|innsv|warm/i.test(p)?'w':/ned(?:jogg|trapp|svøm|kjøl)|utsv|cool/i.test(p)?'c':'',at=p.search(/\d/),w=at<0?null:qLen(p.slice(at),sport);
-    if(!w){bad.push(p);continue}
+    const kind=/oppv|varm\s*opp|innsv|warm|(?:^|\s)inn$/i.test(p)?'w':/ned(?:jogg|trapp|svøm|kjøl|syk)|utsv|cool|(?:^|\s)(?:ned|ut)$/i.test(p)?'c':'',at=qMask(p).search(/\d/),w=at<0?null:qLen(p.slice(at),sport);
+    if(!w||qLone(p.slice(at),sport)||sport==='swim'&&/start/i.test(p)){bad.push(p);continue}
     const rest=p.slice(0,at)+' '+p.slice(at+w.n),cad=qCad(rest,sport);
     const t=qAim(rest,sport,th,cfg,w.m);
-    if(odd(rest,t,w.m)){bad.push(p);continue}
+    if(odd(rest,t,w.m)||qTwo(rest)){bad.push(p);continue}
     if(/(?:^|\s)(?:pause|hvile)\b/i.test(rest)&&w.sec&&!t)items.push(mkS.rest(w.sec));
     else if(!t&&kind&&w.sec)items.push({...(kind==='w'?mkS.warm(w.sec):mkS.cool(w.sec)),...cad});
-    else items.push({k:'s',sec:w.sec??null,m:w.m??null,kind,txt:'',t:t||T(kind?1:sport==='swim'?1:2),...cad});
+    else items.push({k:'s',sec:w.sec??null,m:w.m??null,kind,txt:sport==='swim'?qSwim(rest):'',t:t||T(kind?1:sport==='swim'?1:2),...cad});
   }
   /* rolig først og sist, med noe annet imellom, er oppvarming og nedtrapping */
   const S=items.filter(x=>x.k==='s'),calm=x=>x&&x.k==='s'&&!x.kind&&x.t&&x.t.u==='%'&&zoneOf(sport,x.t.m,(x.t.a+x.t.b)/2,cfg)<=2,
     lone=x=>calm(x)&&(x.sec!=null?x.sec<=1800:x.m<=(sport==='swim'?800:5000));
   if(items.length>1&&items.some(x=>x.k==='r'||x.k==='s'&&x.kind!=='r'&&!calm(x))||S.some(x=>x.kind==='w'||x.kind==='c')){
     if(items.length>1&&lone(items[0]))items[0].kind='w';if(items.length>2&&lone(items[items.length-1]))items[items.length-1].kind='c'}
-  return {items,bad};
+  return {items,bad:bad.map(b=>b.replace(/i([1-5])_([1-5])/g,'I$1–I$2'))};
 }
 
 /* ---------- workout_doc: slik intervals.icu har tolket teksten ---------- */
@@ -560,8 +601,10 @@ function view(base,D){
 }
 const RANK=e=>isRace(e)?0:isW(e)?1:2;
 const sortEv=l=>l.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:RANK(a)-RANK(b)||(a.time<b.time?-1:a.time>b.time?1:0)||(a.seq||0)-(b.seq||0)||(a.id||0)-(b.id||0));
+/* En ny økt heter n og uid. Når den er sendt, også fra et annet vindu eller mens et ark er åpent, heter den e og nummeret den fikk. MOVED husker de som ble lagt inn med en annen uid */
+const MOVED=new Map(),nowKey=(D,base,key)=>{if(key[0]!=='n'||D.add[key])return key;const e=(base||[]).find(x=>x.uid===key.slice(1));return e?e.key:MOVED.get(key)||key};
 /* endrer en oppføring i laget av endringer. Settes alt tilbake til det som var, forsvinner endringen */
-function change(D,base,key,patch){
+function change(D,base,key,patch){key=nowKey(D,base,key);
   if(D.add[key]){D.add[key]={...D.add[key],...patch};return D}
   const id=+key.slice(1),e=base.find(x=>x.id===id);if(!e)return D;
   const m={...(D.mod[id]||{}),...patch},w=D.was[id]||{_n:e.name};for(const k in m){if(!(k in w))w[k]=e[k]??null;if(same(m[k],e[k])){delete m[k];delete w[k]}}
@@ -569,8 +612,8 @@ function change(D,base,key,patch){
   return D;
 }
 const MARK=['date','name','desc','sec'];
-function remove(D,key,base){
-  if(D.add[key]){delete D.add[key];return D}
+function remove(D,key,base){key=nowKey(D,base,key);
+  if(D.add[key]){delete D.add[key];return D}if(key[0]==='n')return D;
   const id=+key.slice(1),e=(base||[]).find(x=>x.id===id),w={};if(e)for(const k of MARK)w[k]=e[k]??null;
   delete D.mod[id];D.del[id]=true;D.was[id]=w;return D;
 }
@@ -578,10 +621,39 @@ function remove(D,key,base){
 function drop(D,key){const id=key.slice(1);if(D.add[key])delete D.add[key];else{delete D.mod[id];delete D.del[id];delete D.was[id];delete D.clash[id]}return D}
 /* nye data fra intervals.icu under endringene. Endringer som alt er gjort, faller bort. Er det samme feltet endret begge steder, havner det i D.clash,
    så det vises før noe sendes. gone = endrede økter som ikke finnes lenger, clash = navn på økter som er endret begge steder */
-function rebase(base,D){
+/* økter fra en plan som en annen enhet har lagt inn i mellomtiden: de skal ikke inn en gang til. Planen husker de som ligger der. Er innholdet ulikt, sier planen fra om det */
+const lik=(a,b)=>lineEnds(a.desc)?lineEnds(a.desc)===lineEnds(b.desc):!lineEnds(b.desc)&&(a.sec||0)===(b.sec||0),nmLik=(a,b)=>String(a.name||'').trim()===String(b.name||'').trim();
+const PLACE=[(a,e)=>e.date===a.date&&nmLik(a,e),(a,e)=>monday(e.date)===monday(a.date)&&nmLik(a,e),(a,e)=>e.date===a.date&&lik(a,e)].map(f=>(a,e)=>gid(a)===gid(e)&&a.cat===e.cat&&(a.type||'')===(e.type||'')&&f(a,e));     // samme dag og navn, så flyttet i uka, så nytt navn med samme innhold
+/* før er kalenderen slik den var sist. Er dagen eller navnet et annet, må økta være kommet siden da: ellers kan det være to ulike økter */
+const nye=(base,før)=>{const s=new Set((før||base).map(e=>String(e.id)));return e=>!s.has(String(e.id))};
+function samePlace(base,D,før){
+  const A=Object.entries(D.add||{}).filter(([,a])=>gid(a));if(!A.length)return 0;
+  const kn=new Set(),got=new Map();
+  for(const L of Object.values(D.links||{}))for(const u of [...L.items.map(x=>x.u),...(L.x||[])])kn.add(u);
+  let F=base.filter(e=>gid(e)&&!kn.has(eRef(e))&&!(e.id in D.del));const ny=nye(base,før);
+  /* den vi alt vet hvilken er, først: «Angre» kan ha hentet den gamle tilbake */
+  const kjent=(a,e)=>MOVED.get('n'+a.uid)===e.key&&gid(a)===gid(e);
+  for(const ok of [kjent,...PLACE])for(const [k,a] of A){if(!D.add[k])continue;const e=F.find(e=>(ok===kjent||ok===PLACE[0]||ny(e))&&ok(a,e));if(e){F=F.filter(x=>x!==e);got.set(a.uid,eRef(e));MOVED.set(k,e.key);delete D.add[k]}}
+  if(got.size&&D.links)D.links=Object.fromEntries(Object.entries(D.links).map(([g,L])=>[g,{...L,items:L.items.map(x=>got.has(x.u)?{...x,u:got.get(x.u)}:x),x:(L.x||[]).map(u=>got.get(u)||u)}]));
+  return got.size;
+}
+/* et annet vindu har skrevet utkastet: nye økter som ikke er i det lenger, men ligger i kalenderen med en annen uid, får sitt nye navn */
+function follow(old,D,base,før){const ny=nye(base,før);for(const [k,a] of Object.entries(old.add||{}))if(!D.add[k]&&gid(a)&&!base.some(e=>e.uid===a.uid))for(const ok of PLACE){const e=base.find(e=>ny(e)&&ok(a,e));if(e){MOVED.set(k,e.key);break}}}
+function rebase(base,D,før){
   const by=new Map(base.map(e=>[String(e.id),e])),r={gone:[],clash:[]};D.was=D.was||{};D.clash={};
+  /* nye økter som alt ligger der: de kom fram, men svaret ble borte. Er økta endret siden, blir forskjellen en endring på den som ligger der */
+  const U=new Map(base.filter(e=>e.uid).map(e=>[e.uid,e]));
+  for(const [k,a] of Object.entries(D.add||{})){
+    const e=U.get(a.uid);if(!e)continue;const p={};if(a.date!==e.date||(a.end||a.date)!==(e.end||e.date))Object.assign(p,{date:a.date,end:a.end||a.date});if(String(a.name||'').trim()!==String(e.name||'').trim())p.name=a.name;if(lineEnds(a.desc)!==lineEnds(e.desc))Object.assign(p,{desc:a.desc,sec:a.sec});
+    for(const q of ['tags','indoor','target','carbs','type','time'])if(SAME[q](a)!==SAME[q](e))p[q]=a[q]??null;if(a.cat!==e.cat)p.cat=a.cat;if(a.avail&&a.avail!==e.avail)p.avail=a.avail;
+    if(loose(a)||!isW(a)){for(const q of ['sec','dist'])if(Math.abs((a[q]||0)-(e[q]||0))>1)p[q]=a[q]||0;if(loose(a)&&a.load&&Math.round(a.load)!==Math.round(e.load||0))p.load=a.load}
+    delete D.add[k];if(Object.keys(p).length)change(D,base,e.key,p)}
+  /* tatt bort her mens den var på vei til intervals.icu: den tas bort der også */
+  for(const u in D.bort||{}){const e=U.get(u);if(e){if(!(e.id in D.del))remove(D,e.key,base);delete D.bort[u]}else if(D.add['n'+u]||Date.now()-D.bort[u]>14*864e5)delete D.bort[u]}
+  if(D.bort&&!Object.keys(D.bort).length)delete D.bort;
+  r.dup=samePlace(base,D,før);
   for(const id of Object.keys(D.mod)){
-    const e=by.get(id),m=D.mod[id],w=D.was[id]||{};
+    const e=by.get(id),m=D.mod[id];if(e&&!D.was[id])D.was[id]=Object.assign({_n:e.name},...Object.keys(m).map(k=>({[k]:e[k]??null})));const w=D.was[id]||{};
     if(!e){r.gone.push(m.name||w._n||w.name||'en økt');delete D.mod[id];delete D.was[id];continue}
     for(const k of Object.keys(m)){if(same(m[k],e[k]))delete m[k];else if(k!=='end'&&k in w&&!same(w[k],e[k]))(D.clash[id]=D.clash[id]||[]).push(k)}
     if(!Object.keys(m).length){delete D.mod[id];delete D.was[id];delete D.clash[id]}else if(D.clash[id])r.clash.push(e.name);
@@ -627,7 +699,7 @@ function warnings(evs,from,to,acts){
     const now=weekSum(evs,[],m),past=[1,2,3].map(i=>{const x=weekSum(evs,acts,addDays(m,-7*i));return Math.max(x.load,x.doneLoad)}).filter(v=>v>0);
     if(past.length<2||now.load<100)continue;const avg=past.reduce((a,b)=>a+b,0)/past.length,max=Math.max(...past);
     /* en lett uke trekker snittet ned. Derfor må uka også ligge klart over den tyngste av de tre, ellers varsles hver uke etter en hvileuke */
-    if(now.load>avg*1.3&&now.load>max*1.15)o.push({date:m,k:'load',week:true,t:'Belastningen øker '+Math.round((now.load/max-1)*100)+' % fra de siste ukene'});
+    if(now.load>avg*1.3&&now.load>max*1.2)o.push({date:m,k:'load',week:true,t:'Belastningen øker '+Math.round((now.load/max-1)*100)+' % fra de siste ukene'});
   }
   return o;
 }
@@ -728,11 +800,11 @@ function buildPlan(o){
   const tf=near=>G.taper===1?.5:[.45,.6,.75][Math.min(Math.floor((near-1)/7),2)];      // sju dager igjen: under halvparten. Lange nedtrappinger går gradvis
   const cap=x=>x.role==='lang'?(G.long[x.sport]||(x.sport==='swim'?75:180)):x.role==='hard'?(x.sport==='swim'?70:90):x.sport==='ride'?120:x.sport==='run'?70:60;
   const need=x=>x.sport==='swim'?(x.role==='lett'?25:30):x.role==='lett'?30:x.role==='hard'?40:45;
-  let peak=h0,cut=0;
+  let peak=h0,cut=0,full=0,was='';                       // full = timene i den siste fulle uka, was = perioden den lå i
   for(let n=1;n<=N;n++){
     const b=blocks.find(x=>n>=x.from&&n<=x.to),ph=b.kind,easy=ph!=='taper'&&n>2&&(grow-n)%4===3;   // tre uker opp, én lett. Telles bakfra, så uka før nedtrappingen er en full uke
-    /* timene går jevnt opp mot toppen, men aldri mer enn ti prosent fra uke til uke. Nedtrappingen regnes fra det planen faktisk kom opp i */
-    const top=ph==='taper'?peak:Math.min(grow>1?h0+(h1-h0)*(n-1)/(grow-1):h0,h0*Math.pow(1.1,n-1));peak=Math.max(peak,top);
+    /* timene går jevnt opp mot toppen, men aldri mer enn ti prosent fra den siste fulle uka, og ikke noe når en ny periode begynner: da blir øktene hardere. Nedtrappingen regnes fra det planen faktisk kom opp i */
+    const top=ph==='taper'?peak:Math.min(grow>1?h0+(h1-h0)*(n-1)/(grow-1):h0,!full?h0:ph!==was?full:full*1.1);if(ph!=='taper'&&!easy){full=top;was=ph;peak=Math.max(peak,top)}
     weeks.push({n,ph,easy,hours:top*(ph==='taper'?tf(Math.max(1,R-(n-1)*7)):easy?.62:1)});
     const L=[];wk.forEach((day,d)=>day.forEach(([sport,role],i)=>{const dn=(n-1)*7+d,near=R!=null?R-dn:99;L.push({d,dn,sport,role,i,near,tp:near<tDays,w:sport==='str'?0:EASE[role]*SHARE[sport]})}));
     const strMin=ph==='base'?45:30,nStr=L.filter(x=>x.sport==='str').length,rest=Math.max(1,top*60-nStr*strMin);
@@ -913,19 +985,29 @@ function pairItems(A,B,free){
 }
 /* det som må til for at kalenderen E skal bli lik planen p. o: {start, to, today, uid(), tag(økt)}.
    add, mod og del kan gjøres rett fram. ask er det du har endret i kalenderen selv, og som bare byttes når du velger det (f er feltene det gjelder).
-   Det som er gjort eller passert, røres aldri: old teller endringene det gjelder. items er planen slik den huskes når dette er gjort */
+   Det som er gjort eller passert, røres aldri: old teller endringene det gjelder. items er planen slik den huskes når dette er gjort.
+   o.g er merket planen har i kalenderen. Økter med det merket som L ikke kjenner, er lagt inn fra en annen enhet, og kobles til planen i stedet for å legges inn en gang til.
+   off på en økt er dagene den ligger senere enn planen sier, fordi uka foran var skjøvet da den ble lagt inn */
 function planSync(L,p,E,o){
-  const C=new Map(E.map(e=>[eRef(e),e])),T=o.today,to=o.to||1e9,at=(s,x)=>addDays(s,x.day),last=(s,x)=>addDays(at(s,x),isW(x)?0:Math.max(1,x.days||1)-1),full=(x,t)=>t?{...x,tags:withTag(x.tags,t)}:x;
+  const C=new Map(E.map(e=>[eRef(e),e])),T=o.today,to=o.to||1e9,at=(s,x)=>addDays(s,x.day+(x.off||0)),last=(s,x)=>addDays(at(s,x),isW(x)?0:Math.max(1,x.days||1)-1),full=(x,t)=>t?{...x,tags:withTag(x.tags,t)}:x;
   const tag=x=>o.tag&&isW(x)&&!evTag(x)&&o.tag(x)||null,past=c=>!!c.done||eEnd(c)<T,free=i=>{const a=L.items[i],c=a.u&&C.get(a.u);return !a.u||(c?!past(c):last(L.start,a)>=T)};
-  const m=pairItems(L.items,p.items,free),r={items:[],add:[],mod:[],del:[],ask:[],old:0};
+  const W=o.start===L.start?weekOff(L,E):[];
+  const kn=new Set([...L.items.map(x=>x.u),...(L.x||[])]),fri=o.g?E.filter(e=>gid(e)===o.g&&!kn.has(eRef(e))):[];
+  /* en uke som er skjøvet i kalenderen etter at den ble lagt inn: øktene i den hører til dagene de ligger på nå, så en økt du flytter i planen, havner der planen viser den */
+  if(W.some(Boolean))L={...L,items:L.items.map(a=>{const w=a.u&&a.off==null&&W[Math.floor(a.day/7)],c=w&&C.get(a.u);return w&&!(c&&c.date===addDays(L.start,a.day))?{...a,off:w}:a})};
+  const m=pairItems(L.items,p.items,free),wo=x=>W[Math.min(Math.floor(x.day/7),W.length-1)]||0,got=new Map(),hit=(ok,alle)=>fri.length&&p.items.forEach((x,j)=>{const a=L.items[m[j]];if(a&&a.u||got.has(j))return;const d=addDays(o.start,x.day+wo(x)),i=fri.findIndex(e=>e.cat===x.cat&&SAME.type(e)===SAME.type(x)&&(alle?lik(x,e):SAME.name(e)===SAME.name(x))&&ok(e.date,d));if(i>=0)got.set(j,fri.splice(i,1)[0])});
+  hit((a,b)=>a===b);hit((a,b)=>monday(a)===monday(b));hit((a,b)=>a===b,true);       // den siste: økta har fått nytt navn på den andre enheten, men samme innhold
+  const r={items:[],add:[],mod:[],del:[],ask:[],old:0};
   const out=(a,id,cut)=>{
     const c=a.u&&C.get(a.u);if(!c)return;if(past(c)||c.lock){if(!cut)r.old++;return}
     const f=[...(c.date!==at(L.start,a)?['date']:[]),...itemDiff(full(a,a.t),evItem(c)).filter(k=>/^(name|desc|days)$/.test(k))],b={id,key:c.key,name:wName(c),date:c.date,w:isW(c),f};
     (a.q||f.length?r.ask:r.del).push(!isW(c)&&c.date<T?{...b,k:'mod',patch:{end:addDays(T,-1)}}:{...b,k:'del'})};           // en periode du er midt i, slutter i går
-  p.items.forEach(({u,t,q,...x},j)=>{
-    const a=L.items[m[j]]||null,y={...x},date=at(o.start,x),gone=last(o.start,x)<T,id='j'+j;r.items.push(y);
-    const w=a&&a.q?{q:1}:{},add=ask=>{const t=tag(x),e={load:null,indoor:false,target:'AUTO',carbs:null,dist:0,...placePlan({name:p.name,items:[full(x,t)]},o.start,o.uid)[0]};y.u=e.uid;if(t)y.t=t;(ask?r.ask:r.add).push({...w,k:'add',id,ev:e,name:wName(x),date,w:isW(x),f:['gone']})};
+  p.items.forEach(({u,t,q,off:_,...x},j)=>{
+    let a=L.items[m[j]]||null;const g0=got.get(j);if(g0){const t=evTag(x)?null:evTag(g0);a={...x,u:eRef(g0),off:wo(x),...(t?{t}:{})};if(g0.date!==at(o.start,a)||itemDiff(full(a,t),evItem(g0)).length)a.q=1}
+    const off=o.start!==L.start?0:a&&a.u&&Math.floor(a.day/7)===Math.floor(x.day/7)?a.off||0:wo(x),y={...x,...(off?{off}:{})},S0=addDays(o.start,off),date=at(S0,x),gone=last(S0,x)<T,id='j'+j;r.items.push(y);
+    const w=a&&a.q?{q:1}:{},add=ask=>{const t=tag(x),e={load:null,indoor:false,target:'AUTO',carbs:null,dist:0,...placePlan({name:p.name,items:[full(x,t)]},S0,o.uid)[0]};y.u=e.uid;if(t)y.t=t;(ask?r.ask:r.add).push({...w,k:'add',id,ev:e,name:wName(x),date,w:isW(x),f:['gone']})};
     if(Math.floor(x.day/7)>=to){if(a)out(a,id,true);return}
+    if(a&&!a.u&&!a.q&&o.start===L.start&&a.day===x.day&&Math.floor(a.day/7)<(L.to||1e9)&&!itemDiff(a,x).length){r.old++;return}       // var passert da planen ble lagt inn, og kommer ikke tilbake fordi uka skyves
     if(!a||!a.u){if(!gone)add(a&&a.q);else if(!a)r.old++;return}
     const c=C.get(a.u),own=itemDiff(a,x),nt=evTag(x)?null:own.includes('desc')?tag(x):a.t||null,s=full(a,a.t),n=full(x,nt),ch=[...itemDiff(s,n),...(date!==at(L.start,a)?['date']:[])];
     y.u=a.u;if(nt)y.t=nt;
@@ -945,9 +1027,15 @@ function planSync(L,p,E,o){
   const used=new Set(m);L.items.forEach((a,i)=>{if(!used.has(i)&&a.u)out(a,'i'+i)});
   return r;
 }
+/* hvor mange dager hver uke i planen ligger senere enn planen sier, når de fleste øktene i uka er skjøvet hele uker («Skyv alt»). Ukene som ikke er lagt inn ennå, kommer etter den siste som er det */
+function weekOff(L,E){
+  const C=new Map(E.map(e=>[eRef(e),e])),N=Array.from({length:L.weeks||0},()=>[]),o=[];
+  for(const x of L.items){const c=x.u&&C.get(x.u),w=N[Math.floor(x.day/7)];if(w&&c&&isW(c))w.push(diffDays(c.date,addDays(L.start,x.day)))}
+  N.forEach((l,k)=>{const n=new Map();for(const d of l)n.set(d,(n.get(d)||0)+1);const b=[...n].find(([d,c])=>d>0&&d%7===0&&c>l.length/2);o.push(b?b[0]:L.to&&k>=L.to?o[k-1]||0:0)});return o;
+}
 /* er planen skjøvet i kalenderen, etter sykdom for eksempel, flyttes starten like mange uker. Da havner ukene du legger til senere, rett etter de som ligger der */
 function planShift(L,E,T){
-  const C=new Map(E.map(e=>[eRef(e),e])),n=new Map();let all=0;for(const x of L.items){const e=x.u&&C.get(x.u);if(!e||!isW(e)||e.done||e.date<T)continue;all++;const d=diffDays(e.date,addDays(L.start,x.day));n.set(d,(n.get(d)||0)+1)}
+  const C=new Map(E.map(e=>[eRef(e),e])),n=new Map();let all=0;for(const x of L.items){const e=x.u&&C.get(x.u);if(!e||!isW(e)||e.done||e.date<T)continue;all++;const d=diffDays(e.date,addDays(L.start,x.day+(x.off||0)));n.set(d,(n.get(d)||0)+1)}
   for(const [d,c] of n)if(d&&d%7===0&&c>=2&&c>=all*.6)return {...L,start:addDays(L.start,d)};return L;
 }
 /* hvilken av planene P øktene kommer fra, og når den startet. Er bare noen av ukene lagt inn, teller det hvor mye av det som ligger der, som passer */
@@ -961,7 +1049,7 @@ function planOf(list,P,name){
 }
 /* kobler en plan til øktene som ligger i kalenderen, når planen ble lagt inn på en annen enhet, eller før Tråkk husket det */
 function planLink(p,start,list){
-  const items=p.items.map(({u,t,q,...x})=>x),free=new Set(list.filter(e=>!isRace(e))),day=x=>addDays(start,x.day),kind=(x,e)=>e.cat===x.cat&&SAME.type(e)===SAME.type(x),nm=(x,e)=>SAME.name(e)===SAME.name(x);
+  const items=p.items.map(({u,t,q,off,...x})=>x),free=new Set(list.filter(e=>!isRace(e))),day=x=>addDays(start,x.day),kind=(x,e)=>e.cat===x.cat&&SAME.type(e)===SAME.type(x),nm=(x,e)=>SAME.name(e)===SAME.name(x);
   const go=ok=>{for(const x of items)if(!x.u)for(const e of free)if(kind(x,e)&&ok(x,e)){
     const t=evTag(x)?null:evTag(e);x.u=eRef(e);free.delete(e);if(t)x.t=t;if(e.date!==day(x)||itemDiff(t?{...x,tags:withTag(x.tags,t)}:x,evItem(e)).length)x.q=1;break}};
   go((x,e)=>e.date===day(x)&&nm(x,e));go((x,e)=>e.date===day(x));go((x,e)=>nm(x,e)&&monday(e.date)===monday(day(x)));
@@ -1022,6 +1110,6 @@ function readBack(e,doc){
 
 return {toDay,fromDay,addDays,diffDays,wday,monday,isoWeek,dShort,dLong,isDate,DAGER,DAG2,MND,SPORT,SPORTS,sportOf,round,clamp,nf,mmss,hm,kmTxt,readDur,readDist,durTxt,distTxt,targetTxt,parseStep,parse,write,stepTxt,steps,touch,hasSteps,flat,cleanCue,
   BND,AIM,MAIN,INAME,okBnd,bounds,zoneOf,aim,pct,effort,speed,measure,TAGS,tagOf,evTag,withTag,live,autoName,quick,docFlat,docDiff,hx,tidy,toDoc,strLine,strParse,strWrite,strSec,mk,standard,
-  isW,isRace,isOff,gid,eRef,planMatch,planGroups,itemDiff,pairItems,planSync,planShift,planOf,planLink,fitness,fromIcu,toIcu,EMPTY,view,sortEv,change,remove,drop,rebase,moveTo,count,weekSum,pair,heavyLegs,isHard,warnings,restDay,timeOff,
+  isW,isRace,isOff,gid,eRef,planMatch,planGroups,itemDiff,pairItems,planSync,planShift,weekOff,planOf,planLink,fitness,fromIcu,toIcu,EMPTY,view,sortEv,nowKey,follow,change,remove,drop,rebase,moveTo,count,weekSum,pair,heavyLegs,isHard,warnings,restDay,timeOff,
   GOAL,WEEK,buildPlan,session,isNote,planFromIcu,placePlan,toPlan,planBase,planWeeks,planN,rebasePlan,blocksOf,toWorkout,workoutMod,legSec,race,carbAim,fuel,raceText,raceRead,goalTxt,cssOf,review,check,readBack};
 });

@@ -54,7 +54,7 @@ module.exports=({open,ok,txt,settle,waitFor,decodeFit,saveDownload})=>({
     ok(/^1 økt 5\. mai 2023, 1 sett/.test(await prev())&&w.length===7&&/^Linje 1 .+mangler en linje med dato/.test(w[0])&&/^Linje 2 .+datoen finnes ikke/.test(w[1])&&/^Linje 4 .+fram i tid/.test(w[2])&&/^Linje 7 .+kolon/.test(w[3])&&/^Linje 8 .+forstår ikke/.test(w[4])&&/^Linje 9 .+reps, ikke tid/.test(w[5])&&/^Og 2 linjer til/.test(w[6]),'linjer som ikke er forstått, vises med linjenummer',w.map(x=>x.slice(0,60)).join(' | '));
     await p.fill('#imT','4.4.2023 <img src=x onerror=window.__x=1>\n<b>Ny</b>: 10 kg × 5');
     ok(/<b>Ny<\/b>/.test(await p.innerText('#imP'))&&!(await p.$('#imP img')),'teksten vises som tekst, ikke som HTML');
-    await p.click('#xs [data-x=close]');
+    await p.click('#xs [data-x=close]');ok(/^Forkaste/.test((await p.innerText('#sheet')).trim())&&await p.isVisible('#xs'),'limt inn tekst forkastes ikke uten at du blir spurt');await p.click('#shNo');
 
     /* rettet tekst: erstatter i stedet for å legge til på nytt */
     await paste('Mal: helkropp b\nKnebøy: 3 × 5\n\n3.2.2023 Helkropp B\nKnebøy: 85 kg × 5\n\n3.2.2023 Kveldsøkt\nPlanke: 1:00');

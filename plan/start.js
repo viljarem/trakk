@@ -7,7 +7,7 @@ const isShown=()=>!!P.el&&!P.el.hidden;
 /* hvem kalenderen hører til, uten å lagre nøkkelen en gang til */
 const who=()=>{let h=2166136261;for(const c of (P.S.key||'')+'|'+(P.S.ath||'0'))h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0).toString(36)};
 /* ny nøkkel eller annen utøver: det som er hentet, og endringer på økter som ligger der, gjelder ikke lenger. Nye økter beholdes, og en plan du har endret, blir en ny plan */
-function fresh(){st.gen++;st.back=null;for(const k of ['planCal','planFold'])P.C.DB.put('kv',null,k).catch(()=>{});st.base=[];st.fit=null;st.acts=P.S.key?[]:local();st.fold=null;st.fAt=st.fBad=0;st.at=0;st.err='';st.undo=[];Object.assign(st.D,{mod:{},del:{},was:{},clash:{}});for(const k in st.D.lib)if(st.D.lib[k].wid)delete st.D.lib[k];for(const k in st.D.plans)st.D.plans[k]=P.whole(st.D.plans[k]);if(st.ed&&st.ed.on){P.loose(st.ed);P.keepEd()}P.dropLinks();P.keep();seen=who();P.C.DB.put('kv',seen,'planWho').catch(()=>{});delete P.Z.icu;P.saveZ()}
+function fresh(){st.gen++;st.back=null;for(const k of ['planCal','planFold'])P.C.DB.put('kv',null,k).catch(()=>{});st.base=[];st.fit=null;st.acts=P.S.key?[]:local();st.fold=null;st.fAt=st.fBad=0;st.at=0;st.err='';st.undo=[];Object.assign(st.D,{mod:{},del:{},was:{},clash:{}});delete st.D.bort;for(const k in st.D.lib)if(st.D.lib[k].wid)delete st.D.lib[k];for(const k in st.D.plans)st.D.plans[k]=P.whole(st.D.plans[k]);if(st.ed&&st.ed.on){P.loose(st.ed);P.keepEd()}P.dropLinks();P.keep();seen=who();P.C.DB.put('kv',seen,'planWho').catch(()=>{});delete P.Z.icu;P.saveZ()}
 /* uten nøkkel er det øktene på enheten som teller som gjort */
 const local=()=>P.C.hist().map(m=>{const d=new Date(m.start),p=n=>String(n).padStart(2,'0');return {id:m.id,date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),time:p(d.getHours())+':'+p(d.getMinutes())+':00',type:m.sport==='run'?'Run':m.sport==='str'?'WeightTraining':'VirtualRide',name:m.name||'',sec:m.dur||0,dist:m.dist||0,load:0,ev:null}});
 
@@ -92,17 +92,27 @@ async function restore(){
   const DB=P.C.DB,get=k=>DB.get('kv',k).catch(()=>null),[c,d,f,e,w,m]=await Promise.all(['planCal','planD','planFold','planE','planWho','planNote'].map(get)),me=who();st.memo=m||{};
   /* notater fra planer på intervals.icu ble tidligere tatt for å være økter */
   const fix=L=>{for(const x of L)if(x.cat==='WORKOUT'&&K.isNote(x)){x.cat='NOTE';x.type=''}};
-  if(d){st.D=Object.assign(K.EMPTY(),d);fix(Object.values(st.D.add));for(const p of Object.values(st.D.plans))if(p.items)fix(p.items)}
+  P.lest(d);if(d){st.D=Object.assign(K.EMPTY(),d);fix(Object.values(st.D.add));for(const p of Object.values(st.D.plans))if(p.items)fix(p.items)}
   const other=!!(w&&w!==me);            // ny nøkkel siden sist: det som var hentet, gjelder ikke. Planen du holdt på med, åpnes likevel
   if(!other){seen=me;if(w!==me)DB.put('kv',me,'planWho').catch(()=>{});
     if(P.S.key&&c&&c.base){st.base=c.base;st.acts=c.acts||[];st.fit=c.fit||null;st.at=c.at||0}
     if(P.S.key&&f&&f.fold){st.fold=f.fold;st.fAt=f.at||0}}
   /* en plan som sto åpen fra før «Dupliser» fantes, og som ikke er endret, åpnes heller på nytt fra lista */
   const old=e&&e.p&&e.src&&!('by' in e)&&P.sig(e)===e.sig;if(old){st.tab='plan';DB.put('kv',null,'planE').catch(()=>{})}
-  if(e&&e.p&&!old){st.ed={base:[],...e,undo:[]};fix(Object.values(e.D.add));st.tab='plan';
+  if(e&&e.p&&!old){st.ed={base:[],...e,undo:[]};st.edId=e.p.id;fix(Object.values(e.D.add));st.tab='plan';
     if(Object.keys(e.D.lib||{}).length){st.D.lib={...e.D.lib,...st.D.lib};e.D.lib={};P.keep();P.keepEd()}}                                             // før havnet økter til biblioteket i planen, og ble aldri sendt
   P.memoTidy();if(other)fresh();
   P.C.store.set('planN',K.count(st.D));
+}
+/* et annet vindu har lagret noe: utkastet, notatene og kalenderen leses på nytt, så det ene vinduet ikke skriver over det andre */
+let again=0;
+async function reread(){
+  clearTimeout(again);if(!inited)return;if(P.sending()||g){again=setTimeout(reread,800);return}
+  const r0=st.rev,get=k=>P.C.DB.get('kv',k).catch(()=>null),[c,d,m]=await Promise.all(['planCal','planD','planNote'].map(get));if(P.sending()||g||st.rev!==r0){again=setTimeout(reread,st.rev!==r0?60:800);return}      // noe er gjort her imens: det skal ikke skrives over
+  const før=st.at?st.base:null,old=st.D,D=d?Object.assign(K.EMPTY(),d):old,lik=JSON.stringify(D)===JSON.stringify(old);
+  st.memo=m||{};if(P.S.key&&c&&c.base){st.base=c.base;st.acts=c.acts||[];st.fit=c.fit||null;st.at=c.at||0}
+  if(d)P.lest(d);if(!lik){st.D=D;K.follow(old,D,st.base,før);K.rebase(st.base,D);st.undo=[];st.back=null}
+  st.gen++;st.rev=(st.rev||0)+1;if(isShown()){P.paint();P.arkNew(!lik)}
 }
 async function show(){
   P.paint();
@@ -131,6 +141,9 @@ root.TraakkPlan={start(ctx){
     if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){if(e.shiftKey||!(st.ed||st.tab==='kal'))return;e.preventDefault();P.undo()}            // bare der du ser hva som angres
     else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&(st.ed||st.tab==='kal')){e.preventDefault();const f=document.activeElement&&document.activeElement.closest('[data-strip]');step(e.key==='ArrowLeft'?-1:1);if(f){const b=P.body.querySelector('[data-strip] [tabindex="0"]');if(b)b.focus()}}
   });
+  addEventListener('storage',e=>{if(e.key==='trakk.planV'&&e.newValue){clearTimeout(again);again=setTimeout(reread,60)}});
+  /* du kommer tilbake til Tråkk: er kalenderen mer enn noen minutter gammel, hentes den på nytt, så det du har gjort på en annen enhet, er med */
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&inited&&isShown()&&P.S.key&&!st.busy&&!g&&!O.isOpen()&&document.getElementById('xs').hidden&&Date.now()-st.at>4*60000)P.load()});
   let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(isShown()&&!O.isOpen())P.paint()},120)});
   return {show,zones:()=>zones(true),leave(cb){if(P.sending()){ctx.toast('Vent til alt er sendt');return false}if(O.isOpen()){if(O.isDirty()){O.leave(cb);return false}O.leave(()=>{})}return true}};
 }};

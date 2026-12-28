@@ -70,7 +70,7 @@ const zone=(s,sport,th,cfg)=>{const [a,b]=K.effort(s,sport,th,cfg);return a||b?K
 /* «I3 · 220–240 W» */
 function aimTxt(s,sport,th,cfg){
   if(!s.t)return s.kind==='r'?'':s.free||sport==='ride'?'uten mål':'';
-  const l=K.live({...s.t,ramp:s.ramp},sport,th),z=zone(s,sport,th,cfg);return [s.ramp?'rampe':z?'I'+z:'',l].filter(Boolean).join(' · ');
+  const l=K.live({...s.t,ramp:s.ramp},sport,th),z=s.t.m==='s'&&s.t.u==='abs'&&!((th&&th[sport])||{}).s?0:zone(s,sport,th,cfg);return [s.ramp?'rampe':z?'I'+z:'',l].filter(Boolean).join(' · ');
 }
 const KIND={w:{ride:'oppvarming',run:'oppvarming',swim:'innsvømming'},c:{ride:'nedtrapping',run:'nedjogg',swim:'utsvømming'},r:{ride:'pause',run:'pause',swim:'hvile'}};
 const kindTxt=(k,sport)=>k?(KIND[k][sport]||KIND[k].ride):'';

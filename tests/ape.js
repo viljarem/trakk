@@ -40,7 +40,7 @@ async function builder({sport,seed,n}){
       if(R()<.6)press(pick(B));else{const f=pick(F);type(f,f.tagName==='SELECT'?pick([...f.options]).value:pick(VAL[f.dataset.f.split(':')[0]]||['x']))}
       out.acts++;look();if(i%8===0)await w(0);
     }
-    if(r%4===3){for(let i=0;i<90&&one('[data-a="undo"]:not(:disabled)');i++)one('[data-a="undo"]').click();one('[data-a="cancel"]').click();await w(20);if(!one('#sheet').hidden){say('angre går ikke helt tilbake');one('#shNo').click();await w(20)}else out.undone++;continue}
+    if(r%4===3){for(let i=0;i<90&&one('[data-a="undo"]:not(:disabled)');i++)one('[data-a="undo"]').click();const kj=one('#obQ');if(kj&&kj.value)type(kj,'');one('[data-a="cancel"]').click();await w(20);if(!one('#sheet').hidden){say('angre går ikke helt tilbake');one('#shNo').click();await w(20)}else out.undone++;continue}
     const had=(await db('planD')||{add:{}}).add;one('[data-a="save"]').click();await w(40);
     if(one('#plan .ob')&&one('#sheet').hidden){one('[data-a="save"]').click();await w(40)}       // rett etter et felt som ble avvist, lagrer ikke det første trykket
     if(one('#plan .ob')){await quit();continue}                          // tom økt kan ikke lagres

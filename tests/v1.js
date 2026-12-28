@@ -112,7 +112,7 @@ module.exports=({open,ok,txt,settle,waitFor,dbGet})=>{
     ok(in1&&await p.isVisible('#home')&&p.url()===u0,'Tilbake i nettleseren går til forsiden, ikke ut av Tråkk',p.url());
     await p.click('#home [data-s=bike]');await p.click('#bHome');await settle(p);const hs=await p.evaluate(()=>history.state);
     ok(await p.isVisible('#home')&&!hs,'og forsideknappen rydder etter seg i historikken',JSON.stringify(hs));
-    ok(/^1\.1( · |$)/.test(await txt(p,'ver')),'versjonen står under Innstillinger',await txt(p,'ver'));
+    ok(/^1\.1\.1( · |$)/.test(await txt(p,'ver')),'versjonen står under Innstillinger',await txt(p,'ver'));
     /* forsideknappen og rett inn igjen, uten å vente: du blir der du gikk inn, og Tilbake virker fortsatt */
     await p.evaluate(()=>{document.querySelector('#home [data-s=run]').click();document.getElementById('bHome').click();document.querySelector('#home [data-s=bike]').click()});await settle(p);await p.clock.runFor(300);await settle(p);
     const in2=!(await p.isVisible('#home')),st2=await p.evaluate(()=>history.state);await p.goBack();await settle(p);
@@ -228,8 +228,8 @@ module.exports=({open,ok,txt,settle,waitFor,dbGet})=>{
     await p.click('.tabs [data-t=ruter]');await p.setInputFiles('#fGpx',gpx('Bratt bakke',120,i=>100+i*1.2));await p.clock.runFor(500);await settle(p);
     const st=flat(await p.innerText('#rStats'));
     await p.click('#rRide');await p.click('#bStart');await p.clock.runFor(90000);
-    const v=+(await txt(p,'vNext')).match(/Fart ([\d.]+)/)[1];
-    ok(/Bratteste1[12]\.\d %/.test(st.replace(/ /g,' ').replace(/Bratteste /,'Bratteste'))||/1[12]\.\d %/.test(st),'ruta er 12 % bratt',st);
+    const v=+(await txt(p,'vNext')).match(/Fart ([\d,]+)/)[1].replace(',','.');
+    ok(/Bratteste1[12],\d %/.test(st.replace(/ /g,' ').replace(/Bratteste /,'Bratteste'))||/1[12],\d %/.test(st),'ruta er 12 % bratt',st);
     ok(v>5&&v<8,'med 180 W i 12 % stigning går det sakte, men det går (før sto rytteren stille)',v+' km/t');
     await p.click('#bStop');await p.click('#shAlt');await p.click('#shOk');await settle(p);await p.clock.runFor(500);
 
@@ -237,7 +237,7 @@ module.exports=({open,ok,txt,settle,waitFor,dbGet})=>{
     await p.evaluate(()=>{__bt.dev.tr.w=210});
     await p.click('.tabs [data-t=ruter]');await p.setInputFiles('#fGpx',gpx('Kort og flat',32,()=>50));await p.clock.runFor(500);await settle(p);
     await p.click('#rRide');await p.click('#bStart');for(let i=0;i<60&&!(await p.isVisible('#sheet'));i++)await p.clock.runFor(2000);await settle(p);
-    const c=await cur(p),tot=+flat(await p.innerText('#rStats')).match(/Distanse ?([\d.]+)/)[1]*1000;
+    const c=await cur(p),tot=+flat(await p.innerText('#rStats')).match(/Distanse ?([\d,]+)/)[1].replace(',','.')*1000;
     ok(await p.isVisible('#sheet')&&await txt(p,'shT')==='Bra jobba!'&&await label(p)==='Start','når ruta er syklet, kommer «Bra jobba!», og klokka står',await txt(p,'shT')+' / '+await label(p));
     ok(c&&Math.abs(c.dist-tot)<25&&c.samples.length<100,'turen er så lang som ruta, ikke lenger',Math.round(c.dist)+' m av '+tot+' m på '+c.samples.length+' s');
     await p.click('#shNo');await p.clock.runFor(3000);

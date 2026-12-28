@@ -91,7 +91,7 @@ module.exports=({open,ok,txt,settle})=>{
     /* løp: Stryd faller ut */
     p=await start(browser,srv,'run');await con(p,'cSt','cHr');await p.click('#bStart');await p.clock.runFor(20000);await bt(p,()=>__bt.drop('st'));await p.clock.runFor(60000);
     s=(await samples(p)).slice(-50);
-    ok(s.every(x=>Math.abs(x.s-12)<.11&&x.w===0&&x.c===0)&&/12\.0 km\/t/.test(await txt(p,'unitW')),'faller Stryd ut, fortsetter farten du hadde, uten oppdiktede watt og kadens',s.at(-1).s+' km/t');
+    ok(s.every(x=>Math.abs(x.s-12)<.11&&x.w===0&&x.c===0)&&/12,0 km\/t/.test(await txt(p,'unitW')),'faller Stryd ut, fortsetter farten du hadde, uten oppdiktede watt og kadens',s.at(-1).s+' km/t');
     await bt(p,()=>__bt.back('st'));await p.clock.runFor(15000);
     ok(await pill(p,'cSt')==='på'&&await txt(p,'vC')==='176'&&await txt(p,'vWsrc')==='fart fra Stryd','og Stryd tar over igjen når den er tilbake',await txt(p,'vC')+' · '+await txt(p,'vWsrc'));
     await clean(p);

@@ -6,7 +6,8 @@ const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms)
 let S=null,re=()=>{},open={},shown=new Set();          // S = sendingen som pågår: {n, of, bad (sendt, men bør sjekkes), no (avvist), done, err}
 /* økter som er endret begge steder, med feltene det gjelder. «shown» er de som står i oversikten nå. Bare det du har sett der, kan sendes */
 const clashes=D=>[...Object.entries(D.clash||{}).map(([id,f])=>id+':'+[...f].sort()),...Object.entries(D.plans||{}).flatMap(([k,p])=>p.on?clashes(p.D).map(c=>k+'/'+c):[])];
-const noteOf=r=>(r.lost&&r.lost.length?'«'+r.lost[0]+'» finnes ikke lenger på intervals.icu. Sender du, lagres det du har, som en ny plan.':r.gone.length?(r.gone.length===1?'«'+r.gone[0]+'» finnes':r.gone.length+' økter finnes')+' ikke lenger på intervals.icu, så endringen er tatt bort.':'Noe er endret på intervals.icu siden sist.')+' Se over en gang til.';
+const dupTxt=n=>plural(n,'økt','økter')+' i planen er alt lagt inn fra en annen enhet';
+const noteOf=r=>(r.ny&&!r.dup&&!r.gone.length&&!(r.lost&&r.lost.length)?'Noe er endret i et annet vindu.':r.dup?dupTxt(r.dup)+', så '+(r.dup===1?'den':'de')+' legges ikke inn en gang til.':r.lost&&r.lost.length?'«'+r.lost[0]+'» finnes ikke lenger på intervals.icu. Sender du, lagres det du har, som en ny plan.':r.gone.length?(r.gone.length===1?'«'+r.gone[0]+'» finnes':r.gone.length+' økter finnes')+' ikke lenger på intervals.icu, så endringen er tatt bort.':'Noe er endret på intervals.icu siden sist.')+' Se over en gang til.';
 
 /* ---------- oversikten ---------- */
 const T={add:['Ny',I.plus],mod:['Endret',I.sync],del:['Fjernes',I.x]};
@@ -29,7 +30,7 @@ function html(){
   const n=K.count(st.D);
   if(S&&S.done)return `<div class="sent${S.bad.length?' w':''}"><span>${S.bad.length?I.warn:I.ok}</span><h4>${S.bad.length?'Sendt, men sjekk dette':S.of?plural(S.of,'endring er','endringer er')+' sendt':'Alt er sendt'}</h4><p>${S.ev?'Øktene ligger på intervals.icu, som sender dem videre til klokka hvis du har koblet til Garmin der. Det kan ta noen minutter.':(S.pl>1?'Planene ligger':S.pl?'Planen ligger':'Biblioteket ligger')+' oppdatert på intervals.icu.'}</p></div>${S.bad.length?`<ul class="rvl">${S.bad.map(b=>`<li class="rv"><span class="et"><b>${esc(b.n)}</b>${b.t.map(t=>`<small class="cl">${I.warn}${esc(t)}</small>`).join('')}</span></li>`).join('')}</ul>`:''}`;
   if(S&&!S.err)return `<div class="sent"><h4>Sender …</h4><div class="pb"><i style="width:${Math.round(S.n/Math.max(1,S.of)*100)}%"></i></div><p>${done()} av ${S.of}. La Tråkk være åpen til det er ferdig.</p></div>`;
-  if(!n)return '<p class="xsum">Det er ingen endringer.</p>';
+  if(!n)return (st.note?`<div class="tip in w"><p>${esc(st.note.replace(/ Se over en gang til\.$/,''))}</p></div>`:'')+'<p class="xsum">Det er ingen endringer.</p>';
   return `${S&&S.err?`<div class="tip in w"><p><b>${esc(S.err)}</b>${done()?` ${done()} av ${S.of} ble sendt.`:''} ${S.no.length?'Rett opp eller ta bort det som er avvist, og prøv igjen.':'Resten ligger klart her, og sendes ikke dobbelt når du prøver igjen.'}</p>${S.no.length?`<ul class="rvl">${S.no.map(b=>`<li class="rv"><span class="et"><b>${esc(b.n)}</b><small class="cl">${I.warn}${esc(b.t)}</small></span></li>`).join('')}</ul>`:''}</div>`:''}${st.note?`<div class="tip in w"><p>${esc(st.note)}</p></div>`:''}
   <p class="xsum">${P.S.key?'Dette endres på intervals.icu når du sender. Alt annet i kalenderen din blir som det er.':'Endringene ligger bare på denne enheten. Legg inn API-nøkkelen, så kan de sendes til intervals.icu og videre til klokka.'}</p>${listHtml()}`;
 }
@@ -37,7 +38,7 @@ const foot=()=>S&&S.done?'<button class="btn" data-x="ok">Ferdig</button>':S&&!S
 function review(){
   if(S&&(S.done||S.err))S=null;
   const busy=()=>S&&!S.done&&!S.err;
-  re=ark({id:'rev',title:'Se over',html,foot,end:()=>{if(busy())return P.C.toast('Vent til alt er sendt');S=null;st.note='';shut();P.paint()},
+  re=ark({id:'rev',title:'Se over',html,foot,ny:chg=>{if(S)return;if(chg)st.note='Noe er endret i et annet vindu. Se over en gang til.';re()},end:()=>{if(busy())return P.C.toast('Vent til alt er sendt');S=null;st.note='';shut();P.paint()},
     on:{ok:()=>{S=null;st.note='';shut();P.paint()},send:()=>{st.note='';send()},key:()=>keySheet(review),grp:n=>{open[n]=!open[n];re()},
       drop:k=>{const [t,id,key]=k.split('|');P.edit(D=>{if(t==='e')K.drop(D,id);else if(t==='l')delete D.lib[id];else if(t==='q'){const p=D.plans[id];K.drop(p.D,key);if(!K.planN(p))delete D.plans[id]}else delete D.plans[id]},'',st);re()},
       dropg:n=>{P.edit(D=>{for(const k in D.add)if(D.add[k].grp===n)delete D.add[k];if(/^x\|/.test(n))for(const id of Object.keys(D.del))if((D.was[id]||{})._g===n.slice(2))K.drop(D,'e'+id);if(/^m\|/.test(n))for(const id of Object.keys(D.mod))if((D.was[id]||{})._g===n.slice(2))K.drop(D,'e'+id)},'',st);re()}}});
@@ -45,7 +46,7 @@ function review(){
 /* kalenderen er hentet på nytt. Står oversikten åpen, skal den vise det som gjelder nå */
 function fetched(r){
   if(P.arkId()!=='rev')return false;
-  if(r.gone.length||r.lost&&r.lost.length||clashes(st.D).some(c=>!shown.has(c)))st.note=noteOf(r);
+  if(r.dup||r.gone.length||r.lost&&r.lost.length||clashes(st.D).some(c=>!shown.has(c)))st.note=noteOf(r);
   re();return true;
 }
 /* API-nøkkelen kan legges inn her også, uten å gå ut av planleggeren */
@@ -67,26 +68,29 @@ const setBase=e=>{const i=st.base.findIndex(x=>x.id===e.id);if(i>=0)st.base[i]=e
 /* mappene og planene, slik de er nå. Hentes én gang per sending */
 const folders=async()=>{if(S.fold)return S.fold;const r=await P.loadFolders(true,true);if(st.fErr)throw new Error(st.fErr);return S.fold=r||{gone:[],lost:[]}};
 async function sendEvents(){
-  const D=st.D,A=Object.values(D.add).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.seq||0)-(b.seq||0));
+  /* det som sendes, er det som ble vist. Endres noe i et annet vindu imens, blir det liggende i utkastet */
+  const J=x=>JSON.stringify(x),D=st.D,M=Object.entries(JSON.parse(J(D.mod))),X=Object.keys(D.del),A=Object.values(D.add).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.seq||0)-(b.seq||0));
   /* uid gjør at en økt som alt er kommet fram, oppdateres i stedet for å bli lagt inn to ganger */
+  const sendt=new Map(A.map(e=>[e.key,J(e)]));
   for(const Q=chunks(A,BATCH);Q.length;){
-    const L=Q.shift();let got;
+    const L=Q.shift().filter(e=>J(D.add[e.key])===sendt.get(e.key));let got;if(!L.length)continue;
     try{got=await req('/events/bulk?upsertOnUid=true&updatePlanApplied=false',{method:'POST',body:L.map(e=>K.toIcu(e))})||[]}
     catch(x){if(!refused(x))throw x;if(L.length>1)Q.unshift(...L.map(e=>[e]));else no(L[0].name,x);continue}
     const by=new Map(got.map(x=>[x.uid,x]));
-    L.forEach((e,i)=>{const x=by.get(e.uid)||(got.length===L.length&&got[i].name===e.name?got[i]:null);bad(e.name,K.check(e,x));if(x){setBase(K.fromIcu(x));delete D.add[e.key]}});P.keep();tick(L.length);
+    L.forEach((e,i)=>{const x=by.get(e.uid)||(got.length===L.length&&got[i].name===e.name?got[i]:null);bad(e.name,K.check(e,x));if(x){setBase(K.fromIcu(x));if(J(D.add[e.key])===sendt.get(e.key))delete D.add[e.key]}});P.cache();P.keep();tick(L.length);
   }
   const by=new Map(st.base.map(e=>[String(e.id),e]));
-  for(const id of Object.keys(D.mod)){
-    const only=D.mod[id],e={...by.get(id),...only},b=K.toIcu(e,only);
+  for(const [id,only] of M){
+    if(J(D.mod[id])!==J(only))continue;
+    const e={...by.get(id),...only},b=K.toIcu(e,only);
     if(Object.keys(b).length){let x;try{x=await req('/events/'+id,{method:'PUT',body:b})}catch(q){if(!refused(q))throw q;no(e.name,q);continue}bad(e.name,K.check(e,x,{only}));if(x&&x.id)setBase(K.fromIcu(x))}
-    delete D.mod[id];delete D.was[id];delete D.clash[id];P.keep();tick(1);
+    if(J(D.mod[id])===J(only)){delete D.mod[id];delete D.clash[id]}if(!(id in D.del))delete D.was[id];P.cache();P.keep();tick(1);
   }
-  for(const Q=chunks(Object.keys(D.del),100);Q.length;){
-    const L=Q.shift();
+  for(const Q=chunks(X,100);Q.length;){
+    const L=Q.shift().filter(id=>id in D.del);if(!L.length)continue;
     try{await req('/events/bulk-delete',{method:'PUT',body:L.map(id=>({id:+id}))})}
     catch(x){if(!refused(x))throw x;if(L.length>1){Q.unshift(...L.map(id=>[id]));continue}if(x.status!==404){no((by.get(L[0])||{}).name,x);continue}}
-    for(const id of L){st.base=st.base.filter(e=>String(e.id)!==id);delete D.del[id];delete D.was[id];delete D.clash[id]}P.keep();tick(L.length);
+    for(const id of L){st.base=st.base.filter(e=>String(e.id)!==id);delete D.del[id];delete D.was[id];delete D.clash[id]}P.cache();P.keep();tick(L.length);
   }
 }
 const wkey=x=>[x.day??'',x.name||'',(x.description||'').trim()].join('|');
@@ -142,22 +146,26 @@ async function sendPlans(){
   }catch(e){if(!refused(e))throw e;no(D.plans[k].name,e)}
 }
 async function send(){
-  if(S&&!S.err)return;const D=st.D,seen=shown,hasEv=()=>Object.keys(D.add).length+Object.keys(D.mod).length+Object.keys(D.del).length;
+  if(S&&!S.err)return;const slipp=await P.C.laas('trakk-send');if(!slipp)return P.C.toast('Det sendes alt fra et annet vindu');if(S&&!S.err)return slipp();
+  try{await send1()}finally{slipp()}
+}
+async function send1(){
+  const D=st.D,seen=shown,hasEv=()=>Object.keys(D.add).length+Object.keys(D.mod).length+Object.keys(D.del).length;
   S={n:0,of:K.count(D),bad:[],no:[],ev:hasEv()>0,pl:Object.keys(D.plans).length};st.gen++;re();
   try{
     /* hent kalenderen, og planer som er endret, på nytt rett før sending. Er noe endret der i mellomtiden, stopper vi og viser det */
     const r={gone:[],lost:[]};
-    if(S.ev){st.base=await P.getEvents();st.at=Date.now();r.gone=K.rebase(st.base,D).gone;P.cache();P.keep()}
+    if(S.ev){const før=st.at?st.base:null;st.base=await P.getEvents();st.at=Date.now();const q=K.rebase(st.base,D,før);r.gone=q.gone;r.dup=q.dup;P.cache();if(await P.keep())r.ny=true}
     if(Object.values(D.plans).some(p=>p.on)){const q=await folders();r.gone.push(...q.gone);r.lost=q.lost}
-    if(r.gone.length||r.lost.length||clashes(D).some(c=>!seen.has(c))){S=null;st.note=noteOf(r);re();P.paint();return}
-    S.of=K.count(D);if(S.ev)await sendEvents();
+    if(r.ny||r.dup||r.gone.length||r.lost.length||clashes(D).some(c=>!seen.has(c))){S=null;st.note=noteOf(r);re();P.paint();return}
+    S.of=K.count(D);S.go=true;if(S.ev)await sendEvents();
     await sendLib();await sendPlans();
     if(S.no.length)throw new Error(plural(S.no.length,'endring','endringer')+' ble ikke godtatt av intervals.icu.');
-    S.done=true;st.undo=[];P.cache();P.keep();P.C.log('Planlegg: '+S.of+' endringer sendt'+(S.bad.length?', '+S.bad.length+' med merknad':''));
+    if(S.ev)K.rebase(st.base,D);S.done=true;st.undo=[];P.cache();P.keep();P.C.log('Planlegg: '+S.of+' endringer sendt'+(S.bad.length?', '+S.bad.length+' med merknad':''));
     P.C.refresh();P.loadFolders(true);setTimeout(()=>{if(P.isShown())P.load()},6000);              // feil fra klokka kommer litt etterpå
-  }catch(e){S.err=e.message;if(S.n)st.undo=[];P.cache();P.keep();P.C.log('Sending: '+e.message)}
+  }catch(e){S.err=e.message;if(S.n||S.go&&(e.net||e.status>=500))st.undo=[];P.cache();P.keep();P.C.log('Sending: '+e.message)}
   re();P.paint();
 }
 
-Object.assign(P,{review,send,fetched,keySheet,sending:()=>!!S&&!S.done&&!S.err});
+Object.assign(P,{review,send,fetched,dupTxt,keySheet,sending:()=>!!S&&!S.done&&!S.err});
 })(self);

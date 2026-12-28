@@ -7,7 +7,7 @@ const LIM=['Endurance','VT1','VT2','Topp Z4'];
 /* radene i tabellen. lo og hi er ytterkantene for det som kan være riktig. on er sidene på intervals.icu der profilen vises på ei økt */
 const ROW={
   v:{l:'VE',n:'VE',u:'L/min',q:'ve',c:'VE',lo:5,hi:400,stream:'tidal_volume_min',icon:'mdi-lungs',col:'#5856d6',on:['power','hr','pace']},
-  h:{l:'Puls',n:'puls',u:'slag/min',q:'puls',c:'HR',lo:60,hi:230,whole:true,stream:'heartrate',icon:'mdi-heart-pulse',col:'#ff2d55',on:['hr']},
+  h:{l:'Puls',n:'puls',u:'bpm',q:'puls',c:'HR',lo:60,hi:230,whole:true,stream:'heartrate',icon:'mdi-heart-pulse',col:'#ff2d55',on:['hr']},
   p:{l:'Tempo',n:'tempo',u:'min/km',q:'tempo',c:'Pace',lo:120,hi:1200,pace:true,stream:'velocity_smooth',icon:'mdi-run-fast',col:'#0a84ff',on:['pace']},
   w:{l:'Watt',n:'watt',u:'W',q:'watt',c:'Power',lo:20,hi:900,whole:true,stream:'watts',icon:'mdi-lightning-bolt',col:'#ff9f0a',on:['power']}
 };
@@ -97,14 +97,15 @@ async function read(C){
 /* ---------- arket ----------
    given: tall fra en lenke. Rader som mangler der, viser det som alt ligger i Tråkk */
 function open(C,sp,given){
-  const D=SP[sp],now=C.get(sp),val={},key=!!C.S.key;let mine=true;
+  const D=SP[sp],now=C.get(sp),val={},key=!!C.S.key;let mine=true,var0;
   for(const k of D.rows){const g=given&&given[k];val[k]=[0,1,2,3].map(i=>g?show(k,num(k,g[i]||''))||g[i]||'':show(k,(now[k]||[])[i]))}
+  const slik=()=>JSON.stringify(val);var0=slik();
   const $=s=>C.xsB.querySelector(s),box=(k,i)=>$(`[data-k="${k}${i}"]`),close=()=>{mine=false;C.xsClose()};
   const say=(t,k,i)=>{const e=$('.tye');e.textContent=t;e.hidden=!t;for(const x of C.xsB.querySelectorAll('.tyt input'))x.removeAttribute('aria-invalid');if(k){const b=box(k,i);b.setAttribute('aria-invalid','true');b.focus()}else if(t)e.scrollIntoView({block:'nearest'})};
   async function go(b){
     const v={};for(const k of D.rows){const r=row(k,val[k]);if(r&&r.e)return say(r.e,k,r.i);if(r)v[k]=r;else if(k!=='v')v[k]=undefined}   // en rad du tømmer, skal ikke komme tilbake
     if(!D.rows.some(k=>v[k]))return say('Fyll inn minst én rad.');
-    say('');C.put(sp,v);if(!key){close();return C.toast('Tyme-sonene for '+D.t+' er lagret')}
+    say('');C.put(sp,v);var0=slik();if(!key){close();return C.toast('Tyme-sonene for '+D.t+' er lagret')}
     const t=b.textContent;b.disabled=true;b.textContent='Sender …';
     try{const made=await send(C,sp,v);if(mine)done(made);else C.toast('Soneprofilene ligger på intervals.icu')}
     catch(e){C.log('Tyme-soner: '+e.message);const m=e.whole?e.message:'Soneprofilene ble ikke ferdige: '+e.message.replace(/\.$/,'')+'. Tallene er lagret i Tråkk, så du kan trykke igjen.';if(mine)say(m);else C.toast(m)}
@@ -116,7 +117,7 @@ function open(C,sp,given){
     <table class="tyt"><thead><tr><td></td>${LIM.map(l=>`<th scope="col">${l}</th>`).join('')}</tr></thead><tbody>${D.rows.map(k=>`<tr><th scope="row">${ROW[k].l}<small>${ROW[k].u}</small></th>${LIM.map((l,i)=>`<td><input data-k="${k}${i}" value="${C.esc(val[k][i])}" placeholder="–" autocomplete="off" inputmode="${ROW[k].whole?'numeric':'decimal'}" aria-label="${ROW[k].l}, ${l}"></td>`).join('')}</tr>`).join('')}</tbody></table>
     <p class="tye" role="alert" hidden></p>
     <p class="xsum">${key?'VE gir sonene i Tråkk. På intervals.icu blir hver rad en egen soneprofil som bare du ser. De vanlige sonene og tersklene dine der endres ikke.':'VE gir sonene i Tråkk. Legger du inn API-nøkkelen under Innstillinger først, blir tallene også egne soneprofiler på intervals.icu.'}</p>`,
-    `<button class="btn" data-x="go">${key?'Lagre og send til intervals.icu':'Lagre'}</button>`,(x,b)=>{if(x==='go')go(b)},close,el=>{const k=el.dataset.k;if(k)val[k[0]][+k[1]]=el.value});
+    `<button class="btn" data-x="go">${key?'Lagre og send til intervals.icu':'Lagre'}</button>`,(x,b)=>{if(x==='go')go(b)},close,el=>{const k=el.dataset.k;if(k)val[k[0]][+k[1]]=el.value},false,()=>slik()!==var0);
   $('.tyt').addEventListener('change',e=>{const [k,i]=e.target.dataset.k,v=num(k,e.target.value.trim());if(v)val[k][+i]=e.target.value=show(k,v)});
 }
 /* #tyme=run&ve=60,80,100,120&puls=…&tempo=… Tallene kontrolleres som om du hadde skrevet dem selv */

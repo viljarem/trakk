@@ -309,8 +309,8 @@ const PARTS={
     ok(v.ok&&v.chart>=200,'stående: alt får plass uten rulling',JSON.stringify(v));
     const treps=()=>t.$$eval('#vReps i',l=>l.map(i=>i.className||'-').join(' '));
     ok(await txt(t,'vStep')==='Terskel 2 av 5'&&await treps()==='d c - - -','drag 2 av 5, med ett gjort og ett i gang',await txt(t,'vStep')+' · '+await treps());
-    ok(await txt(t,'vNext')==='Neste: Pause · 1:30 6:55 /km · 8.7 km/t','neste steg viser tempo og fart på mølla',await txt(t,'vNext'));
-    ok(/mølla 13\.3 km\/t/.test(await txt(t,'vTsub')),'målet viser farten mølla skal stå på',await txt(t,'vTsub'));
+    ok(await txt(t,'vNext')==='Neste: Pause · 1:30 6:55 /km · 8,7 km/t','neste steg viser tempo og fart på mølla',await txt(t,'vNext'));
+    ok(/mølla 13,3 km\/t/.test(await txt(t,'vTsub')),'målet viser farten mølla skal stå på',await txt(t,'vTsub'));
     for(const vp of [{width:1280,height:690},{width:1000,height:428}]){
       await t.setViewportSize(vp);await t.waitForTimeout(150);v=await fit(t);
       ok(v.ok&&v.chart>=(vp.height<500?105:150),'liggende '+vp.width+' × '+vp.height+': alt får plass uten rulling',JSON.stringify(v));
@@ -350,6 +350,7 @@ const PARTS={
   ...require('./importer')({open,ok,txt,settle,waitFor,decodeFit,saveDownload}),
   ...require('./kjerne')({ok}),
   ...require('./planlegg')({ok}),
+  ...require('./kryss').okt({open,ok,txt,settle,waitFor}),
 };
 
 async function runHere(names){
