@@ -1,6 +1,6 @@
 # Neste versjon
 
-Samleliste for det som skal gjøres etter 1.1.5. Nye ting legges til under «Innboks» og flyttes når de er avklart.
+Samleliste for det som skal gjøres etter 1.1.6. Nye ting legges til under «Innboks» og flyttes når de er avklart.
 
 ## Skal gjøres
 
@@ -56,6 +56,11 @@ Ting som dukker opp underveis.
 - Regelbasert trener
 - Planer som tilpasser seg form, søvn og HRV
 - Innlogging og sikkerhetskopi
+
+## Ferdig i 1.1.6
+
+- Antall runder på ruter som slutter der de starter, også underveis
+- Tiden ruten tar, står ved profilen før du starter
 
 ## Ferdig i 1.1.5
 

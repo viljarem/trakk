@@ -346,6 +346,7 @@ body.ride .pill small{display:none}
 .rp h2{font:700 20px var(--font);letter-spacing:-.02em;margin:0}
 #rideInfo{font-size:14px;color:var(--ink2)}
 #rideProf{height:180px}
+.laps{margin-right:auto;margin-left:8px;font-size:14px;color:var(--ink2)}.laps b{min-width:24px;color:var(--ink);font-size:17px}.laps button{width:34px;height:34px;color:var(--ink)}.laps button:disabled{opacity:.35}
 .leaflet-container{font-family:var(--font)}
 /* id-ene gjør at dette går foran Leaflets eget stilark, som lastes etter */
 :is(#map,#rideMap) .leaflet-control-attribution{margin:0 14px 7px 0;padding:1px 7px;border-radius:7px}
@@ -610,7 +611,7 @@ body.live #strBar{display:flex}
 
 <section class="rideRoute strhide" id="rideRoute" hidden>
 <div id="rideMap"></div>
-<div class="rp"><div class="hd"><h2>Profil</h2><span id="rideInfo"></span></div><canvas id="rideProf"></canvas></div>
+<div class="rp"><div class="hd"><h2>Profil</h2><div class="stp laps" id="lapBox" hidden><span>Runder</span><button id="lapDn" aria-label="Færre runder">−</button><b id="lapN" aria-live="polite">1</b><button id="lapUp" aria-label="Flere runder">+</button></div><span id="rideInfo"></span></div><canvas id="rideProf"></canvas></div>
 </section>
 
 <section class="chart strhide">
@@ -1414,7 +1415,7 @@ const VALHALLA='https://valhalla1.openstreetmap.de/',KARTVERKET='https://ws.geon
 /* satt sammen her, så den ikke står klar til bruk for dem som samler adresser fra åpen kode */
 document.querySelectorAll('.mail').forEach(a=>{const m=['viljarersland','gmail.com'].join('@');a.textContent=m;a.href='mailto:'+m});
 /* versjonen, og når denne utgaven av siden ble lagt ut */
-const VER='1.1.5';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
+const VER='1.1.6';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
 const GONE=new Error('Trengs ikke lenger'),calcHint='Beregner rute … Du kan tegne videre.',calcNote=t=>{const h=$('rHint');if(h.textContent===calcHint)h.textContent=t};
 let vQ=Promise.resolve(),vT=0,vNow=null;
 const vRest=()=>vT+1100-Date.now(),vWait=(ms,alive)=>new Promise(r=>{if(ms<=0)return r();const t=setTimeout(r,ms);if(alive)vNow={alive,stop:()=>{clearTimeout(t);r()}}});
@@ -1634,19 +1635,38 @@ $('bLoc').addEventListener('click',()=>{if(!navigator.geolocation||!edMap)return
 
 function loadRoute(rt){
   if(R.wo)endWorkout();
-  R.route=rt;R.pos=0;R.v=0;R.routeName=rt.name;
+  R.route=rt;R.pos=0;R.v=0;R.lap=1;R.routeName=rt.name;
   $('rideRoute').hidden=false;$('modeSeg').hidden=true;$('bEnd').hidden=false;$('bSkip').hidden=true;
   if(LM&&!rideMap){rideMap=LM.map('rideMap',{zoomControl:false,attributionControl:true});addTiles(rideMap)}
   if(rideMap){rideMap.invalidateSize();rideLine?.remove();rideDot?.remove();
     rideLine=LM.polyline(rt.lat.map((a,i)=>[a,rt.lon[i]]),{color:'#0a84ff',weight:5}).addTo(rideMap);
     rideDot=LM.circleMarker([rt.lat[0],rt.lon[0]],{radius:9,color:'#fff',weight:3,fillColor:'#0a84ff',fillOpacity:1}).addTo(rideMap);
     rideMap.setView([rt.lat[0],rt.lon[0]],15)}
-  lastSent=null;applyTrainer(true);drawRide();toast(rt.name+' er klar. Trykk ▶ når du vil starte');scrollTo({top:0,behavior:'smooth'});
+  lastSent=null;applyTrainer(true);drawRide();toast(rt.name+' er klar. '+(isLoop(rt)?'Velg antall runder, og trykk ▶':'Trykk ▶ når du vil starte'));scrollTo({top:0,behavior:'smooth'});
 }
 function endRoute(msg){if(R.started)R.ergW=Math.min(R.ergW,easyW());R.route=null;$('rideRoute').hidden=true;$('modeSeg').hidden=false;$('bEnd').hidden=true;lastSent=null;applyTrainer(true);if(msg)toast(msg)}
+/* Runder: slutter ruten der den startet, kan den sykles flere ganger. Rundene settes etter hverandre som én lang rute, så profil, mål og lagring virker som ellers */
+const lapPts=rt=>rt.lapN||rt.lat.length,lapLen=rt=>(lapPts(rt)-1)*10,lapNow=()=>Math.min(R.route.laps||1,Math.floor(R.pos/lapLen(R.route))+1),
+  isLoop=rt=>{const z=lapPts(rt)-1,g=hav([rt.lat[0],rt.lon[0]],[rt.lat[z],rt.lon[z]]);return g<200&&g*10<lapLen(rt)},
+  maxLaps=rt=>Math.max(1,Math.min(50,Math.floor(5e5/lapLen(rt))));                                // høyst 500 km
+function withLaps(rt,n){
+  const N=lapPts(rt),o={...rt,lapN:N,laps:n,total:n*(N-1)*10,ascent:rt.ascent/(rt.laps||1)*n};
+  for(const k of ['lat','lon','ele','gr']){const a=rt[k].slice(0,N),r=a.slice();for(let i=1;i<n;i++)for(let j=1;j<N;j++)r.push(a[j]);o[k]=r}
+  return o;
+}
+function setLaps(d){
+  const rt=R.route;if(!rt||!isLoop(rt))return;const n=Math.max(lapNow(),Math.min(maxLaps(rt),(rt.laps||1)+d));      // runden du er på, kan ikke tas bort
+  if(n!==(rt.laps||1)){R.route=withLaps(rt,n);repaint();if(R.started)saveCurrent()}
+}
+$('lapDn').addEventListener('click',()=>setLaps(-1));$('lapUp').addEventListener('click',()=>setLaps(1));
+/* hvor lang tid ruten tar, til den er i gang. Regnes ut på nytt bare når noe er endret */
+let estK='',estV='';
+function estTxt(rt){const k=[rt.name,rt.total,rt.ascent,S.ftp,S.kg,S.bike].join();if(k!==estK){estK=k;estV=rideMin(rt,Math.round(S.ftp*.85))+'–'+rideMin(rt,Math.round(S.ftp*.7))+' min'}return estV}
 function drawRide(){
   if(!R.route)return;drawProfile($('rideProf'),R.route,R.pos);
-  const i=routeIdx(R.pos);$('rideInfo').textContent=kd(R.pos/1000,2)+' / '+kd(R.route.total/1000)+' km · '+Math.round(R.route.ele[i])+' moh';
+  const n=R.route.laps||1,loop=isLoop(R.route);$('lapBox').hidden=!loop;
+  if(loop){$('lapN').textContent=n;$('lapDn').disabled=n<=lapNow();$('lapUp').disabled=n>=maxLaps(R.route)}
+  const i=routeIdx(R.pos);$('rideInfo').textContent=(R.pos?'':estTxt(R.route)+' · ')+(R.pos&&n>1?'Runde '+lapNow()+' av '+n+' · ':'')+kd(R.pos/1000,2)+' / '+kd(R.route.total/1000)+' km · '+Math.round(R.route.ele[i])+' moh';
   if(rideDot){const p=[R.route.lat[i],R.route.lon[i]];rideDot.setLatLng(p);rideMap.panTo(p,{animate:true,duration:.8})}
 }
 
@@ -2267,6 +2287,7 @@ function step(now,live){
         if(g.s.cues)for(const x of g.s.cues)if(x.t>0&&Math.round(x.t)===el)sy(x.m);
         const l=Math.round(g.left);if(l>=1&&l<=3)bp(880,.12)}}}
   if(R.wo&&!segAt(woTime())){ferdig=true;const nm=R.wo.name;endWorkout(null,true);bp(1320,.5);sy('Økta er ferdig. Bra jobba!');fullfort(nm,'Den')}
+  if(R.route){const l=lapNow();if(l>R.lap&&R.pos<R.route.total)toast('Runde '+l+' av '+R.route.laps);R.lap=l}
   const goal=!!R.route&&R.pos>=R.route.total,sp=RUN()?runSpd():bikeSpd();R.dist+=sp/3.6;R.kj+=(w||0)/1000;
   if(RUN()&&R.dist>=R.nextKm){const st=R.el-R.kmT;R.splits.push(st);R.kmT=R.el;const k=R.nextKm/1000;R.nextKm+=1000;
     toast(k+' km · '+fmt(st)+' /km');if(!R.wo)sy(k+' kilometer. Tempo '+sayPace(3600/st))}
@@ -2321,7 +2342,7 @@ function restore(sn){
   if(sn.wo)loadWorkout(sn.wo,true);
   Object.assign(R,{started:true,running:false,startTime:new Date(sn.startTime),el:sn.el,dist:sn.dist,kj:sn.kj,samples:sn.samples,splits:sn.splits||[],nextKm:sn.nextKm||1000,kmT:sn.kmT||0,
     woStart:sn.woStart||0,scale:sn.scale||100,woInfo:sn.woInfo||null,segMap:sn.segMap||{},gBase:sn.gBase||0,routeName:sn.routeName,pos:sn.pos||0,v:0,gear:sn.gear||12,ergW:sn.ergW??R.ergW,grade:sn.grade||0});
-  R.agg=aggNew();R.samples.forEach(aggAdd);if(sn.tm)millSpd(sn.tm);
+  if(R.route)R.lap=lapNow();R.agg=aggNew();R.samples.forEach(aggAdd);if(sn.tm)millSpd(sn.tm);
   if(sn.mode==='slope'&&!sn.wo&&!sn.route){R.mode='slope';for(const x of $('modeSeg').children)x.classList.toggle('act',x.dataset.m==='slope')}
   if(R.wo){const g=segAt(woTime());R.segI=g?g.i:null}
   $('bStop').disabled=false;setPlay(false);lastSent=null;applyTrainer(true);repaint();

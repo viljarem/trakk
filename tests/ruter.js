@@ -1,6 +1,6 @@
 /* Ruter: tegning i kart, og høydene langs veien. Rutetjenesten og Kartverket er etterlignet her, med de samme svarene og feilene som de ekte. */
 const fs=require('fs'),path=require('path');
-const {ROOT}=require('./helpers');
+const {ROOT,dbGet}=require('./helpers');
 const R=Math.PI/180,hav=(a,b)=>{const x=Math.sin((b[0]-a[0])*R/2)**2+Math.cos(a[0]*R)*Math.cos(b[0]*R)*Math.sin((b[1]-a[1])*R/2)**2;return 12742000*Math.asin(Math.sqrt(x))};
 /* veien som tekst, slik rutetjenesten sender den */
 function encode(pts){let o='',a=0,b=0;const put=v=>{v=v<0?~(v<<1):v<<1;while(v>=32){o+=String.fromCharCode((32|(v&31))+63);v>>=5}o+=String.fromCharCode(v+63)};for(const [x,y] of pts){const i=Math.round(x*1e6),j=Math.round(y*1e6);put(i-a);put(j-b);a=i;b=j}return o}
@@ -153,11 +153,40 @@ module.exports=({open,ok,txt,settle})=>({
     ok(v[0]==='Trollstigen'&&/^Distanse18,\d km/.test(v[1])&&v[2],'«Vis» viser ruten i kartet, og kartet er på skjermen',v.join(' · '));
     await p.click('#rSave');ok(await p.locator('#rlist .card').count()===1&&/Trollstigen/.test(await p.textContent('#rlist'))&&await p.locator('#rlistH').isVisible()&&await p.locator('#klist .card').count()===12,'og kan lagres blant dine egne');
     await p.click('#cTr');await settle(p);await p.locator('#klist .card',{hasText:'Sa Calobra'}).locator('[data-kr]').click();await settle(p);const r0=await txt(p,'rideInfo');await p.click('#bStart');await p.clock.runFor(61000);const r1=await txt(p,'rideInfo');
-    ok(/^0,00 \/ 1\d,\d km · 2\d moh$/.test(r0)&&parseFloat(r1.replace(',','.'))>.05,'«Sykle» setter i gang ruten, og du flytter deg',r0+' → '+r1);
+    ok(/^\d+–\d+ min · 0,00 \/ 1\d,\d km · 2\d moh$/.test(r0)&&await p.locator('#lapBox').isHidden()&&parseFloat(r1.replace(',','.'))>.05,'«Sykle» setter i gang ruten, og du flytter deg',r0+' → '+r1);
     ok(!p.errs.length,'ingen feil i nettleseren',p.errs.join(' | '));
     const m=await open(browser,srv.url,{icu:()=>({status:200,body:'[]'})});await m.setViewportSize({width:360,height:760});await m.click('#home [data-s=bike]');await go(m,'ruter');await m.waitForSelector('#klist .card');
     const w=await m.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth,[...document.querySelectorAll('#klist .card *')].every(e=>{const r=e.getBoundingClientRect();return r.right<=innerWidth}),[...document.querySelectorAll('#klist .kt b')].every(e=>e.getClientRects().length===1)].join());
     ok(w==='true,true,true'&&!m.errs.length,'alt får plass på en smal telefon',w);
+  },
+
+  async runder({browser,srv}){
+    console.log('Runder: en rute som slutter der den starter, kan sykles flere ganger');
+    const p=await open(browser,srv.url,{settings:{key:'',ftp:200,kg:70},icu:()=>({status:200,body:'[]'})}),run=async s=>{await p.clock.runFor(s*1000);await settle(p)},info=()=>txt(p,'rideInfo'),laps=()=>txt(p,'lapN'),num=s=>parseFloat(s.replace(',','.')),pos=async()=>num((await info()).match(/([\d,]+) \/ /)[1]),tot=async()=>num((await info()).match(/\/ ([\d,]+) km/)[1]);
+    await p.click('#home [data-s=bike]');await p.click('.tabs [data-t=ruter]');await p.waitForSelector('#klist .card');
+    const known=async n=>{await p.locator('#klist .card',{hasText:n}).locator('[data-kr]').click();await settle(p);return p.isVisible('#lapBox')};
+    const k=[await known('Trollstigen'),await known('Stelvio'),await known('Atlanterhavsveien')];ok(k.join()==='false,false,true','bare ruter som slutter der de starter, har runder',k.join());
+    ok(await known('VM-runden')&&/Velg antall runder, og trykk ▶$/.test(await txt(p,'toast'))&&await laps()==='1'&&await p.isDisabled('#lapDn'),'VM-runden er klar med én runde, og du får vite at du kan velge',await txt(p,'toast'));
+    const m=async()=>(await info()).match(/^(\d+)–(\d+) min/).slice(1).map(Number),m1=await m(),t1=await tot();await p.click('#lapUp');await p.click('#lapUp');const m3=await m(),t3=await tot();
+    ok(await laps()==='3'&&Math.abs(t3-3*t1)<.2&&m3.every((x,i)=>Math.abs(x-3*m1[i])<=3)&&await txt(p,'vLeft').then(x=>Math.abs(num(x)-t3)<.1),'tre runder gir tre ganger så langt og så lang tid',t1+' km, '+m1.join('–')+' min → '+t3+' km, '+m3.join('–')+' min');
+    await p.click('#lapDn');ok(await laps()==='2'&&Math.abs(await tot()-2*t1)<.2,'og kan settes ned igjen',await info());
+    for(let i=0;i<60&&!(await p.isDisabled('#lapUp'));i++)await p.click('#lapUp');ok(await p.isDisabled('#lapUp')&&await tot()<=500,'det stopper før det blir for mye',await laps()+' runder, '+await tot()+' km');
+    ok(await known('VM-runden')&&await laps()==='1','velger du ruten på nytt, starter den med én runde');
+    /* en ring på rundt 630 meter */
+    const pt=Array.from({length:41},(_,i)=>{const a=i/40*2*Math.PI;return `<trkpt lat="${(59.9+.0009*Math.sin(a)).toFixed(6)}" lon="${(10.6+.0018*(Math.cos(a)-1)).toFixed(6)}"><ele>${(100+2*Math.sin(a)).toFixed(1)}</ele></trkpt>`}).join('');
+    await p.setInputFiles('#fGpx',{name:'ring.gpx',mimeType:'application/gpx+xml',buffer:Buffer.from('<?xml version="1.0"?><gpx xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Ringen</name><trkseg>'+pt+'</trkseg></trk></gpx>')});await run(1);
+    await p.click('#cTr');await settle(p);await p.click('#rRide');await settle(p);const l1=await tot();await p.click('#lapUp');await p.click('#bStart');let g=0;for(;g<40&&await pos()<=l1*1.02;g++)await run(5);
+    const i2=await info();ok(l1>.5&&l1<.8&&/^Runde 2 av 2 · /.test(i2)&&await txt(p,'toast')==='Runde 2 av 2'&&await p.isDisabled('#lapDn'),'underveis ser du hvilken runde du er på, og en runde du har begynt på, kan ikke tas bort',i2);
+    const track=(await dbGet(p,'kv','current')).samples.filter(s=>s.la!=null);ok(track.length>20&&track.every(s=>Math.abs(s.la-59.9)<.001&&s.al>97&&s.al<103),'sporet følger ringen, også på runde to');
+    await p.click('#lapUp');const i3=await info(),d3=await p.isDisabled('#lapDn');ok(/^Runde 2 av 3 · /.test(i3)&&!d3&&await p.isVisible('#lapBox'),'du kan legge til en runde mens du sykler',i3);
+    const saved=(await dbGet(p,'kv','current'));ok(saved.route.laps===3&&saved.route.lat.length===3*(saved.route.lapN-1)+1,'og den er med hvis siden lukkes');
+    await p.reload();await settle(p);await p.waitForSelector('#sheet:not([hidden])',{timeout:5000}).catch(()=>{});await p.click('#shOk');await settle(p);const i4=await info();
+    ok(/^Runde 2 av 3 · /.test(i4)&&await laps()==='3','åpner du Tråkk igjen, fortsetter du på samme runde',i4);
+    await p.click('#cTr');await settle(p);await p.click('#bStart');for(g=0;g<60&&await p.isVisible('#rideRoute');g++)await run(5);
+    const end=await dbGet(p,'kv','current'),d=end?end.pos/1000:0;ok(g<60&&Math.abs(d-3*l1)<.15,'turen er ferdig etter tre runder',d.toFixed(2)+' km av '+(3*l1).toFixed(2));
+    ok(!p.errs.length,'ingen feil i nettleseren',p.errs.join(' | '));
+    const f=await open(browser,srv.url,{icu:()=>({status:200,body:'[]'})});await f.setViewportSize({width:360,height:760});await f.click('#home [data-s=bike]');await f.click('.tabs [data-t=ruter]');await f.waitForSelector('#klist .card');await f.locator('#klist .card',{hasText:'VM-runden'}).locator('[data-kr]').click();await settle(f);for(let i=0;i<11;i++)await f.click('#lapUp');
+    const w=await f.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth,[...document.querySelectorAll('.rp .hd *')].every(e=>e.getBoundingClientRect().right<=innerWidth)].join());ok(w==='true,true'&&!f.errs.length,'tolv runder får plass på en smal telefon',w);
   },
 
   async hoyder(){
