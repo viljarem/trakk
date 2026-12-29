@@ -43,8 +43,9 @@ function mockDevices(){
   const DEF={
     hr:{name:'HRM-Dual',adv:['180d'],svc:{'180d':{'2a37':{every:500,data:D=>by([0,D.bpm??142])}},'180f':battery(80)}},
     pm:{name:'4iiii 123',adv:['1818'],svc:{'1818':{'2a63':{every:500,data:D=>power(D.w??205)}},'180f':battery(55)}},
-    ck:{name:'Zwift Click',mfr:0x094a,svc:{[ZW(1)]:{[ZW(2)]:{},[ZW(3)]:{write:rideOn(ZW(1),1,3)},[ZW(4)]:{}}}},
-    c2:{name:'Zwift Click',mfr:0x094a,svc:{fc82:{[ZW(2)]:{},[ZW(3)]:{write:rideOn('fc82',2,3)},[ZW(4)]:{}}}},      // v2, én av de to løse knappene
+    ck:{name:'Zwift Click',mfr:0x094a,ad:[9],svc:{'180a':{'2a26':{read:D=>by([...(D.fw||'1.1.0')].map(c=>c.charCodeAt()))}},[ZW(1)]:{[ZW(2)]:{every:1000,data:D=>D.old?null:by([0x15,0])},[ZW(3)]:{write:rideOn(ZW(1),1,3)},[ZW(4)]:{}}}},
+    c2:{name:'Zwift Click',mfr:0x094a,ad:[10,1],svc:{fc82:{[ZW(2)]:{},[ZW(3)]:{write:rideOn('fc82',2,3)},[ZW(4)]:{}},'180a':{'2a26':{read:()=>by([...'1.2.0'].map(c=>c.charCodeAt()))}}}},      // v2, den høyre av de to løse knappene
+    cv:{name:'Zwift Click',mfr:0x094a,ad:[11,1],svc:{fc82:{[ZW(2)]:{},[ZW(3)]:{},[ZW(4)]:{}}}},      // den venstre: låst, og sender ingenting
     di:{name:'RDR8150',svc:{[DI]:{[DC]:{read:()=>by([0x21,0xf0,0xf0,0xf0,0xf0])}}}},
     vp:{name:'TYME-1A2B',svc:{[VP(0)]:{[VP(1)]:{},[VP(4)]:{every:1000,data:D=>{D.k=(D.k||0)+1;if(D.k%3)return by([2,0,0,0,0,0,0,0,0,0,0,0,0]);   // hvert tredje sekund et pust, ellers bevegelsesdata
       ts+=75;return dv(17,d=>{d.setUint8(0,1);d.setUint32(1,ts,true);d.setUint16(5,120,true);d.setUint16(7,160,true);d.setUint16(9,150,true)})}},[VP(7)]:{}},'180f':battery(64)}},
@@ -59,7 +60,7 @@ function mockDevices(){
     async op(what,f){if(this.busy)throw err('NetworkError','GATT operation already in progress.');this.busy=true;
       try{if(this.link!==this.D.link||!this.D.up)throw GONE('perform GATT operations');await wait(this.D.opMs);if(this.link!==this.D.link||!this.D.up)throw GONE('perform GATT operations');return f()}finally{this.busy=false}}
     fire(v){if(this.on&&this.D.up&&this.link===this.D.link&&!this.D.silent){this.value=v;this.dispatchEvent(new Event('characteristicvaluechanged'))}}
-    startNotifications(){return this.op('n',()=>{if(!this.on){this.on=true;if(this.def.every)this.D.timers.push(setInterval(()=>this.fire(this.def.data(this.D)),this.def.every))}return this})}
+    startNotifications(){return this.op('n',()=>{if(!this.on){this.on=true;if(this.def.every)this.D.timers.push(setInterval(()=>{const v=this.def.data(this.D);if(v)this.fire(v)},this.def.every))}return this})}
     readValue(){return this.op('r',()=>this.value=this.def.read(this.D))}
     write(b){const a=[...new Uint8Array(b.buffer||b,b.byteOffset||0,b.byteLength)];return this.op('w',()=>{this.D.writes.push({t:Date.now(),b:a});this.def.write&&this.def.write(this.D,this,a)})}
     writeValueWithResponse(b){return this.write(b)}
@@ -102,12 +103,12 @@ function mockDevices(){
           const x=def.svc[s][h];if(!x)throw err('NotFoundError','No Characteristics matching UUID '+h+' found in Service with UUID '+s+'.');
           return D.chars[s+'/'+h]=D.chars[s+'/'+h]||new Char(D,h,x)}}}};
   }
-  const hit=(D,f)=>(!f.services||f.services.every(u=>(D.def.adv||[]).includes(hex(u))))&&(!f.namePrefix||D.def.name.startsWith(f.namePrefix))&&(!f.manufacturerData||f.manufacturerData.some(m=>m.companyIdentifier===D.def.mfr));
+  const hit=(D,f)=>(!f.services||f.services.every(u=>(D.def.adv||[]).includes(hex(u))))&&(!f.namePrefix||D.def.name.startsWith(f.namePrefix))&&(!f.manufacturerData||f.manufacturerData.some(m=>m.companyIdentifier===D.def.mfr&&[...(m.dataPrefix||[])].every((x,i)=>(D.def.ad||[])[i]===x)));
   Object.defineProperty(navigator,'bluetooth',{configurable:true,value:{getAvailability:async()=>true,async requestDevice(o){
     bt.asked.push(o);if(bt.hold)await bt.hold;
     if(bt.fail){const e=bt.fail;bt.fail=null;throw err(e[0],e[1])}
-    const shown=Object.values(bt.dev).filter(D=>o.filters.some(f=>hit(D,f))),D=bt.pick?shown.find(x=>x.key===bt.pick):shown[0];
-    if(bt.cancel||!D)throw err('NotFoundError','User cancelled the requestDevice() chooser.');
+    const shown=Object.values(bt.dev).filter(D=>o.filters.some(f=>hit(D,f))&&!(o.exclusionFilters||[]).some(f=>hit(D,f))),D=bt.pick?shown.find(x=>x.key===bt.pick):shown[0];
+    bt.shown=shown.map(x=>x.key);if(bt.cancel||!D)throw err('NotFoundError','User cancelled the requestDevice() chooser.');
     for(const u of [...(o.optionalServices||[]),...o.filters.flatMap(f=>f.services||[])])D.allowed.add(hex(u));
     return D.dev}}});
 }

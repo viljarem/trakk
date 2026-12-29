@@ -755,7 +755,7 @@ body.live #strBar{display:flex}
 <div class="cell"><label for="sCkW">Steg i ERG (W)</label><input id="sCkW" type="number" min="1" max="50" inputmode="numeric"></div>
 <div class="cell"><label for="sCkP">Steg i økt (%)</label><input id="sCkP" type="number" min="1" max="20" inputmode="numeric"></div>
 </div>
-<div class="gf">+ øker, − senker. Hold inne for å endre fortere. Har du Click v2 (to løse knapper), koble til den høyre, der + øker og B senker. Den venstre er låst av Zwift, og slutter å sende etter rundt et minutt hvis den ikke har vært koblet til Zwift-appen det siste døgnet.</div>
+<div class="gf">+ øker, − senker. Hold inne for å endre fortere. Har du Click v2 (to løse knapper), bruker Tråkk den høyre, der + øker og B senker. Den venstre er låst av Zwift, og vises ikke i listen. Trykk på «Click» øverst for å se om trykkene kommer fram.</div>
 </div>
 <div class="gh">Personvern og data</div>
 <div class="group">
@@ -1062,7 +1062,7 @@ const ask=o=>{if($('sheet').hidden){$('toast').classList.remove('show');return s
 async function pick(s){
   if(!navigator.bluetooth)return toast('Bluetooth virker i Chrome eller Edge på Mac, PC eller Android');
   const t=Date.now(),again={ok:'Søk igjen',no:'Lukk',onOk:()=>pick(s)};let dev;
-  try{dev=await navigator.bluetooth.requestDevice({filters:s.find,optionalServices:s.use})}
+  try{dev=await navigator.bluetooth.requestDevice({filters:s.find,...(s.skip?{exclusionFilters:s.skip}:{}),optionalServices:s.use})}
   catch(e){
     nudge();
     if(!/cancel/i.test(e.message)){log(s.name+': '+e.message);ask({title:'Fikk ikke søkt etter '+s.the,text:why(e,s),...again})}
@@ -1078,10 +1078,13 @@ async function pick(s){
   const keep=s.worked;if(keep)relink(s,true);else release(s);           // har den virket før, prøver vi videre i bakgrunnen
   btOpen={s,close:ask({title:'Fikk ikke koblet til '+s.the,text:why(r,s)+(keep?'\n\nTråkk fortsetter å prøve.':''),...again})};
 }
+const onTxt=s=>(s.dev.name||s.name)+' er tilkoblet.'+(s.bat!=null?'\nBatteri: '+s.bat+' %':'')+(s.note?.()||'');
+/* arket til sensoren følger med mens det står åpent */
+const freshen=s=>{if(s.st==='on'&&btOpen&&btOpen.s===s&&!$('sheet').hidden&&$('shT').textContent===s.name)$('shP').textContent=onTxt(s)};
 function pillTap(s){
   if(!s.st)return pick(s);
   const nm=s.dev.name||s.name;
-  btOpen={s,close:sheet(s.st==='on'?{title:s.name,text:nm+' er tilkoblet.'+(s.bat!=null?'\nBatteri: '+s.bat+' %':'')+(s.note?.()||''),ok:'Koble fra',no:'Lukk',onOk:()=>leave(s)}
+  btOpen={s,close:sheet(s.st==='on'?{title:s.name,text:onTxt(s),ok:'Koble fra',no:'Lukk',onOk:()=>leave(s)}
     :{title:s.name,text:(s.st==='new'?'Kobler til '+nm+' …':'Har mistet kontakten med '+nm+'. Tråkk prøver å koble til igjen av seg selv.')+'\n\n'+s.tip,ok:'Søk på nytt',alt:'Slutt å prøve',no:'Vent',onOk:()=>pick(s),onAlt:()=>leave(s)})};
 }
 /* vakthund: et belte kan stå som tilkoblet uten å sende noe. Er det stille for lenge, kobles det til på nytt.
@@ -1207,26 +1210,31 @@ sensor('Pm',{name:'Wattmåler',the:'wattmåleren',find:[{services:[0x1818]}],use
    Protokoll fra det åpne prosjektet SwiftControl/BikeControl. Click v1 er én knapp med + og − på tjenesten 00000001-19ca-….
    Click v2 er to løse knapper på tjenesten 0xfc82. Den høyre (+ og B) kan brukes fritt. Den venstre er låst av Zwift, og slutter å sende
    etter rundt et minutt når den ikke har vært koblet til Zwift-appen det siste døgnet.
-   Tråkk skriver «RideOn» til sync RX, og Click svarer med det samme. Trykk kommer som type 0x37 (v1) eller 0x23 (v2). Verdi 0 = trykket. */
+   Begge heter «Zwift Click» i nettleserens liste, så den venstre holdes utenfor. Den kjennes på første byte i det Zwift sender ut: 9 = v1, 10 = høyre, 11 = venstre.
+   Tråkk skriver «RideOn» til sync RX, og Click svarer med det samme. Trykk kommer som type 0x37 (v1) eller 0x23 (v2). Verdi 0 = trykket.
+   v1 sender en tom melding (0x15) omtrent hvert sekund. Kommer det ingenting, er fastvaren trolig eldre enn 1.1.0, og må oppdateres i Zwift Companion. */
 const ZW=n=>'0000000'+n+'-19ca-4651-86e5-fa29dcdd09d1';
 const RIDE_ON=new Uint8Array([0x52,0x69,0x64,0x65,0x4f,0x6e]);
 function pbFields(b,o){const f={};while(o<b.length){let k=0,sh=0,x;do{x=b[o++];k|=(x&127)<<sh;sh+=7}while(x&128&&o<b.length);
   const fn=k>>3,wt=k&7;if(wt===0){let v=0;sh=0;do{x=b[o++];v+=(x&127)*2**sh;sh+=7}while(x&128&&o<b.length);f[fn]=v}
   else if(wt===2){let l=0;sh=0;do{x=b[o++];l|=(x&127)<<sh;sh+=7}while(x&128);o+=l}else if(wt===5)o+=4;else if(wt===1)o+=8;else break}return f}
-const ck={ok:false,mute:false,plus:false,minus:false,rep:null,logged:0,v2:false,locked:false,hi:null};
+const ck={ok:false,mute:false,plus:false,minus:false,rep:null,logged:0,raw:0,v2:false,locked:false,last:'',fw:'',n:0,old:false,hi:null};
+const oldFw=()=>{const m=/^(\d+)\.(\d+)/.exec(ck.fw);return !ck.v2&&!ck.last&&!!m&&(+m[1]<1||+m[1]===1&&+m[2]<1)};
 /* hold inne = gjenta. Stopper når knappen slippes, når kontakten brytes, og uansett etter 40 steg */
 const stopHold=o=>{clearTimeout(o.rep);o.rep=null};
 function holdStep(o,dir,first,every){stopHold(o);let n=0;const f=()=>{ckStep(dir);o.rep=++n<40?setTimeout(f,every):null};o.rep=setTimeout(f,first)}
 function ckPress(dir,down){
   const k=dir>0?'plus':'minus';if(ck[k]===down)return;ck[k]=down;BT.Ck.used=Date.now();
-  if(down){ck.mute=false;if(!ck.ok){ck.ok=true;log('Click: første trykk, '+(dir>0?'+':'−'))}}
+  if(down){ck.mute=false;ck.last=dir>0?'+':'−';freshen(BT.Ck);if(!ck.ok){ck.ok=true;log('Click: første trykk, '+(dir>0?'+':'−'))}}
   stopHold(ck);if(down){ckStep(dir);holdStep(ck,dir,550,220)}
 }
+/* et trykk som ikke kan endre noe der du er, sier hvorfor. Ellers ser det ut som om knappen ikke virker */
+let blindT=0;const blind=t=>{if(Date.now()-blindT>10000){blindT=Date.now();toast(t)}};
 function ckStep(dir){
-  if(STR()||isHome()||inPlan())return;
+  if(STR()||isHome()||inPlan())return blind('Knappen virker. Åpne Sykkel for å endre watt eller gir');
   if(RUN())return adjust(dir);
   if(gearsActive())return shiftGear(dir);
-  if(R.route)return;                                   // rute uten virtuelle gir: da er det ingenting å stille
+  if(R.route)return blind('Slå på «Virtuelle gir» under Innstillinger for å gire på ruten');
   if(R.wo)R.scale=Math.max(50,Math.min(150,R.scale+dir*S.ckP));
   else if(R.mode==='slope')R.grade=Math.max(-10,Math.min(20,Math.round((R.grade+dir*.5)*10)/10));
   else R.ergW=Math.max(0,Math.min(1500,R.ergW+dir*S.ckW));
@@ -1234,34 +1242,42 @@ function ckStep(dir){
 }
 function onZwift(v){
   const b=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);if(!b.length)return;
-  if(b.length>=6&&RIDE_ON.every((x,i)=>b[i]===x)){ck.hi?.(true);return}
-  const t=b[0];
+  if(b.length>=6&&RIDE_ON.every((x,i)=>b[i]===x)){ck.hi?.(b);return}
+  ck.n++;if(ck.old){ck.old=false;freshen(BT.Ck)}
+  const t=b[0],hex=()=>'Click-melding: '+[...b].map(x=>x.toString(16).padStart(2,'0')).join(' ');
+  if((t===0x37||t===0x23)&&ck.raw<4){ck.raw++;log(hex())}
   if(t===0x37){const f=pbFields(b,1);ckPress(1,(f[1]??0)===0);ckPress(-1,(f[2]??0)===0)}
   else if(t===0x23){const f=pbFields(b,1);if(f[1]==null)return;const m=f[1],on=mask=>(m&mask)===0;
-    ckPress(1,on(0x1000)||on(0x2)||on(0x40));ckPress(-1,on(0x100)||on(0x8)||on(0x20))}
+    ckPress(1,on(0x1000)||on(0x2)||on(0x40));ckPress(-1,on(0x100)||on(0x8)||on(0x20));
+    if(!ck.plus&&!ck.minus&&(on(0x10)||on(0x80))){ck.mute=false;ck.last='x';freshen(BT.Ck)}}      // A og Z på den høyre er ikke i bruk
   else if(t===0x19){if(b.length>2)showBat(BT.Ck,b[2])}
   else if(t===0xff&&b[1]===5&&b[2]===0&&(b[3]===0xea||b[3]===0xfa)&&b[4]===5){       // venstre knapp på v2: «sender ikke mer»
     if(!ck.locked){ck.locked=true;log('Click v2 har sluttet å sende (låst av Zwift)');toast('Click har sluttet å sende trykk. Zwift låser den venstre knappen, så bruk den høyre.')}}
-  else if(t!==0x15&&ck.logged<15){ck.logged++;log('Click-melding: '+[...b].map(x=>x.toString(16).padStart(2,'0')).join(' '))}
+  else if(t!==0x15&&ck.logged<15){ck.logged++;log(hex())}
 }
-sensor('Ck',{name:'Zwift Click',the:'Click',batEl:'ckBat',find:[{manufacturerData:[{companyIdentifier:0x094a}]},{namePrefix:'Zwift'}],use:[ZW(1),0xfc82],
+sensor('Ck',{name:'Zwift Click',the:'Click',batEl:'ckBat',find:[{manufacturerData:[{companyIdentifier:0x094a}]},{namePrefix:'Zwift'}],skip:[{manufacturerData:[{companyIdentifier:0x094a,dataPrefix:Uint8Array.of(11)}]}],use:[ZW(1),0xfc82,0x180a],
   btn:true,
-  tip:'Trykk på en knapp på Click så den våkner. Har du v2 (to løse knapper), vekk bare den høyre. Er Click koblet til Zwift eller Companion, må den appen lukkes først.',
+  tip:'Trykk på en knapp på Click så den våkner. Har du v2 (to løse knapper), trykk på den høyre. Den venstre er låst av Zwift, og vises ikke i listen. Er Click koblet til Zwift eller Companion, må den appen lukkes først.',
   miss:'Fant ikke Click-tjenesten. Sjekk at du valgte Click, og oppdater den i Zwift Companion.',
   async setup(srv,cx){
-    let svc,v2=true;try{svc=await srv.getPrimaryService(0xfc82)}catch{v2=false;svc=await srv.getPrimaryService(ZW(1))}
+    const fw=async()=>{try{ck.fw=new TextDecoder().decode(await within(3000,(async()=>(await (await srv.getPrimaryService(0x180a)).getCharacteristic(0x2a26)).readValue())(),'')).replace(/[^\w.]/g,'');log('Click har fastvare '+ck.fw)}catch{}};
+    let svc,v2=true,v1=null;try{v1=await srv.getPrimaryService(ZW(1))}catch(e){if(!srv.connected)throw e}
+    try{svc=await srv.getPrimaryService(0xfc82);v2=!v1}catch(e){if(!v1)throw e;v2=false;svc=v1}
     const as=await svc.getCharacteristic(ZW(2)),rx=await svc.getCharacteristic(ZW(3)),tx=await svc.getCharacteristic(ZW(4));
     for(const c of [as,tx])await listen(cx,c,onZwift);
-    ck.v2=v2;const hi=new Promise(r=>{ck.hi=r});
-    for(const end of v2?[[2,3],[]]:[[]]){            // v2 vil ha to byte etter RideOn. Svarer den ikke, prøver vi uten
+    ck.v2=v2;const hi=new Promise(r=>{ck.hi=r});let hey;
+    if(!v2)setTimeout(()=>{if(cx.s.cx!==cx||cx.s.st!=='on'||ck.n||ck.v2)return;ck.old=true;log('Click sender ingenting');freshen(cx.s);if(shown(cx.s))toast('Click sender ingenting. Den må trolig oppdateres i Zwift Companion')},12000);
+    for(const end of v2?[[2,3],[]]:svc===v1?[[]]:[[],[2,3]]){            // v2 vil ha to byte etter RideOn, v1 vil ikke ha noe. Svarer den ikke, prøver vi det andre
       const b=Uint8Array.from([...RIDE_ON,...end]);if(rx.writeValueWithoutResponse)await rx.writeValueWithoutResponse(b);else await rx.writeValue(b);
-      if(await Promise.race([hi,nap(1500)])){log('Click '+(v2?'v2':'v1')+' svarte på RideOn');return}
+      if(hey=await Promise.race([hi,nap(1500)])){if(hey.length>7)ck.v2=v2=hey[6]===2;log('Click '+(v2?'v2':'v1')+' svarte på RideOn');return void await fw()}
     }
-    ck.mute=true;log('Click '+(v2?'v2':'v1')+' svarte ikke på RideOn');
+    ck.mute=true;log('Click '+(v2?'v2':'v1')+' svarte ikke på RideOn');await fw();
   },
-  hello:()=>ck.mute?'Click er koblet til, men svarte ikke. Prøv et trykk på en knapp':ck.v2?'Click v2 er tilkoblet. Bruk den høyre knappen: + øker, og B senker':null,
-  note:()=>ck.locked?'\n\nDen har sluttet å sende trykk. Zwift låser den venstre knappen på Click v2 til sin egen app. Koble til den høyre i stedet, der + øker og B senker.':ck.mute?'\n\nDen svarte ikke da den ble koblet til. Skjer det ingenting når du trykker, lukk Zwift og Companion, og koble den til på nytt.':'',
-  lost(){stopHold(ck);ck.plus=ck.minus=ck.locked=ck.ok=ck.mute=false;ck.hi=null}});
+  hello:()=>oldFw()?'Click har gammel fastvare ('+ck.fw+'). Oppdater den i Zwift Companion':ck.mute?'Click er koblet til, men svarte ikke. Prøv et trykk på en knapp':ck.v2?'Click v2 er tilkoblet. Bruk den høyre knappen: + øker, og B senker':'Click er tilkoblet. Trykk på + for å prøve',
+  note:()=>ck.locked?'\n\nDen har sluttet å sende trykk. Zwift låser den venstre knappen på Click v2 til sin egen app. Koble til den høyre i stedet, der + øker og B senker.':ck.last?'\n\n'+(ck.last==='x'?'Trykket kom fram, men den knappen er ikke i bruk. + øker, og B senker.':'Siste trykk: '+ck.last+'. Click virker.')
+    :ck.old||oldFw()?'\n\nMen den sender ikke trykk'+(ck.fw?' (fastvare '+ck.fw+')':'')+'. Da er den trolig for gammel, og må oppdateres:\n1. Åpne Zwift Companion på telefonen, og finn Click under Equipment.\n2. Velg «Update Firmware».\n3. Lukk Companion helt, og koble til Click her på nytt.'
+    :'\n\nTrykk på + på Click nå. Kommer trykket fram, står det her.'+(ck.v2?' Bruk den høyre av de to knappene.':'')+'\n\nSkjer det ingenting, lukk Zwift og Companion, og koble den til på nytt. Hjelper ikke det, oppdater Click i Zwift Companion'+(ck.fw?' (den har fastvare '+ck.fw+')':'')+'.',
+  lost(){stopHold(ck);ck.plus=ck.minus=ck.locked=ck.ok=ck.mute=false;ck.last=ck.fw='';ck.raw=ck.n=0;ck.old=false;ck.hi=null}});
 
 /* ---------- virtuelle gir, simulering og ruter ---------- */
 const LM=window.L;
@@ -1388,7 +1404,7 @@ const VALHALLA='https://valhalla1.openstreetmap.de/',KARTVERKET='https://ws.geon
 /* satt sammen her, så den ikke står klar til bruk for dem som samler adresser fra åpen kode */
 document.querySelectorAll('.mail').forEach(a=>{const m=['viljarersland','gmail.com'].join('@');a.textContent=m;a.href='mailto:'+m});
 /* versjonen, og når denne utgaven av siden ble lagt ut */
-const VER='1.1.3';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
+const VER='1.1.4';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
 const GONE=new Error('Trengs ikke lenger'),calcHint='Beregner rute … Du kan tegne videre.',calcNote=t=>{const h=$('rHint');if(h.textContent===calcHint)h.textContent=t};
 let vQ=Promise.resolve(),vT=0,vNow=null;
 const vRest=()=>vT+1100-Date.now(),vWait=(ms,alive)=>new Promise(r=>{if(ms<=0)return r();const t=setTimeout(r,ms);if(alive)vNow={alive,stop:()=>{clearTimeout(t);r()}}});

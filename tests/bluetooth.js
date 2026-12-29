@@ -183,5 +183,34 @@ module.exports=({open,ok,txt,settle})=>{
     p=await start(browser,srv);await bt(p,()=>{__bt.pick='c2';__bt.dev.c2.deaf=true});await p.click('#cCk');await p.clock.runFor(4000);
     ok(await pill(p,'cCk')==='på'&&await bt(p,()=>__bt.dev.c2.writes.map(w=>w.b.length).join())==='8,6'&&await bt(p,()=>/Click v2 svarte ikke på RideOn/.test(document.getElementById('log').textContent)),'svarer den ikke, prøver Tråkk begge måtene og skriver det i loggen');
     await clean(p);
+  },
+
+  async clickhjelp({browser,srv}){
+    console.log('11. Click: kommer trykkene fram, og hvorfor ikke');
+    const logg=p=>p.evaluate(()=>document.getElementById('log').textContent),trykk=(p,a,b)=>bt(p,([a,b])=>{__bt.ck(a,b);__bt.ck(0,0)},[a,b]);
+    /* v1 som virker: arket viser trykket mens det står åpent */
+    let p=await start(browser,srv);await con(p,'cCk');await p.clock.runFor(500);const t0=await txt(p,'toast');await p.click('#cCk');const s0=await sheet(p);await trykk(p,1,0);const s1=await sheet(p);await trykk(p,0,1);const s2=await sheet(p);
+    ok(t0==='Click er tilkoblet. Trykk på + for å prøve'&&/Trykk på \+ på Click nå\. Kommer trykket fram, står det her/.test(s0)&&/Siste trykk: \+\. Click virker\.$/.test(s1)&&/Siste trykk: −\. Click virker\.$/.test(s2),'arket viser med en gang at trykket kom fram',[t0,s0.slice(0,90),s1,s2].join(' · '));
+    await p.click('#shNo');await p.click('#cTr');await p.waitForFunction(()=>document.getElementById('cTr').classList.contains('on'));await p.click('#cTr');const r0=await sheet(p);await trykk(p,1,0);ok(await sheet(p)===r0,'arket til en annen sensor røres ikke',r0);await p.click('#shNo');
+    await p.clock.runFor(15000);ok(!/sender ingenting/.test(await logg(p))&&/Click har fastvare 1\.1\.0/.test(await logg(p))&&(await logg(p)).match(/Click-melding: 37 /g).length===4,'loggen har fastvaren og de første trykkene, og ikke mer');
+    /* der knappen ikke kan endre noe, sier Tråkk det i stedet for å tie */
+    await p.click('#bHome');await bt(p,()=>{document.getElementById('toast').textContent=''});await trykk(p,1,0);const h1=await txt(p,'toast');await bt(p,()=>{document.getElementById('toast').textContent=''});await trykk(p,1,0);const h2=await txt(p,'toast');
+    ok(h1==='Knappen virker. Åpne Sykkel for å endre watt eller gir'&&h2==='','på forsiden sier Tråkk at knappen virker, men ikke for hvert trykk',h1+' | '+h2);
+    await clean(p);
+    /* v1 med gammel fastvare: kobler til, men sender ingenting */
+    p=await start(browser,srv);await bt(p,()=>Object.assign(__bt.dev.ck,{old:true,fw:'1.0.0'}));await con(p,'cCk');await p.clock.runFor(500);const g0=await txt(p,'toast');await p.click('#cCk');const g1=await sheet(p);
+    ok(g0==='Click har gammel fastvare (1.0.0). Oppdater den i Zwift Companion'&&/sender ikke trykk \(fastvare 1\.0\.0\)/.test(g1)&&/Velg «Update Firmware»/.test(g1),'er fastvaren for gammel, står det hva du skal gjøre',g0+' · '+g1);
+    await trykk(p,1,0);ok(/Siste trykk: \+\. Click virker/.test(await sheet(p)),'kommer trykket fram likevel, er det det som gjelder',await sheet(p));await clean(p);
+    /* v1 som ikke oppgir fastvaren, og er taus */
+    p=await start(browser,srv);await bt(p,()=>{const d=__bt.dev.ck;d.old=true;delete d.def.svc['180a']});await con(p,'cCk');await p.clock.runFor(9000);const n0=/sender ingenting/.test(await logg(p));await p.click('#cCk');await p.clock.runFor(6000);const n1=await sheet(p);
+    ok(!n0&&/sender ikke trykk\. Da er den trolig for gammel/.test(n1)&&/Den må trolig oppdateres i Zwift Companion/.test(await txt(p,'toast')),'er den taus i tolv sekunder, sier Tråkk fra, og arket følger med',n1.slice(0,120));
+    await bt(p,()=>{__bt.dev.ck.old=false});await p.clock.runFor(1500);ok(!/for gammel/.test(await sheet(p)),'og tar det tilbake når den begynner å sende');await clean(p);
+    /* v1 som har begge tjenestene, startes som en v1 */
+    p=await start(browser,srv);await bt(p,()=>{const s=__bt.dev.ck.def.svc,k=Object.keys(s).find(k=>/^00000001/.test(k)),[c2,c3,c4]=Object.keys(s[k]);s.fc82={[c2]:{},[c3]:{write:(D,c,b)=>setTimeout(()=>D.chars['fc82/'+c4].fire(new DataView(Uint8Array.from([...b.slice(0,6),1,3]).buffer)),20)},[c4]:{}}});await con(p,'cCk');await p.clock.runFor(2500);const w=await bt(p,()=>__bt.dev.ck.writes.map(w=>w.b.length).join());
+    ok(w==='6'&&/^Click er tilkoblet/.test(await txt(p,'toast')),'en v1 med begge tjenestene startes som v1',w+' · '+await txt(p,'toast'));await clean(p);
+    /* v2: begge knappene er våkne, men bare den høyre står i listen */
+    p=await start(browser,srv);await bt(p,()=>{__bt.pick='c2'});await con(p,'cCk');const L=await bt(p,()=>__bt.shown.join());await p.click('#cCk');const a0=await sheet(p);await bt(p,()=>{__bt.c2(0x10);__bt.c2(0)});const a1=await sheet(p);await bt(p,()=>{__bt.c2(0x1000);__bt.c2(0)});const a2=await sheet(p);
+    ok(L==='ck,c2'&&/Bruk den høyre av de to/.test(a0)&&/den knappen er ikke i bruk\. \+ øker, og B senker/.test(a1)&&/Siste trykk: \+/.test(a2),'den venstre på v2 vises ikke i listen, og en knapp uten oppgave sier fra i arket',L+' · '+a1);
+    await clean(p);
   }};
 };

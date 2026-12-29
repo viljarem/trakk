@@ -1,6 +1,6 @@
 # Neste versjon
 
-Samleliste for det som skal gjøres etter 1.1.3. Nye ting legges til under «Innboks» og flyttes når de er avklart.
+Samleliste for det som skal gjøres etter 1.1.4. Nye ting legges til under «Innboks» og flyttes når de er avklart.
 
 ## Skal gjøres
 
@@ -56,6 +56,15 @@ Ting som dukker opp underveis.
 - Regelbasert trener
 - Planer som tilpasser seg form, søvn og HRV
 - Innlogging og sikkerhetskopi
+
+## Ferdig i 1.1.4
+
+Etter den første prøven på rulla: rulla virket, men Click ga ingen trykk.
+
+- Tråkk oppdager en Click som er koblet til uten å sende, og sier hvordan den oppdateres
+- Arket til Click viser trykkene mens du prøver
+- Bare den høyre av de to knappene på Click v2 vises i listen
+- Trykk der ingenting kan endres, sier hvorfor
 
 ## Ferdig i 1.1.3
 

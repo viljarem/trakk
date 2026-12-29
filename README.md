@@ -42,7 +42,8 @@ Trykk på en sensor øverst, og velg den i listen nettleseren viser. Nettleseren
 - Bare én app om gangen kan styre rulla. Nekter den Tråkk å styre, vises watt og kadens likevel, og Tråkk tar over når den andre appen har sluppet den.
 - I pause og når økta er over, går rulla i ERG ned til høyst halvparten av FTP. I Stigning og på ruter blir det flatt. Når du fortsetter, får den målet tilbake.
 - Skjermen holdes våken mens økta går, og et kvarter inn i en pause.
-- Click v1 er én knapp. Click v2 er to løse knapper: koble til den høyre, der + øker og B senker. Den venstre er låst av Zwift, og slutter å sende etter rundt et minutt hvis den ikke har vært koblet til Zwift-appen det siste døgnet.
+- Click v1 er én knapp. Kobler den til uten å sende trykk, er fastvaren trolig eldre enn 1.1.0, og oppdateres i Zwift Companion. Click v2 er to løse knapper: Tråkk bruker den høyre, der + øker og B senker. Den venstre er låst av Zwift, og vises ikke i listen.
+- Trykk på «Click» øverst når den er tilkoblet, så ser du om trykkene kommer fram, og hva du kan gjøre hvis de ikke gjør det.
 - Med Click eller Di2 girer du i Stigning, på ruter og i frie steg. I ERG endrer knappene watt, og i en økt intensiteten.
 - Click og Di2 legger seg til å sove når de ikke brukes. Trykk én gang for å vekke dem, så er de tilbake etter et øyeblikk.
 - På Android glemmer Chrome en sensor som har vært borte i noen minutter. Trykk på den og søk på nytt.
