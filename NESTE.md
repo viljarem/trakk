@@ -1,6 +1,6 @@
 # Neste versjon
 
-Samleliste for det som skal gjøres etter 1.1.4. Nye ting legges til under «Innboks» og flyttes når de er avklart.
+Samleliste for det som skal gjøres etter 1.1.5. Nye ting legges til under «Innboks» og flyttes når de er avklart.
 
 ## Skal gjøres
 
@@ -56,6 +56,12 @@ Ting som dukker opp underveis.
 - Regelbasert trener
 - Planer som tilpasser seg form, søvn og HRV
 - Innlogging og sikkerhetskopi
+
+## Ferdig i 1.1.5
+
+- Tolv kjente ruter ligger klare under «Ruter», sortert etter tid, med tider etter FTP og vekt
+- «Vis» på en rute flytter deg opp til kartet
+- Den første prøven med Click (v1) på rulla: knappene virker etter at Click ble oppdatert i Zwift Companion
 
 ## Ferdig i 1.1.4
 

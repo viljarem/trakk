@@ -125,6 +125,41 @@ module.exports=({open,ok,txt,settle})=>({
     await f.p.click('#rUndo');await f.calc();ok(await f.hint()==='Klikk der ruten skal gå videre.'&&!f.p.errs.length,'og «Angre» rydder opp',f.p.errs.join(' | '));
   },
 
+  async kjente({browser,srv}){
+    console.log('Kjente ruter: ferdige i appen, med tid etter FTP og vekt');
+    const flat=s=>s.replace(/\s+/g,' ').trim(),go=async(p,t)=>{await p.click('.tabs [data-t='+t+']');await settle(p);await p.clock.runFor(400);await settle(p)};
+    const p=await open(browser,srv.url,{settings:{key:'',ftp:200,kg:70,bike:8},icu:()=>({status:200,body:'[]'})}),asked=[],files=[];
+    p.on('request',r=>{const u=new URL(r.url());if(/valhalla|geonorge/.test(u.host))asked.push(u.host);if(/plan\/ruter\.js/.test(u.pathname))files.push(u.pathname)});
+    await p.click('#home [data-s=bike]');await settle(p);const f0=files.length;await p.context().route('**/plan/ruter.js*',r=>r.abort('internetdisconnected'));await go(p,'ruter');
+    const e0=await txt(p,'kInfo'),e1=await p.locator('#klist .card').count();await p.context().unroute('**/plan/ruter.js*');await p.click('#kAgain');await p.waitForSelector('#klist .card');
+    ok(f0===0&&/^Fikk ikke hentet plan\/ruter\.js\. Er du på nett\? Prøv igjen$/.test(e0)&&e1===0,'rutene hentes først når du åpner «Ruter», og du kan prøve igjen uten nett',e0);
+    const read=()=>p.evaluate(()=>[...document.querySelectorAll('#klist .card')].map(c=>({n:c.querySelector('h3').textContent,l:c.querySelector('.kt span').textContent,t:c.querySelector('p').textContent,m:c.querySelector('.kt b').textContent.match(/^(\d+)–(\d+) min$/)?.slice(1).map(Number)||[],s:c.querySelector('.meta').textContent.match(/([\d,]+) km(\d+) hmmaks ([\d,]+) %/)?.slice(1).map(x=>+x.replace(',','.'))||[],svg:!!c.querySelector('svg polygon')})));
+    const L=await read(),by=n=>L.find(x=>x.n.startsWith(n));
+    ok(L.length===12&&new Set(L.map(x=>x.n)).size===12&&L.every(x=>x.l&&x.t&&x.svg&&x.s.length===3&&x.m.length===2&&x.m[0]<x.m[1]),'tolv ruter, hver med land, tekst, lengde, stigning, profil og tid',L.map(x=>x.n+' '+x.m.join('–')).join(' · '));
+    ok(L.every((x,i)=>!i||L[i-1].m[0]<=x.m[0]),'de står fra kort til lang tid');
+    /* det som er kjent om stigningene: lengde i km, høydemeter, og bratteste hundre meter */
+    const F={'Alpe':[13.8,15.2,1050,1160],'Mont Ventoux':[21,22,1550,1630],'Stelvio':[24,25.2,1800,1880],'Sa Calobra':[9.4,10.4,670,720],'Tourmalet':[18.4,19.2,1370,1420],'Galibier':[17.4,18.4,1200,1260],'Trollstigen':[18,19.5,690,830],'Lysebotn':[7,8,610,650],'La Planche':[5.8,7.6,500,560],'Cipressa':[26,27.6,370,440],'VM-runden':[17.8,19.4,230,320],'Atlanterhavsveien':[16,17.2,20,100]};
+    const bad=Object.entries(F).filter(([n,[a,b,c,d]])=>{const x=by(n);return !x||x.s[0]<a||x.s[0]>b||x.s[1]<c||x.s[1]>d||x.s[2]>15}).map(([n])=>n+' '+by(n)?.s);
+    ok(!bad.length,'lengde og høydemeter stemmer med det som er kjent, og ingen er brattere enn 15 %',bad.join(' | ')||L.map(x=>x.s.join('/')).join(' '));
+    const info=await txt(p,'kInfo');ok(/^Tidene går fra hardt \(170 W\) til rolig \(140 W\), når du veier 70 kg\./.test(info),'det står hva tidene bygger på',info);
+    /* regnet for hånd: i jevn stigning går nesten all watt til å løfte vekten */
+    const al=by('Alpe'),min=78*9.81*(al.s[1]+al.s[0]*1000*.004)/170/60;ok(al.m[0]>min*.99&&al.m[0]<min*1.12,'tiden opp Alpe d’Huez stemmer med fysikken',al.m[0]+' min, og minst '+min.toFixed(0)+' uten luftmotstand');
+    ok(asked.length===0,'verken rutetjenesten eller Kartverket spørres');
+    await go(p,'innst');await p.fill('#sKg','90');await p.dispatchEvent('#sKg','change');await go(p,'ruter');const M=await read();
+    ok(M.find(x=>x.n.startsWith('Alpe')).m[0]>al.m[0]+10&&/veier 90 kg/.test(await txt(p,'kInfo')),'endrer du vekten, følger tidene med',al.m.join('–')+' → '+M.find(x=>x.n.startsWith('Alpe')).m.join('–'));
+    ok(await p.locator('#rlistH').isHidden(),'uten egne ruter står det ingen tom overskrift over dem');
+    await p.locator('#klist .card',{hasText:'Trollstigen'}).locator('[data-kv]').click();await p.clock.runFor(1000);await settle(p);
+    const v=[await p.inputValue('#rName'),flat(await p.textContent('#rStats')),await p.evaluate(()=>{const r=document.getElementById('map').getBoundingClientRect();return r.top<innerHeight&&r.bottom>0})];
+    ok(v[0]==='Trollstigen'&&/^Distanse18,\d km/.test(v[1])&&v[2],'«Vis» viser ruten i kartet, og kartet er på skjermen',v.join(' · '));
+    await p.click('#rSave');ok(await p.locator('#rlist .card').count()===1&&/Trollstigen/.test(await p.textContent('#rlist'))&&await p.locator('#rlistH').isVisible()&&await p.locator('#klist .card').count()===12,'og kan lagres blant dine egne');
+    await p.click('#cTr');await settle(p);await p.locator('#klist .card',{hasText:'Sa Calobra'}).locator('[data-kr]').click();await settle(p);const r0=await txt(p,'rideInfo');await p.click('#bStart');await p.clock.runFor(61000);const r1=await txt(p,'rideInfo');
+    ok(/^0,00 \/ 1\d,\d km · 2\d moh$/.test(r0)&&parseFloat(r1.replace(',','.'))>.05,'«Sykle» setter i gang ruten, og du flytter deg',r0+' → '+r1);
+    ok(!p.errs.length,'ingen feil i nettleseren',p.errs.join(' | '));
+    const m=await open(browser,srv.url,{icu:()=>({status:200,body:'[]'})});await m.setViewportSize({width:360,height:760});await m.click('#home [data-s=bike]');await go(m,'ruter');await m.waitForSelector('#klist .card');
+    const w=await m.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth,[...document.querySelectorAll('#klist .card *')].every(e=>{const r=e.getBoundingClientRect();return r.right<=innerWidth}),[...document.querySelectorAll('#klist .kt b')].every(e=>e.getClientRects().length===1)].join());
+    ok(w==='true,true,true'&&!m.errs.length,'alt får plass på en smal telefon',w);
+  },
+
   async hoyder(){
     console.log('Høyder: bru, tunnel, ferge, grense og grov modell');
     const src=fs.readFileSync(path.join(ROOT,'index.html'),'utf8'),cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);if(i<0||j<0)throw new Error('finner ikke «'+a+'» i index.html');return src.slice(i,j)};

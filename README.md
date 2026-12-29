@@ -40,6 +40,7 @@ Trykk på en sensor øverst, og velg den i listen nettleseren viser. Nettleseren
 - **Grå prikk:** ikke valgt. Får Tråkk ikke kontakt med en sensor du velger, står det hva du kan prøve.
 - Faller wattmåleren ut, brukes watt fra rulla, og omvendt. Faller Stryd ut, fortsetter løpeøkta med farten du hadde.
 - Bare én app om gangen kan styre rulla. Nekter den Tråkk å styre, vises watt og kadens likevel, og Tråkk tar over når den andre appen har sluppet den.
+- Under «Ruter» ligger tolv kjente ruter klare, fra Atlanterhavsveien til Stelvio. Tiden regnes ut fra FTP og vekten din. Veiene og høydene ligger i Tråkk, så ingen karttjeneste må beregne dem. Kartbildet hentes fra OpenStreetMap. Høydene i Norge er Kartverkets. I utlandet er de grovere, så korte, bratte kneiker blir slakere enn i virkeligheten.
 - I pause og når økta er over, går rulla i ERG ned til høyst halvparten av FTP. I Stigning og på ruter blir det flatt. Når du fortsetter, får den målet tilbake.
 - Skjermen holdes våken mens økta går, og et kvarter inn i en pause.
 - Click v1 er én knapp. Kobler den til uten å sende trykk, er fastvaren trolig eldre enn 1.1.0, og oppdateres i Zwift Companion. Click v2 er to løse knapper: Tråkk bruker den høyre, der + øker og B senker. Den venstre er låst av Zwift, og vises ikke i listen.
@@ -233,7 +234,7 @@ npm test                       # alt, tre deler om gangen
 npm test -- tilkobling rulle   # bare noen deler
 ```
 
-Delene er `sykkel`, `ruter`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `soner`, `tyme`, `terskler`, `oktsoner`, `tilkobling`, `rulle`, `knapper`, `import`, `kjerne`, `ape`, `claude`, `planlegg`, `bygger`, `plansending`, `planer`, `planretting`, `dupliser`, `egenplan`, `kalenderplan`, `pagaende`, `utkastplan`, `notatctl`, `planmobil`, `uttover`, `ramme`, `toenheter`, `ferieplan`, `tovinduer`, `vinduplan`, `dagensokt`, `styrkekryss`, `knappekryss`, `faner`, `motor`, `maskin` og `logg`.
+Delene er `sykkel`, `ruter`, `kjente`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `soner`, `tyme`, `terskler`, `oktsoner`, `tilkobling`, `rulle`, `knapper`, `clickhjelp`, `import`, `kjerne`, `ape`, `claude`, `planlegg`, `bygger`, `plansending`, `planer`, `planretting`, `dupliser`, `egenplan`, `kalenderplan`, `pagaende`, `utkastplan`, `notatctl`, `planmobil`, `uttover`, `ramme`, `toenheter`, `ferieplan`, `tovinduer`, `vinduplan`, `dagensokt`, `styrkekryss`, `knappekryss`, `faner`, `motor`, `maskin` og `logg`.
 
 Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. Enhetene oppfører seg som i Chrome: de kan falle ut, henge, svare feil eller tregt, og rulla svarer på hver kommando. Testene kontrollerer at Tråkk kobler til igjen, at ingen gamle verdier blir stående, og at rulla får riktig mål. De kontrollerer også klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, import og statistikk, og at FIT-filene kan leses av Garmins offisielle leser. I tillegg kontrollerer de øktvisningen på nettbrett, stående og liggende: at alt får plass uten rulling, stegpanelet og teksten fra økta.
 

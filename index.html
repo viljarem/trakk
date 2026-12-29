@@ -267,6 +267,9 @@ body.ride .pill small{display:none}
 .card .src.icu{color:var(--blue)}
 .card h3{margin:0;font:600 18px/1.25 var(--font);letter-spacing:-.015em}
 .card .meta{font-size:14px;color:var(--ink2);display:flex;gap:12px}
+.card .src.kt{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.kt b{color:var(--ink);font-size:14px}
+#klist p{margin:0;font-size:14px;line-height:1.4;color:var(--ink2)}
+.kinfo{margin:-4px 0 14px;font-size:14px;line-height:1.45;color:var(--ink2)}
 .card svg{width:100%;height:52px;border-radius:8px;background:var(--card2)}
 .card .row{display:flex;gap:8px;margin-top:auto}
 .btn{height:40px;padding:0 18px;border-radius:20px;background:var(--blue);color:#fff;font-size:15px}
@@ -653,8 +656,11 @@ body.live #strBar{display:flex}
 <div class="edbar"><input id="rName" type="text" placeholder="Navn på ruten" autocomplete="off"><button class="btn sec" id="rSave" disabled>Lagre</button><button class="btn" id="rRide" disabled>Sykle ruten</button></div>
 <p class="cred">Veiene beregnes av <a href="https://valhalla.openstreetmap.de/" target="_blank" rel="noopener noreferrer">Valhalla</a> hos <a href="https://www.fossgis.de/" target="_blank" rel="noopener noreferrer">FOSSGIS</a>, med kart fra <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>. Høyder i Norge: <a href="https://www.kartverket.no/" target="_blank" rel="noopener noreferrer">© Kartverket</a>.<br><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener noreferrer">Meld feil i kartet</a> · Kontakt: <a class="mail"></a></p>
 </div>
-<div class="sect" style="margin-top:22px"><h2 style="font-size:22px">Lagrede ruter</h2></div>
+<div class="sect" id="rlistH" style="margin-top:22px"><h2 style="font-size:22px">Lagrede ruter</h2></div>
 <div class="list" id="rlist"></div>
+<div class="sect" style="margin-top:22px"><h2 style="font-size:22px">Kjente ruter</h2></div>
+<p class="kinfo" id="kInfo"></p>
+<div class="list" id="klist"></div>
 </section>
 
 <section class="panel" id="p-ferdig">
@@ -815,7 +821,7 @@ let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('s
 /* ---------- filer som hentes først når de trengs ----------
    Tallet etter fila er en kontrollsum (SHA-256) av innholdet, så nettleseren aldri blander gammelt og nytt: en fil med annet innhold enn det siden er laget for, kjøres ikke.
    Det skjer når siden har stått åpen mens Tråkk ble oppdatert. Da får du beskjed om å laste siden på nytt. «npm run sum» oppdaterer summene, og npm test sjekker at de stemmer. */
-const FILES={'plan/stil.css':'d26519917b414000f848690093a852110219d459edbbe79d5eb3c45e46b31423','plan/figur.js':'bc61d53de745fa58a8cc08937c79acf6718f4b8535c03f329772e336fa789776','plan/kjerne.js':'962215c0ee77fc4406d00f35197f9d0110a95e235e026058d695a75175594ffd','plan/felles.js':'a997098cce56c6695c8114f8f41feecce15fab52093f1a3a23f6ebf89eb9ce80','plan/okt.js':'a735720d571595639f717a8694709539623a5676a9cba8e214d9a0b661cd0823','plan/skjerm.js':'fc9645c5d7f3737d660cbf046c8014159b42278cda159108ef93371cce1aa8b0','plan/ark.js':'e4ea5766170f333f0a8e6742d5966720f86d278d1cb1965c786d79e4f464057b','plan/planer.js':'d998cdfb92d8610cb2442d46080a065a6833c26591fcc777fc95c5e465ce2772','plan/ctl.js':'f2350afee8a38aa4a12af21b76ae089d5ed81d0a59c34c649daa44e22dc8380b','plan/gang.js':'6d75ed46d12186b9740febb5c810c30a2f3faba9d51c3cb2557aebe6bd505d51','plan/notat.js':'cfa8a7100d95a3d500e6300fc8c28ed6079465be038e5e15fe1d69a544380c2f','plan/send.js':'5c4818800d4ecb9528e1768be0a6de04f64a1bb76f4cf7d0cc8c3d2ee6a2ab06','plan/claude.js':'a97af1302ceb53df5a0baac09f0bbac22c3009ce1b84a7d9c80dfcb45b23126f','plan/start.js':'2537ccca8f1f3ce56b17f3017bd7f0423d7555fb7b8e88d00933eaca7baf6912','plan/tyme.js':'3661362396dfbbbdb09041ced2f3e2adbac5ba325125508819909826bb1a12b1'};
+const FILES={'plan/stil.css':'d26519917b414000f848690093a852110219d459edbbe79d5eb3c45e46b31423','plan/figur.js':'bc61d53de745fa58a8cc08937c79acf6718f4b8535c03f329772e336fa789776','plan/kjerne.js':'962215c0ee77fc4406d00f35197f9d0110a95e235e026058d695a75175594ffd','plan/felles.js':'a997098cce56c6695c8114f8f41feecce15fab52093f1a3a23f6ebf89eb9ce80','plan/okt.js':'a735720d571595639f717a8694709539623a5676a9cba8e214d9a0b661cd0823','plan/skjerm.js':'fc9645c5d7f3737d660cbf046c8014159b42278cda159108ef93371cce1aa8b0','plan/ark.js':'e4ea5766170f333f0a8e6742d5966720f86d278d1cb1965c786d79e4f464057b','plan/planer.js':'d998cdfb92d8610cb2442d46080a065a6833c26591fcc777fc95c5e465ce2772','plan/ctl.js':'f2350afee8a38aa4a12af21b76ae089d5ed81d0a59c34c649daa44e22dc8380b','plan/gang.js':'6d75ed46d12186b9740febb5c810c30a2f3faba9d51c3cb2557aebe6bd505d51','plan/notat.js':'cfa8a7100d95a3d500e6300fc8c28ed6079465be038e5e15fe1d69a544380c2f','plan/send.js':'5c4818800d4ecb9528e1768be0a6de04f64a1bb76f4cf7d0cc8c3d2ee6a2ab06','plan/claude.js':'a97af1302ceb53df5a0baac09f0bbac22c3009ce1b84a7d9c80dfcb45b23126f','plan/start.js':'2537ccca8f1f3ce56b17f3017bd7f0423d7555fb7b8e88d00933eaca7baf6912','plan/ruter.js':'0817895419e1f70e58f223abb58b2bdcc1a9a6f02edeb0f2c480425775f48063','plan/tyme.js':'3661362396dfbbbdb09041ced2f3e2adbac5ba325125508819909826bb1a12b1'};
 const got={};
 const hent=f=>got[f]||(got[f]=new Promise((res,rej)=>{
   const css=f.endsWith('.css'),e=document.createElement(css?'link':'script'),h=FILES[f],u=f+'?v='+h.slice(0,10);
@@ -829,7 +835,7 @@ const hent=f=>got[f]||(got[f]=new Promise((res,rej)=>{
       .then(s=>{const stale=!!s&&h.length===64&&s!==h;rej(Object.assign(new Error(stale?'Tråkk er oppdatert. Last siden på nytt, så er alt på plass.':'Fikk ikke hentet '+f+'. Er du på nett?'),{stale}))})};
   document.head.append(e)}));
 /* planleggeren er flere filer som bygger på hverandre. Mangler én, er de som kom etter den, kjørt uten det de trenger: da hentes alle på nytt ved neste forsøk */
-const PLANF=Object.keys(FILES).filter(f=>f!=='plan/tyme.js');
+const PLANF=Object.keys(FILES).filter(f=>f!=='plan/tyme.js'&&f!=='plan/ruter.js');
 async function hentPlan(){
   const r=await Promise.allSettled(PLANF.map(hent)),bad=r.find(x=>x.status==='rejected');
   if(!bad&&window.TraakkPlan)return;
@@ -1324,14 +1330,18 @@ function phys(){
   const now=Date.now(),gap=(now-physT)/1000;let rem=gap>120?0:gap;physT=now;      // et langt opphold (dvale) er en pause, som i pump()
   if(simActive())simUpdate(false);
   if(!R.route||!R.running)return;
-  const P=curW()||0,m=S.kg+S.bike,M=m*1.05;
-  while(rem>.001&&R.pos<R.route.total){const dt=Math.min(.25,rem);rem-=dt;
-    const th=Math.atan(routeGradeAt(R.pos)/100),F=m*G*(Math.sin(th)+CRR*Math.cos(th))+0.5*RHO*CDA*R.v*R.v;
-    /* energiregnskap over steget: M/2·(v1²−v0²) = (P − F·(v0+v1)/2)·dt, løst for v1. Med kraften skrevet som P/v måtte farten ha et gulv,
-       og da ble rytteren stående stille i bratte bakker så lenge watten var under gulvet ganger motstanden */
-    const b=F*dt/2,c=M/2*R.v*R.v+P*dt-b*R.v,d=b*b+2*M*c;
-    R.v=d>0?Math.max(0,(Math.sqrt(d)-b)/M):0;R.pos+=R.v*dt}
+  const P=curW()||0;
+  while(rem>.001&&R.pos<R.route.total){const dt=Math.min(.25,rem);rem-=dt;R.v=nextV(R.v,P,routeGradeAt(R.pos),dt);R.pos+=R.v*dt}
 }
+/* farten etter dt sekunder med watten P i stigningen g (%).
+   Energiregnskap over steget: M/2·(v1²−v0²) = (P − F·(v0+v1)/2)·dt, løst for v1. Med kraften skrevet som P/v måtte farten ha et gulv,
+   og da ble rytteren stående stille i bratte bakker så lenge watten var under gulvet ganger motstanden */
+function nextV(v,P,g,dt){
+  const m=S.kg+S.bike,M=m*1.05,th=Math.atan(g/100),F=m*G*(Math.sin(th)+CRR*Math.cos(th))+0.5*RHO*CDA*v*v,b=F*dt/2,c=M/2*v*v+P*dt-b*v,d=b*b+2*M*c;
+  return d>0?Math.max(0,(Math.sqrt(d)-b)/M):0;
+}
+/* minuttene ruten tar med jevn watt */
+function rideMin(rt,P){let v=0,x=0,t=0;while(x<rt.total&&t<43200){v=nextV(v,P,rt.gr[Math.min(rt.gr.length-1,Math.floor(x/10))],1);x+=v;t++}return Math.round(t/60)}
 setInterval(phys,250);
 
 /* rutebygging: rå punkter [[lat,lon,ele],…] -> 10 m-steg, glattet høyde og stigning */
@@ -1404,7 +1414,7 @@ const VALHALLA='https://valhalla1.openstreetmap.de/',KARTVERKET='https://ws.geon
 /* satt sammen her, så den ikke står klar til bruk for dem som samler adresser fra åpen kode */
 document.querySelectorAll('.mail').forEach(a=>{const m=['viljarersland','gmail.com'].join('@');a.textContent=m;a.href='mailto:'+m});
 /* versjonen, og når denne utgaven av siden ble lagt ut */
-const VER='1.1.4';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
+const VER='1.1.5';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
 const GONE=new Error('Trengs ikke lenger'),calcHint='Beregner rute … Du kan tegne videre.',calcNote=t=>{const h=$('rHint');if(h.textContent===calcHint)h.textContent=t};
 let vQ=Promise.resolve(),vT=0,vNow=null;
 const vRest=()=>vT+1100-Date.now(),vWait=(ms,alive)=>new Promise(r=>{if(ms<=0)return r();const t=setTimeout(r,ms);if(alive)vNow={alive,stop:()=>{clearTimeout(t);r()}}});
@@ -1460,9 +1470,10 @@ async function roads(c){
   if(c.length<2){c[0].gap=true;return c[0].ok()}                                              // ingen vei: en rett linje
   await roads(c.slice(0,c.length>>1));await roads(c.slice(c.length>>1));                      // en av dem har ingen vei. Finn ut hvilken
 }
-/* veien kommer som tekst: forskjellen fra punkt til punkt, med seks desimaler */
-function decodeLine(s){
+/* veien kommer som tekst: forskjellen fra punkt til punkt, med seks desimaler. Med n er det n hele tall per punkt */
+function decodeLine(s,n){
   const out=[];let i=0,la=0,lo=0;const next=()=>{let v=0,k=0,b;do{b=s.charCodeAt(i++)-63;v|=(b&31)<<k;k+=5}while(b>=32);return v&1?~(v>>1):v>>1};
+  if(n){let q=Array(n).fill(0);while(i<s.length)out.push(q=q.map(x=>x+next()));return out}
   while(i<s.length){la+=next();lo+=next();out.push([la/1e6,lo/1e6])}return out;
 }
 
@@ -1566,6 +1577,7 @@ function showDraft(fit){
   $('rRide').disabled=$('rSave').disabled=!draft;drawProfile($('rProf'),draft);
 }
 function renderRoutes(){
+  $('rlistH').hidden=!routes.length;
   $('rlist').innerHTML=routes.map(r=>{let rt;try{rt=buildRoute(r.pts,r.name,r.sm)}catch{return ''}
     return `<div class="card"><div class="src">Lagret rute</div><h3>${esc(r.name)}</h3><div class="meta"><span>${kd(rt.total/1000)} km</span><span>${Math.round(rt.ascent)} hm</span><span>maks ${kd(rt.maxGr)} %</span></div>${profileSvgRoute(rt)}<div class="row"><button class="btn" data-rr="${esc(r.id)}">Sykle</button><button class="btn sec" data-rv="${esc(r.id)}">Vis</button><button class="btn del" data-rd="${esc(r.id)}">Fjern</button></div></div>`}).join('');
 }
@@ -1573,8 +1585,23 @@ $('rlist').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const id=b.dataset.rr||b.dataset.rv||b.dataset.rd,r=routes.find(x=>x.id===id);if(!r)return;
   if(b.dataset.rd)return sheet({title:'Fjerne ruta?',text:'«'+r.name+'» fjernes fra denne enheten.',ok:'Fjern',red:'ok',no:'Avbryt',onOk:()=>{routes=routes.filter(x=>x.id!==id);store.set('routes',routes);if(draft&&draft.id===id)delete draft.id;renderRoutes()}});
   const rt=buildRoute(r.pts,r.name,r.sm);
-  if(b.dataset.rr)loadRoute(rt);else{noWp();draft=rt;draft.id=r.id;$('rName').value=r.name;showDraft(true)}   // id-en følger med, så «Lagre» oppdaterer den lagrede ruta
+  if(b.dataset.rr)loadRoute(rt);else viewRoute(rt,r.id);                                      // id-en følger med, så «Lagre» oppdaterer den lagrede ruta
 });
+function viewRoute(rt,id){noWp();draft=rt;if(id)draft.id=id;$('rName').value=rt.name;showDraft(true);$('map').scrollIntoView({behavior:'smooth',block:'center'})}
+
+/* Kjente ruter ligger ferdige i plan/ruter.js, så verken veiene eller høydene må beregnes. Tidene følger FTP og vekt, og listen går fra kort til lang */
+let known=null;
+const unpack=s=>{const q=decodeLine(s,3);return q.map(p=>[p[0]/1e5,p[1]/1e5,p[2]/10])};
+async function renderKnown(){
+  try{await hent('plan/ruter.js');known??=TraakkRuter.map(r=>({...r,rt:buildRoute(unpack(r.p),r.n,1)}))}
+  catch(e){$('kInfo').innerHTML=esc(e.message)+(e.stale?'':' <button class="lnk" id="kAgain">Prøv igjen</button>');return}
+  const hard=Math.round(S.ftp*.85),easy=Math.round(S.ftp*.7);
+  $('kInfo').textContent='Tidene går fra hardt ('+hard+' W) til rolig ('+easy+' W), når du veier '+String(S.kg).replace('.',',')+' kg. FTP og vekt endrer du i Innstillinger.';
+  $('klist').innerHTML=known.map(r=>({...r,a:rideMin(r.rt,hard),b:rideMin(r.rt,easy)})).sort((x,y)=>x.a-y.a).map(r=>
+    `<div class="card"><div class="src kt"><span>${esc(r.l)}</span><b>${r.a}–${r.b} min</b></div><h3>${esc(r.n)}</h3><p>${esc(r.t)}</p><div class="meta"><span>${kd(r.rt.total/1000)} km</span><span>${Math.round(r.rt.ascent)} hm</span><span>maks ${kd(r.rt.maxGr)} %</span></div>${profileSvgRoute(r.rt)}<div class="row"><button class="btn" data-kr="${esc(r.id)}">Sykle</button><button class="btn sec" data-kv="${esc(r.id)}">Vis</button></div></div>`).join('');
+}
+$('kInfo').addEventListener('click',e=>{if(e.target.id==='kAgain')renderKnown()});
+$('klist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=known.find(x=>x.id===(b.dataset.kr||b.dataset.kv)),rt={...r.rt};if(b.dataset.kr)loadRoute(rt);else viewRoute(rt)});
 $('rUndo').addEventListener('click',()=>{if(!wp.length)return;wp.pop();redrawWp();schedule()});
 $('rClear').addEventListener('click',()=>{noWp();draft=null;$('rName').value='';showDraft()});
 $('rFollow').addEventListener('change',()=>{if(wp.length>1)schedule()});
@@ -3682,7 +3709,7 @@ $('bMkTpl').addEventListener('click',()=>{if(!done||done.sport!=='str')return;
 function toTabs(){const b=document.querySelector('.segbar'),n=document.querySelector('nav.top');if(b&&b.offsetParent)scrollTo({top:Math.max(0,b.getBoundingClientRect().top+scrollY-n.offsetHeight-12),behavior:'smooth'})}
 function showTab(t){for(const b of document.querySelectorAll('.tabs button'))b.classList.toggle('act',b.dataset.t===t);
   for(const p of document.querySelectorAll('.panel'))p.classList.toggle('act',p.id==='p-'+t);
-  if(t==='ruter'){initEdMap();setTimeout(()=>{edMap?.invalidateSize();showDraft()},50)}}
+  if(t==='ruter'){renderKnown();initEdMap();setTimeout(()=>{edMap?.invalidateSize();showDraft()},50)}}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)showTab(b.dataset.t)});
 
 /* ---------- øktvisning ----------
