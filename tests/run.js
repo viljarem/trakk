@@ -42,8 +42,8 @@ const PARTS={
     let posts=0;
     const icu=(i,q)=>q.method()==='GET'?{status:200,body:'[]'}:++posts===1?{status:422,body:''}:posts===2?{status:500,body:''}:{status:201,body:JSON.stringify({id:'i123',activities:[{id:'i123'}]})};
     let p=await open(browser,srv.url,{settings:{key:'testkey',veE:20,ve1:28,ve2:40,veT:55},icu});
-    await waitFor(()=>p.icu.length>2);const E0=p.ext.map(u=>u.replace(/^https:\/\/intervals\.icu\/api\/v1\/athlete\/0\//,'').replace(/\d{4}-\d\d-\d\d/g,'D')).sort().join(' ');
-    ok(p.icu.every(x=>x.method==='GET')&&E0==='custom-item events?oldest=D&newest=D&category=WORKOUT sport-settings','ved oppstart hentes bare planlagte økter og terskler fra intervals.icu',E0);
+    await waitFor(()=>p.icu.length>3);const E0=p.ext.map(u=>u.replace(/&fields=.*/,'').replace(/^https:\/\/intervals\.icu\/api\/v1\/athlete\/0\//,'').replace(/\d{4}-\d\d-\d\d/g,'D')).sort().join(' ');
+    ok(p.icu.every(x=>x.method==='GET')&&E0==='activities?oldest=D&newest=D custom-item events?oldest=D&newest=D&category=WORKOUT sport-settings','ved oppstart hentes bare planlagte økter, terskler og styrkeøkter fra intervals.icu',E0);
     ok(await p.isVisible('#home')&&(await p.$$('#home .hc')).length===4&&!(await p.isVisible('.dock'))&&!(await p.isVisible('#cHr')),'forsiden med fire valg vises ved oppstart');
     await p.click('#home [data-s=bike]');
     ok(!(await p.isVisible('#home'))&&await p.isVisible('.dock')&&await txt(p,'okH')==='Sykkel','sykkel åpnes fra forsiden');
@@ -348,6 +348,7 @@ const PARTS={
   ...require('./uttover')({open,ok,txt,settle,waitFor,dbGet}),
   ...require('./v1')({open,ok,txt,settle,waitFor,dbGet}),
   ...require('./importer')({open,ok,txt,settle,waitFor,decodeFit,saveDownload}),
+  ...require('./flyt')({open,ok,txt,settle,waitFor}),
   ...require('./kjerne')({ok}),
   ...require('./planlegg')({ok}),
   ...require('./kryss').okt({open,ok,txt,settle,waitFor}),

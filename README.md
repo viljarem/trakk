@@ -12,6 +12,7 @@ Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i net
 - Forside med sykkel, løp og styrke, med neste planlagte økt for hver, og «Planlegg»
 - Planlegg: kalender, øktbygger for sykkel, løp, svøm og styrke, bibliotek, treningsplaner du kan fortsette på mens de pågår, konkurransedag, og CTL framover. Sendes til intervals.icu, og derfra til klokka. «Spør Claude» gir deg et ferdig spørsmål om planen
 - Styrke og kjerne: logg settene mens økta går, med pausetid, tidtaker for planke og lignende, hva du løftet sist og forslag til neste vekt
+- Styrkeøktene følger med på alle enhetene dine med samme API-nøkkel, og en lagret økt kan rettes
 - Statistikk per øvelse, og import av tidligere styrkeøkter fra tekst
 - Løpemodus for mølle uten Bluetooth: Stryd gir fart, kadens og watt (ellers stiller du farten selv), med tempo, km-tider, løpeøkter fra intervals.icu og tale ved intervallbytte
 - Øktvisning: alt du trenger underveis på én skjerm, også på nettbrett, stående eller liggende. Nedtelling for steget, drag igjen, neste steg og tekst fra økta, avvik fra målet i ringen, og graf der puls og pust ligger i skraverte soner, så du ser om du er i I3 eller nær VT2
@@ -178,6 +179,16 @@ Velg «Styrke» på forsiden. Start fra en mal, for eksempel den ferdige beinøk
 
 Pulsbelte kan kobles til i Chrome på Mac, PC eller Android, og da kommer pulsen med i økta.
 
+### De samme øktene på alle enhetene
+
+Med API-nøkkelen lagt inn hentes styrkeøktene Tråkk har lastet opp, tilbake fra intervals.icu. «Sist», forslag, rekorder og statistikk er derfor de samme på telefonen, nettbrettet og Mac-en. Det skjer når appen åpnes og når du kommer tilbake til den, og med «Hent fra intervals.icu» i Styrke. Øktene blir liggende på enheten, så «Sist» virker også uten dekning.
+
+- **Rett økta** i oppsummeringen endrer navn, sett, oppvarming og RPE, også lenge etterpå. Rettelsen skrives i beskrivelsen på intervals.icu, og kommer fram på de andre enhetene. Er du uten nett, sendes den senere. Settene i FIT-fila på intervals.icu blir stående slik de ble logget.
+- Tråkk leser linjene over «15 sett · RPE 3» i beskrivelsen. Retter du dem på intervals.icu, gjelder det også i Tråkk. Det du skriver under, blir stående.
+- Slettes økta på intervals.icu, blir den borte der den er hentet. På enheten den ble logget på, ligger den igjen, men teller ikke i statistikken. Sletter du den i Tråkk, gjelder det bare den enheten.
+- Egne øvelser følger med navn og sett, men ikke musklene du har valgt. Maler, økta som pågår, og økter du har importert fra tekst, blir på enheten.
+- Styrkeøkter fra klokka eller andre apper blir ikke hentet.
+
 ### Importere tidligere økter
 
 Velg «Importer økter» under Historikk, og lim inn teksten eller velg en tekstfil. Tråkk viser hva den har forstått, og hvilke linjer som ikke er med, før noe lagres. Teksten tolkes på enheten og sendes ingen steder.
@@ -197,7 +208,7 @@ Tåhev: 80 kg × 15 (i smithmaskin)
 
 - En økt starter med dato og navn, og har én linje per øvelse. Repsene i hvert sett skilles med komma, og semikolon skiller sett med ulik vekt.
 - «Mal:» lager en mal, med sett × reps eller sett × tid.
-- Det er den samme skrivemåten som Tråkk bruker i beskrivelsen på intervals.icu. En økt kan derfor flyttes til en annen enhet ved å lime inn beskrivelsen med datoen over.
+- Det er den samme skrivemåten som Tråkk bruker i beskrivelsen på intervals.icu. En økt kan derfor også limes inn, med datoen over.
 - Øvelser Tråkk ikke kjenner, blir egne øvelser.
 - Importerer du en økt med samme dato og navn på nytt, erstattes den forrige. Slik retter du en feil.
 - Importerte økter mangler klokkeslett og varighet, og lastes derfor ikke opp til intervals.icu. De kan fjernes samlet fra det samme arket.
@@ -210,7 +221,7 @@ Styrke og Planlegg virker i Safari. Legg Tråkk til på Hjem-skjermen (Del-knapp
 - Lagringen er atskilt fra Safari. Legg derfor inn API-nøkkelen i appen, og logg øktene der.
 - Skjermen holdes våken mens økta pågår (i appen på Hjem-skjermen fra iOS 18.4).
 
-Historikken ligger på enheten du trener på: det du logger på telefonen, vises ikke i Tråkk på Mac-en. Alt som er lastet opp, ligger på intervals.icu.
+Styrkeøktene følger med mellom enhetene (se «De samme øktene på alle enhetene»). Historikken for sykkel og løp ligger på enheten du trener på. Alt som er lastet opp, ligger på intervals.icu.
 
 ## Personvern
 
@@ -218,7 +229,7 @@ Tråkk har ingen egen server, ingen innlogging og ingen sporing. Alt lagres bare
 
 Data sendes bare hit:
 
-- **intervals.icu**, når Tråkk henter kalenderen, planene, tersklene og CTL og ATL, laster opp en økt og merker den, eller når du sender noe fra Planlegg eller Tyme-soner. Da sendes API-nøkkelen og det du sender. Uten API-nøkkel kontakter Tråkk ikke intervals.icu, og fjerner eller bytter du nøkkelen, slettes øktene, kalenderen og planene som er hentet derfra. Tersklene blir stående.
+- **intervals.icu**, når Tråkk henter kalenderen, planene, tersklene, styrkeøktene og CTL og ATL, laster opp en økt, merker den eller retter den, eller når du sender noe fra Planlegg eller Tyme-soner. Da sendes API-nøkkelen og det du sender. Uten API-nøkkel kontakter Tråkk ikke intervals.icu, og fjerner eller bytter du nøkkelen, slettes øktene, kalenderen og planene som er hentet derfra. Økter du har logget på enheten, blir. Tersklene blir stående.
 - **OpenStreetMap, FOSSGIS og Kartverket**, når du bruker Ruter. OpenStreetMap får kartutsnittet, FOSSGIS får punktene du setter, og Kartverket får punkter langs ruten for å finne høydene. De ser også hvilket nettsted kallet kommer fra. OpenStreetMap og FOSSGIS krever det.
 
 «Spør Claude» åpner claude.ai med teksten du ser i arket. Tråkk legger ikke ved økter, tall eller nøkkel.
@@ -235,7 +246,7 @@ npm test                       # alt, tre deler om gangen
 npm test -- tilkobling rulle   # bare noen deler
 ```
 
-Delene er `sykkel`, `ruter`, `kjente`, `runder`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `soner`, `tyme`, `terskler`, `oktsoner`, `tilkobling`, `rulle`, `knapper`, `clickhjelp`, `import`, `kjerne`, `ape`, `claude`, `planlegg`, `bygger`, `plansending`, `planer`, `planretting`, `dupliser`, `egenplan`, `kalenderplan`, `pagaende`, `utkastplan`, `notatctl`, `planmobil`, `uttover`, `ramme`, `toenheter`, `ferieplan`, `tovinduer`, `vinduplan`, `dagensokt`, `styrkekryss`, `knappekryss`, `faner`, `motor`, `maskin` og `logg`.
+Delene er `sykkel`, `ruter`, `kjente`, `runder`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `soner`, `tyme`, `terskler`, `oktsoner`, `tilkobling`, `rulle`, `knapper`, `clickhjelp`, `import`, `flyt`, `kjerne`, `ape`, `claude`, `planlegg`, `bygger`, `plansending`, `planer`, `planretting`, `dupliser`, `egenplan`, `kalenderplan`, `pagaende`, `utkastplan`, `notatctl`, `planmobil`, `uttover`, `ramme`, `toenheter`, `ferieplan`, `tovinduer`, `vinduplan`, `dagensokt`, `styrkekryss`, `knappekryss`, `faner`, `motor`, `maskin` og `logg`.
 
 Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. Enhetene oppfører seg som i Chrome: de kan falle ut, henge, svare feil eller tregt, og rulla svarer på hver kommando. Testene kontrollerer at Tråkk kobler til igjen, at ingen gamle verdier blir stående, og at rulla får riktig mål. De kontrollerer også klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, import og statistikk, og at FIT-filene kan leses av Garmins offisielle leser. I tillegg kontrollerer de øktvisningen på nettbrett, stående og liggende: at alt får plass uten rulling, stegpanelet og teksten fra økta.
 
@@ -244,6 +255,8 @@ Planlegg testes mot et liksom-intervals.icu (`tests/icu.js`) med oppdiktede økt
 Sonene i grafen testes ved å lese bildet av den (`tests/soner.js`): ved 165 slag og terskel 170 skal punktet for pulsen ligge midt i I3. Soneprofilene (`tests/tyme.js`) testes mot det samme liksom-intervals.icu, med reglene nettsiden deres har for dem. Tersklene (`tests/terskler.js`) testes med flere enheter på samme konto: at alle får de samme tallene, at egne tall blir stående, og at ingenting byttes mens en økt pågår eller du skriver i et felt. Delen `oktsoner` ser at «Z2» gir det samme i øktlista, i økta og i Planlegg.
 
 Ruter testes mot liksomtjenester (`tests/ruter.js`) som kan være trege, opptatt eller borte, og med oppdiktet terreng: bruer, tunneler, ferge, juv og riksgrense.
+
+`tests/flyt.js` lar to enheter dele styrkeøkter: henting, retting, sletting, brudd, og 300 tilfeldige økter som skrives som tekst og leses tilbake.
 
 `tests/kryss.js` tar det som skjer på tvers: to enheter, to vinduer, svar som blir borte, en økt som går i to faner, ferie midt i en plan, og skjemaer som lukkes før de er lagret.
 

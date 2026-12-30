@@ -1,6 +1,6 @@
 # Neste versjon
 
-Samleliste for det som skal gjøres etter 1.1.6. Nye ting legges til under «Innboks» og flyttes når de er avklart.
+Samleliste for det som skal gjøres etter 1.1.7. Nye ting legges til under «Innboks» og flyttes når de er avklart.
 
 ## Skal gjøres
 
@@ -47,7 +47,9 @@ Må på plass før del 2 bygges:
 
 Ting som dukker opp underveis.
 
-- Ferie fra midt i en uke til midt i neste, i en plan som er lagt inn delvis: «Skyv alt» flytter bare ukedagene du går glipp av. Legger du inn resten av planen etterpå, kan to like økter havne på samme dag. Avklare hva som er riktig: skyve hele planen, eller la den ene falle ut
+- Lab (beta): finne lignende økter på intervals.icu og sammenligne dem, og senere følge utviklingen ved fast watt eller fart, med puls, VE og løpsøkonomi. Regelbasert, og sier fra når det er for få økter
+- Strekfigurer som viser øvelsene: prøve med tre øvelser først
+- Laktat per drag: intervals.icu kan ha egne felt på intervaller. Sjekke om verdiene kan ligge der
 
 ## Venter
 
@@ -56,6 +58,12 @@ Ting som dukker opp underveis.
 - Regelbasert trener
 - Planer som tilpasser seg form, søvn og HRV
 - Innlogging og sikkerhetskopi
+- Ferie fra midt i en uke til midt i neste, i en plan som er lagt inn delvis: «Skyv alt» flytter bare ukedagene du går glipp av. Legger du inn resten av planen etterpå, kan to like økter havne på samme dag. Avventer: tilpassing dag for dag dekker det meste
+
+## Ferdig i 1.1.7
+
+- Styrkeøktene hentes tilbake fra intervals.icu, så «Sist», forslag, rekorder og statistikk er de samme på alle enhetene
+- «Rett økta»: navn, sett, oppvarming og RPE i en lagret styrkeøkt. Rettelsen sendes til intervals.icu og videre til de andre enhetene
 
 ## Ferdig i 1.1.6
 
