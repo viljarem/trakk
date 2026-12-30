@@ -78,8 +78,8 @@ function runTxt(e){
   return at+'. '+(n?plural(n,'endring er','endringer er')+' ikke lagt inn der ennå.':(d=>d?'Alt er lagt inn, men '+plural(d,'økt','økter')+' er annerledes i kalenderen.':'Kalenderen er lik planen.')(oddN(e,L)));
 }
 const ready=()=>{if(!P.S.key||st.at)return true;P.C.toast(st.err||'Kalenderen er ikke hentet ennå. Vent litt og prøv igjen');P.load();return false};
-/* legger det som skal gjøres, i laget med endringer. Merket _g samler det til én linje i oversikten */
-function apply(D,b,L,n){for(const a of L){if(a.k==='add')D.add[a.ev.key]=a.ev;else{if(a.k==='mod')K.change(D,b,a.key,a.patch);else K.remove(D,a.key,b);const w=!D.add[a.key]&&D.was[a.key.slice(1)];if(w)w._g=n}}}
+/* legger det som skal gjøres, i laget med endringer. Merkene _g (navnet) og _gi (planen) samler det til én linje i oversikten */
+function apply(D,b,L,n,g){for(const a of L){if(a.k==='add')D.add[a.ev.key]=a.ev;else{if(a.k==='mod')K.change(D,b,a.key,a.patch);else K.remove(D,a.key,b);const w=!D.add[a.key]&&D.was[a.key.slice(1)];if(w){w._g=n;w._gi=g}}}}
 /* husker planen slik den nå ligger i kalenderen. Planer som var ferdige for et halvt år siden, glemmes */
 function remember(D,g,p,r,o){
   const X=D.links=D.links||{},T=P.today();for(const k in X)if(K.addDays(X[k].start,7*X[k].weeks+180)<T)delete X[k];for(const k in D.ute||{})if(K.addDays(D.ute[k],400)<T)delete D.ute[k];
@@ -117,7 +117,7 @@ function syncSheet(){
     on:{odd:()=>{q.all=true;calc();re()},all:()=>{if(q.use.size<r.ask.length)for(const a of r.ask)q.use.add(a.id);else q.use.clear();re()},ny:()=>{shut();placeSheet()},ok:()=>{
       if(!fersk())return P.C.toast('Kalenderen er endret. Se over en gang til');const A=todo();shut();if(!A.length&&!r.ask.length&&!news())return;
       const put=un&&q.save&&P.toDraft(e),key=P.memoKey(e),ref=refOf(e,un,put),first=A.map(a=>a.date).filter(d=>d>=P.today()).sort()[0]||P.today();P.closeEd();st.tab='kal';st.mon=K.monday(first);name(e.g,p.name);
-      P.edit((D,b)=>{apply(D,b,A,p.name);if(put)put(D);remember(D,e.g,p,r,{start:s,to:q.to,ref,x:L.x})},A.length?plural(A.length,'endring','endringer')+' i kalenderen'+(P.S.key?'. Se over og send når du er klar':''):'Kalenderen er som den var',st);
+      P.edit((D,b)=>{apply(D,b,A,p.name,e.g);if(put)put(D);remember(D,e.g,p,r,{start:s,to:q.to,ref,x:L.x})},A.length?plural(A.length,'endring','endringer')+' i kalenderen'+(P.S.key?'. Se over og send når du er klar':''):'Kalenderen er som den var',st);
       P.memoMove(key,ref||'g:'+e.g,e);st.back={n:st.undo.length,u:st.undo,e}}}});
 }
 
@@ -139,9 +139,9 @@ function placeSheet(){
       if(nyRun())return re();
       const g=tok().slice(0,8),p={...P.outPlan(),name:e.p.name.trim()||'Plan'},drop=q.old==='drop'?busy():[],r=calc(g),G=race&&K.GOAL[race.goal],key=P.memoKey(e),dbl=has(),put=q.save&&P.toDraft({...e,start:q.start}),ref=refOf(e,un,put);shut();name(g,p.name);
       P.closeEd();st.tab='kal';st.mon=q.start;
-      P.edit((D,b)=>{for(const x of drop)K.remove(D,x.key,b);apply(D,b,r.add);if(put)put(D);else if(e.draft&&D.plans[e.draft])D.plans[e.draft].start=q.start;remember(D,g,p,r,{start:q.start,to:q.to,ref});
+      P.edit((D,b)=>{for(const x of drop)K.remove(D,x.key,b);apply(D,b,r.add,p.name,g);if(put)put(D);else if(e.draft&&D.plans[e.draft])D.plans[e.draft].start=q.start;remember(D,g,p,r,{start:q.start,to:q.to,ref});
         if(race&&q.race&&G&&!dbl){const L=G.legs,r={legs:L.map(([sport,m])=>({sport,m,goal:P.goalOf(sport,m,L.length>1)})),t:L.length>1?[180,120]:[]},R=K.race(r),h=R.rows.filter(x=>x.k==='leg'&&x.sport!=='swim').reduce((a,x)=>a+x.sec,0)/3600;
-          P.put1(D,{cat:'RACE_A',type:L.length>1?'Other':K.SPORT[L[0][0]].type,name:q.name.trim()||G.n,desc:K.raceText(r,h>=1.25?{carbs:K.carbAim(h),fluid:.6,gel:25,bottle:500,drink:30}:null,''),sec:R.sec,dist:L.reduce((a,l)=>a+l[1],0),date:rd(),grp:p.name})}},
+          P.put1(D,{cat:'RACE_A',type:L.length>1?'Other':K.SPORT[L[0][0]].type,name:q.name.trim()||G.n,desc:K.raceText(r,h>=1.25?{carbs:K.carbAim(h),fluid:.6,gel:25,bottle:500,drink:30}:null,''),sec:R.sec,dist:L.reduce((a,l)=>a+l[1],0),date:rd(),grp:p.name,gi:g})}},
         plural(r.add.filter(a=>a.w).length,'økt','økter')+' er lagt inn'+(P.S.key?'. Se over og send når du er klar':''),st);P.memoMove(key,ref||'g:'+g,e);st.back={n:st.undo.length,u:st.undo,e}}}});      // angrer du, åpnes planen igjen
 }
 
@@ -153,7 +153,7 @@ function outSheet(id){
   const lone=!!L&&!(L.ref[0]==='d'?st.D.plans[r]:L.ref[0]==='o'&&(!st.fold||st.fold.some(f=>String(f.id)===r))),q={keep:true},n=g.rest.filter(K.isW).length;
   ark({id:'out',title:'Ta ut av kalenderen?',html:()=>`<p class="xsum"><b>${esc(g.name)}</b><br>${restTxt(g)}</p><p class="hint">${old?'Det som er gjort, eller ligger før i dag, blir stående. ':''}${lone?'':'Planen din under Planer blir ikke rørt.'}${sent&&P.S.key?' Kalenderen på intervals.icu endres først når du har sett over og sendt.':''}</p>${lone?`<label class="mrow"><span>Behold planen under Planer</span><input type="checkbox" class="sw" data-f="keep"${q.keep?' checked':''}></label>`:''}`,
     foot:()=>'<button class="btn red" data-x="ok">Ta ut planen</button>',input:el=>{if(el.dataset.f==='keep')q.keep=el.checked},
-    on:{ok:()=>{shut();const k='p'+uid();P.edit((D,b)=>{for(const e of g.cut)K.change(D,b,e.key,{end:K.addDays(P.today(),-1)});for(const e of g.rest){K.remove(D,e.key,b);if(e.id&&D.was[e.id])D.was[e.id]._g=g.name}
+    on:{ok:()=>{shut();const k='p'+uid();P.edit((D,b)=>{for(const e of g.cut)K.change(D,b,e.key,{end:K.addDays(P.today(),-1)});for(const e of g.rest){K.remove(D,e.key,b);if(e.id&&D.was[e.id])Object.assign(D.was[e.id],{_g:g.name,_gi:g.id})}
       if(D.links)delete D.links[id];(D.ute=D.ute||{})[id]=P.today();if(lone&&q.keep)D.plans[k]={name:L.name,note:L.note,weeks:L.weeks,race:L.race,items:L.items.map(clean),start:null}},plural(n,'økt','økter')+' er tatt ut'+(sent&&P.S.key?'. Se over og send når du er klar':''),st);if(lone&&q.keep)P.memoMove('g:'+id,'d:'+k)}}});
 }
 

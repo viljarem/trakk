@@ -390,8 +390,8 @@ const qLone=(t,sport,rep)=>!new RegExp('^\\d+(?:[.,]\\d+)?\\s*(?:'+Q_U+')(?![a-z
 const Q_SETS=/(?:^|\s)(?:\d{1,2}|to|tre|fire|fem|seks)\s*(?:sett|sets?|serier?|runder?|omgang(?:er)?|gang(?:er)?|[x×*])(?![a-zæøå])/i;
 /* avgang hvert annet minutt, og noe som er en del av det foran («2 t, siste 30 min I3»), kan heller ikke skrives kjapt */
 const Q_AVG=/avgang|(?:^|\s)hver(?:t|\.)?\s*\d|start\s*(?:på\s*)?\d/i,Q_DEL_AV=/(?:^|\s)(?:siste|første|herav|hvorav|derav|inkl\w*|underveis)(?![a-zæøå])/i;
-/* det gjelder også to mål i prosent eller watt, «10 % stigning» og «90 % av maks» uten at det står maks av hva */
-const qTwo=t=>/(?:^|[^a-zæøå])(?:opp|ned)?ramp/i.test(t)||(t.match(/\d\s*%/g)||[]).length>1||(t.match(/\d\s*w(?:att)?(?![a-zæøå])/gi)||[]).length>1||/(?:^|\D)[12]?\d\s*%/.test(t)||/%\s*(?:av\s+)?ma(?:ks|x)(?![a-zæøå]*puls)/i.test(t)&&!/puls|(?:^|[^a-zæøå])(?:lt)?h[fr]/i.test(t)||new Set([...t.matchAll(/(?:^|[^a-zæøå])(?:i|z|sone\s*)([1-5](?:_[1-5])?)\b/gi)].map(m=>m[1])).size>1;
+/* det gjelder også to mål i prosent eller watt, eller ett av hvert («80 % 250 W»), «10 % stigning» og «90 % av maks» uten at det står maks av hva */
+const qTwo=t=>/(?:^|[^a-zæøå])(?:opp|ned)?ramp/i.test(t)||(t.match(/\d\s*%/g)||[]).length>1||(t.match(/\d\s*w(?:att)?(?![a-zæøå])/gi)||[]).length>1||/\d\s*%/.test(t)&&/\d\s*w(?:att)?(?![a-zæøå])/i.test(t)||/(?:^|\D)[12]?\d\s*%/.test(t)||/%\s*(?:av\s+)?ma(?:ks|x)(?![a-zæøå]*puls)/i.test(t)&&!/puls|(?:^|[^a-zæøå])(?:lt)?h[fr]/i.test(t)||new Set([...t.matchAll(/(?:^|[^a-zæøå])(?:i|z|sone\s*)([1-5](?:_[1-5])?)\b/gi)].map(m=>m[1])).size>1;
 /* skrivemåter som betyr det samme: «1½ t» er 1.5 t, «@4:05» er «@ 4:05», og nabosonene «I1–I2» og «sone 2-3» er ett spenn, skrevet i1_2 mens linja leses */
 const Q_DEL={'½':.5,'¼':.25,'¾':.75,'1/2':.5,'1/4':.25,'3/4':.75};
 const Q_TALL={to:2,tre:3,fire:4,fem:5,seks:6,sju:7,syv:7,'åtte':8,ni:9,ti:10};
@@ -1091,7 +1091,7 @@ function planGroups(evs,P,names={},own=new Map()){
 /* linjene i oversikten: {k:'add'|'mod'|'del', key, date, name, type, cat, what:[…]}. dt skriver en dato */
 function review(base,D,dt=dShort){
   const o=[],by=new Map(base.map(e=>[String(e.id),e]));
-  for(const k in D.add){const e=D.add[k];o.push({k:'add',key:k,date:e.date,end:e.end,name:e.name,type:e.type,cat:e.cat,grp:e.grp||'',what:[[e.sec?hm(e.sec):'',e.dist&&sportOf(e.type)==='swim'?kmTxt(e.dist,'swim'):''].filter(Boolean).join(' · ')].filter(Boolean)})}
+  for(const k in D.add){const e=D.add[k];o.push({k:'add',key:k,date:e.date,end:e.end,name:e.name,type:e.type,cat:e.cat,grp:e.grp||'',gi:e.gi||gid(e),what:[[e.sec?hm(e.sec):'',e.dist&&sportOf(e.type)==='swim'?kmTxt(e.dist,'swim'):''].filter(Boolean).join(' · ')].filter(Boolean)})}
   for(const id in D.mod){const e=by.get(id),m=D.mod[id];if(!e)continue;const w=[];
     if(m.date)w.push('Flyttes fra '+dt(e.date)+' til '+dt(m.date));
     if('name' in m)w.push('Navn: «'+e.name+'» → «'+m.name+'»');
@@ -1102,10 +1102,16 @@ function review(base,D,dt=dShort){
     if('load' in m)w.push('Belastning: '+(e.load?Math.round(e.load):'ingen')+' → '+(m.load?Math.round(m.load):'ingen'));
     for(const q of ['target','color'])if(q in m)w.push(NAMES[q]+' er endret');
     for(const q of ['time','type','indoor','carbs','end','avail','cat'])if(q in m&&!(q==='end'&&m.date))w.push(NAMES[q]+(q==='indoor'?': '+(m.indoor?'ja':'nei'):q==='end'?': '+dt(m.end):q==='time'?': '+(m.time.slice(0,5)==='00:00'?'ingen':m.time.slice(0,5)):' er endret'));
-    o.push({k:'mod',key:'e'+id,date:m.date||e.date,name:m.name??e.name,type:m.type||e.type,cat:e.cat,grp:(D.was[id]||{})._g||'',what:w})}
-  for(const id in D.del){const e=by.get(id);if(e)o.push({k:'del',key:'e'+id,date:e.date,name:e.name,type:e.type,cat:e.cat,grp:(D.was[id]||{})._g||'',what:[]})}
+    o.push({k:'mod',key:'e'+id,date:m.date||e.date,name:m.name??e.name,type:m.type||e.type,cat:e.cat,grp:(D.was[id]||{})._g||'',gi:(D.was[id]||{})._gi||gid(e),what:w})}
+  for(const id in D.del){const e=by.get(id);if(e)o.push({k:'del',key:'e'+id,date:e.date,name:e.name,type:e.type,cat:e.cat,grp:(D.was[id]||{})._g||'',gi:(D.was[id]||{})._gi||gid(e),what:[]})}
   for(const r of o){const id=r.key.slice(1);r.clash=r.k!=='add'&&D.clash&&D.clash[id]?'Er også endret på intervals.icu'+(r.k==='mod'?' ('+D.clash[id].map(k=>(NAMES[k]||k).toLowerCase()).join(', ')+')':'')+'. Sender du, er det dette som gjelder.':''}
   const R={del:0,mod:1,add:2};return o.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:R[a.k]-R[b.k]);
+}
+/* linjene som hører til en plan, samlet: {id, k, name, list}. To planer kan hete det samme, så merket til planen (gi) skiller dem. En linje uten merke, fra et eldre utkast, går sammen med den første med samme navn */
+function reviewGroups(R){
+  const o=[],L=R.filter(r=>r.grp);
+  for(const r of [...L.filter(r=>r.gi),...L.filter(r=>!r.gi)]){let g=o.find(g=>g.k===r.k&&g.name===r.grp&&(!r.gi||g.gi===r.gi));if(!g)o.push(g={id:r.k+'|'+(r.gi||'')+'|'+r.grp,k:r.k,gi:r.gi||'',name:r.grp,list:[]});g.list.push(r)}
+  for(const g of o)g.list.sort((a,b)=>R.indexOf(a)-R.indexOf(b));return o.sort((a,b)=>R.indexOf(a.list[0])-R.indexOf(b.list[0]));
 }
 /* svaret fra intervals.icu sammenlignet med det som ble sendt. Tom liste = alt stemmer */
 function check(e,got,o={}){
@@ -1127,5 +1133,5 @@ function readBack(e,doc){
 return {toDay,fromDay,addDays,diffDays,wday,monday,isoWeek,dShort,dLong,isDate,DAGER,DAG2,MND,SPORT,SPORTS,sportOf,round,clamp,nf,mmss,hm,kmTxt,readDur,readDist,durTxt,distTxt,targetTxt,parseStep,parse,write,stepTxt,steps,touch,hasSteps,flat,cleanCue,
   BND,AIM,MAIN,INAME,okBnd,bounds,zoneOf,aim,pct,effort,speed,measure,TAGS,tagOf,evTag,withTag,live,autoName,quick,docFlat,docDiff,hx,tidy,toDoc,strLine,strParse,strWrite,strSec,strEasy,mk,standard,
   isW,isRace,isOff,gid,eRef,planMatch,planGroups,itemDiff,pairItems,planSync,planShift,weekOff,planOf,planLink,fitness,fromIcu,toIcu,EMPTY,view,sortEv,nowKey,follow,change,remove,drop,rebase,moveTo,count,weekSum,pair,heavyLegs,isHard,warnings,restDay,timeOff,
-  GOAL,WEEK,buildPlan,session,isNote,planFromIcu,placePlan,toPlan,planBase,planWeeks,planN,rebasePlan,blocksOf,toWorkout,workoutMod,legSec,race,carbAim,fuel,raceText,raceRead,goalTxt,cssOf,review,check,readBack};
+  GOAL,WEEK,buildPlan,session,isNote,planFromIcu,placePlan,toPlan,planBase,planWeeks,planN,rebasePlan,blocksOf,toWorkout,workoutMod,legSec,race,carbAim,fuel,raceText,raceRead,goalTxt,cssOf,review,reviewGroups,check,readBack};
 });

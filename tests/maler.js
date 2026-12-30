@@ -1,6 +1,7 @@
 // Styrkemaler på tvers av enheter: to nettlesere med samme nøkkel, og biblioteket på et liksom-intervals.icu mellom dem. Alt innhold er oppdiktet.
 const NAVN=[...require('fs').readFileSync(require('path').join(__dirname,'../index.html'),'utf8').matchAll(/^  \['(\w+)','([^']+)','([wbt])','[sc]',\d,\[/gm)].map(m=>[m[2],m[3]]);
 
+const J=JSON.stringify;
 module.exports=({open,ok,txt,settle,waitFor})=>({
   async maler({browser,srv}){
     console.log('Styrkemaler i biblioteket på intervals.icu');
@@ -103,6 +104,16 @@ module.exports=({open,ok,txt,settle,waitFor})=>({
     ok(u.includes('Ny')&&!u.includes('Ny 2')&&!u.includes('Klar økt')&&sky.log.length===n2,'fjerner du nøkkelen, forsvinner malene som er hentet, og de du har laget her, blir',u.join());
     const gammel=sky.fold;sky.fold=[];await A.click('.tabs [data-t=innst]');await A.fill('#sKey','en-annen');await A.dispatchEvent('#sKey','change');await ro(A);await styrke(A);await hent(A);ok(sky.log.length===n2&&!sky.fold.length,'og de sendes ikke av seg selv til en annen konto');
     sky.fold=gammel;await hent(A);const u2=await navn(A);ok(new Set(u2).size===u2.length&&u2.includes('Ny 2')&&sky.log.length===n2,'er det den samme kontoen, kobles alt igjen uten at noe blir dobbelt',u2.join());
+    /* en variant som bare ble din fordi økta startet, går ut igjen når økta forkastes, og sendes ikke imens */
+    mappe('Varianter',[{name:'Spenst',description:'- Utfall med hopp 3x8'}]);await hent(A);await styrke(A);const vh=async()=>(await ex(A)).some(e=>e.n==='Utfall med hopp'),start=()=>A.locator('#slist .card',{hasText:'Spenst'}).locator('[data-st]').click();
+    await start();const v1=await vh();await A.evaluate(()=>pullMal(true));await ro(A);const sendt=sky.fold.some(f=>/Utfall med hopp/.test(f.description));await A.click('#qEnd');await A.click('#xs [data-x=drop]');await ro(A);
+    ok(v1&&!sendt&&!(await vh()),'forkastes økta, blir ikke varianten liggende blant dine øvelser',J([v1,sendt,await vh()]));
+    await start();await A.fill('.qrow[data-i="0"][data-j="0"] [data-f=reps]','8');await A.click('.qrow[data-i="0"][data-j="0"] [data-a=ok]');await A.click('#qEnd');await A.click('#xs [data-x=save]');await ro(A);ok(await vh(),'lagres økta, er varianten din');
+
+    /* en sletting som ikke er sendt når nøkkelen byttes, sendes med den nye */
+    await styrke(A);await hent(A);sky.syk=1;await A.locator('#slist .card',{hasText:'Ny 2'}).locator('[data-se]').click();await A.click('#xs [data-x=del]');await A.click('#shOk');await ro(A);const d0=barn().some(c=>c.name==='Ny 2');sky.syk=0;
+    await A.click('.tabs [data-t=innst]');await A.fill('#sKey','ny-nokkel');await A.dispatchEvent('#sKey','change');await ro(A);await styrke(A);await hent(A);await ro(A);
+    ok(d0&&!barn().some(c=>c.name==='Ny 2')&&!(await navn(A)).includes('Ny 2'),'byttes nøkkelen før en sletting er sendt, sendes den med den nye',(await navn(A)).join());
     ok(![A,B,Cc].some(p=>p.errs.length),'ingen feil i nettleserne',[...A.errs,...B.errs,...Cc.errs].join(' | '));
     await rundtur();
     /* tilfeldige maler skrives som tekst og leses tilbake på en enhet som bare kjenner beskrivelsen av mappa */

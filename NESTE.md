@@ -1,6 +1,6 @@
 # Neste versjon
 
-Samleliste for det som skal gjøres etter 1.1.10. Nye ting legges til under «Innboks» og flyttes når de er avklart.
+Samleliste for det som skal gjøres etter 1.1.11. Nye ting legges til under «Innboks» og flyttes når de er avklart.
 
 ## Skal gjøres
 
@@ -18,7 +18,7 @@ Prøves på ekte rulle, med Zwift Click eller Shimano Di2.
 
 Testes av brukeren. Rettes når svaret er kommet.
 
-### Se over i 1.1.8 til 1.1.10
+### Se over i 1.1.8 til 1.1.11
 
 - [ ] Teknikken i strekfigurene: si fra om noe ser feil ut
 - [ ] En mal laget på én enhet kommer fram på en annen
@@ -61,14 +61,9 @@ Ting som dukker opp underveis.
 
 ### Kjente småting
 
-Funnet i gjennomgangen til 1.1.10 og ikke rettet. Ingen av dem gjør at en gjennomført økt går tapt.
+Funnet i gjennomgangen til 1.1.10. De andre er rettet i 1.1.11.
 
-- Kjappskriving med både prosent og watt på samme drag («10 min 80 % 250 W») bruker prosenten og sier ikke fra om watten
-- Angrer du en plan som er delvis sendt, blir den tomme mappa liggende på intervals.icu uten beskjed
-- Legges to planer med samme navn i kalenderen, vises de som én i «Se over»
-- Endres samme mal eller økt på to enheter uten nett, gjelder det som ble gjort sist
-- Byttes API-nøkkelen før en sletting eller et merke er sendt, blir det ikke sendt
-- En planlagt styrkeøkt med en egen variant av en øvelse, som startes og forkastes, lar varianten ligge blant egne øvelser
+- Endres samme mal eller økt på to enheter uten nett, gjelder det som ble gjort sist. Venter på et valg: la det være slik, eller behold begge utgavene
 
 ## Venter
 
@@ -78,6 +73,16 @@ Funnet i gjennomgangen til 1.1.10 og ikke rettet. Ingen av dem gjør at en gjenn
 - Planer som tilpasser seg form, søvn og HRV
 - Innlogging og sikkerhetskopi
 - Ferie fra midt i en uke til midt i neste, i en plan som er lagt inn delvis: «Skyv alt» flytter bare ukedagene du går glipp av. Legger du inn resten av planen etterpå, kan to like økter havne på samme dag. Avventer: tilpassing dag for dag dekker det meste
+
+## Ferdig i 1.1.11
+
+Småtingene som sto igjen etter 1.1.10. Skal noe rulles tilbake, er 1.1.10 commit `02dfc3dcaadbba16551c9a7974ae336103d35a9b`.
+
+- Kjappskriving: står det både prosent og watt på samme drag («10 min 80 % 250 W»), sier Tråkk fra i stedet for å velge
+- Angrer du en plan som er delvis sendt, får du vite at mappa ligger igjen på intervals.icu. Tråkk sletter den ikke, for du kan ha lagt noe i den selv
+- To planer med samme navn i kalenderen står hver for seg i «Se over», og kan angres hver for seg
+- Byttes API-nøkkelen før en slettet mal eller merket «Tråkk» er sendt, sendes det med den nye nøkkelen
+- Forkaster du en planlagt styrkeøkt, blir ikke en variant av en øvelse liggende blant dine egne
 
 ## Ferdig i 1.1.10
 

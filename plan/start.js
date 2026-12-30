@@ -31,7 +31,7 @@ const ACT={
 };
 function draftSheet(k,p){
   P.ark({id:'dr',title:p.name,html:()=>`<p class="xsum">${p.on?'Endret, men ikke sendt: '+P.chgTxt(p):P.draftTxt(p)}.</p><div class="mis">${P.mi('dup','Dupliser')}${P.mi('del',p.on?'Forkast endringene':'Fjern planen','red')}</div>`,foot:()=>'<button class="btn" data-x="open">Åpne</button>',
-    on:{open:()=>{P.shut();if(p.on)P.openOwn(p,k);else P.openPlan(p,{draft:k,start:p.start})},dup:()=>{P.shut();P.dupPlan(P.whole(p),p.on?'o:'+p.on:'d:'+k)},del:()=>{P.shut();P.edit(D=>{delete D.plans[k]},p.on?'Planen er som før':'Planen er fjernet',st)}}});
+    on:{open:()=>{P.shut();if(p.on)P.openOwn(p,k);else P.openPlan(p,{draft:k,start:p.start})},dup:()=>{P.shut();P.dupPlan(P.whole(p),p.on?'o:'+p.on:'d:'+k)},del:()=>{P.shut();P.edit(D=>{delete D.plans[k]},p.on?'Planen er som før':P.halv(p)||'Planen er fjernet',st)}}});
 }
 let mute=false;
 function onClick(e){

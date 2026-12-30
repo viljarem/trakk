@@ -60,7 +60,7 @@ const okt=({open,ok,txt,settle,waitFor,dbGet})=>{
 
   async opplasting({browser,srv}){
     console.log('Opplasting: intervals.icu nede lenge, nøkkel som ikke godtas, og full lagring');
-    let svar=503,vis=200;const icu=(i,q)=>q.method()==='GET'?{status:vis,body:vis===200?'[]':'{}'}:q.method()==='PUT'?{status:200,body:'{}'}:{status:svar,body:svar===201?'{"id":"i77"}':'{}'};
+    let svar=503,vis=200,merke=200;const icu=(i,q)=>merke!==200&&/\/activity\//.test(q.url())?{status:merke,body:'{}'}:q.method()==='GET'?{status:vis,body:vis===200?'[]':'{}'}:q.method()==='PUT'?{status:200,body:'{}'}:{status:svar,body:svar===201?'{"id":"i77"}':'{}'};
     const p=await open(browser,srv.url,{settings:{key:'liksom',auto:true},icu});await p.click('#home [data-s=run]');await kort(p);
     for(let i=0;i<24;i++){await p.clock.fastForward(901000);await settle(p)}
     const n1=posts(p),r1=(await rides(p))[0];ok(n1>=22&&r1.up.state==='err'&&!(r1.up.tries>0),'er intervals.icu nede i timevis, gir ikke Tråkk opp',n1+' forsøk, '+J(r1.up));
@@ -71,6 +71,12 @@ const okt=({open,ok,txt,settle,waitFor,dbGet})=>{
     ok(u1.state==='err'&&u1.auth===true&&/Sjekk API-nøkkelen/.test(await txt(p,'upStat')),'en nøkkel som ikke godtas, sies fra om',J(u1));
     svar=201;vis=200;await p.evaluate(()=>{const e=document.getElementById('sKey');e.value='ny';e.dispatchEvent(new Event('change',{bubbles:true}))});for(let i=0;i<20&&(await m()).state!=='ok';i++){await p.clock.runFor(1000);await settle(p)}
     ok((await m()).state==='ok','og økta lastes opp av seg selv når nøkkelen er rettet',J(await m()));
+
+    /* merket «Tråkk» kom ikke fram med den nøkkelen som var der. Med en ny nøkkel prøves det igjen */
+    merke=404;await p.click('.tabs [data-t=okter]');await kort(p);for(let i=0;i<30&&((await m()).tagN||0)<8;i++){await p.clock.runFor(5000);await p.evaluate(()=>dispatchEvent(new Event('online')));await settle(p)}
+    const g1=await m();merke=200;await p.evaluate(()=>dispatchEvent(new Event('online')));await settle(p);const g2=await m();
+    await p.evaluate(()=>{const e=document.getElementById('sKey');e.value='enda-en';e.dispatchEvent(new Event('change',{bubbles:true}))});for(let i=0;i<20&&(await m()).tag!==true;i++){await p.clock.runFor(1000);await settle(p)}
+    ok(g1.tag===false&&g1.tagN===8&&g2.tag===false&&(await m()).tag===true,'byttes nøkkelen før merket «Tråkk» er sendt, sendes det med den nye',J([g1,g2,await m()]));
 
     /* ikke plass i nettleseren: økta blir i lista og lastes opp likevel */
     await p.click('.tabs [data-t=okter]');await p.evaluate(()=>{const f=IDBObjectStore.prototype.put;window.__put=f;IDBObjectStore.prototype.put=function(...a){if(this.name==='streams')throw new DOMException('fullt','QuotaExceededError');return f.apply(this,a)}});
@@ -144,6 +150,17 @@ const plan=({ok,start})=>({
     const der=()=>s.fold.filter(f=>/Halvveis/.test(f.name)).map(f=>[f.name,f.children.map(c=>c.name+c.day).sort().join()]),d1=J(der());
     await p.evaluate(()=>{const x=TraakkPlanDel.st.D.plans.px;x.name='Halvveis 2';x.items=x.items.filter(i=>i.day!==2);x.items[0].day=1;TraakkPlanDel.keep();TraakkPlanDel.paint()});await h.a('review');await h.x('send');await h.sent();await h.x('ok');await w(150);
     ok(/Onsdagsøkt2/.test(d1)&&J(der())==='[["Halvveis 2","Lørdagsøkt5,Mandagsøkt1"]]'&&!s.bad.length,'en plan som er halvt sendt og så endret, blir på intervals.icu nøyaktig den du ser',d1+' → '+J(der())+s.bad.join());
+
+    /* angrer du en plan som er delvis sendt, sier Tråkk fra om mappa som ligger igjen */
+    await p.evaluate(()=>{const P=TraakkPlanDel;P.st.D.plans.py={name:'Avbrutt',note:'',weeks:1,race:null,items:[{cat:'WORKOUT',type:'Ride',name:'Økt',desc:'- 30m 60%',sec:1800,day:0,tags:[]}]};P.st.D.plans.pz={...P.st.D.plans.py,name:'Usendt'};P.keep();P.paint()});await w(80);
+    s.fail.push({m:'POST',path:/workouts\/bulk$/,n:1,how:503});await h.a('review');await h.x('drop:p|pz');const us=await p.innerText('#xsB');await h.x('send');await p.waitForSelector('#xs .tip.w');await h.x('drop:p|py');const lg=(await p.innerText('#xsB')).replace(/\s+/g,' ');
+    ok(!/igjen på intervals/.test(us)&&/«Avbrutt» ligger igjen på intervals\.icu/.test(lg)&&s.fold.some(f=>f.name==='Avbrutt'),'angres en plan som er delvis sendt, får du vite at mappa ligger igjen',lg);await h.close();
+
+    /* to planer med samme navn i kalenderen står hver for seg i «Se over», og kan angres hver for seg */
+    await p.evaluate(()=>{const P=TraakkPlanDel,o=(name,day)=>({cat:'WORKOUT',type:'Ride',name,desc:'- 30m 60%',sec:1800,day,tags:[]});for(const [k,a] of [['q1','Kort'],['q2','Lang']])P.st.D.plans[k]={name:'Vår',note:'',weeks:1,race:null,items:[o(a+' 1',0),o(a+' 2',2)]};P.keep();P.paint()});
+    for(const [k,d] of [['q1','2027-04-05'],['q2','2027-05-03']]){await h.a('tab:plan');await h.a('pdraft:'+k);await h.x('open');await h.a('pplace');await p.selectOption('#xs [data-f="start"]',d);await h.x('ok');await w(120)}
+    await h.a('review');const rg=await p.$$eval('#xs .rg',l=>l.map(e=>e.innerText.replace(/\s+/g,' ').trim()));await p.locator('#xs .rg [data-x^="dropg:"]').first().click();await w(80);const ig=Object.values((await h.draft()).add).map(e=>e.name).sort().join();
+    ok(rg.length===2&&rg.every(t=>/^Vår 2 nye økter/.test(t))&&rg[0]!==rg[1]&&ig==='Lang 1,Lang 2','to planer med samme navn står hver for seg i «Se over», og angres hver for seg',rg.join(' | ')+' → '+ig);await h.close();
 
     /* konkurransedatoen i en kopi er kopiens egen */
     const r=await p.evaluate(()=>{const P=TraakkPlanDel,a={name:'A',note:'',weeks:1,race:{name:'Løpet',date:'2027-05-01'},items:[]};P.openPlan(a,{});const e=P.st.ed;if(e&&e.p&&e.p.race)e.p.race.date='2027-06-01';return a.race.date});ok(r==='2027-05-01','endres konkurransedatoen i en åpen plan, følger ikke originalen med',r);
