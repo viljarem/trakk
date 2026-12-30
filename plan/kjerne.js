@@ -511,7 +511,9 @@ const strLine=x=>'- '+x.n+' '+x.sets+'x'+x.v+(x.time?'s':'')+(x.kg?' '+String(x.
 const strParse=(desc,read)=>{const L=String(desc||'').split('\n').map(l=>{const x=l.trim()?read(l):null;return x?{...x,raw:l}:{txt:l}});
   while(L.length&&L[0].txt!=null&&!L[0].txt.trim())L.shift();while(L.length&&L[L.length-1].txt!=null&&!L[L.length-1].txt.trim())L.pop();return L};
 const strWrite=rows=>rows.map(r=>r.txt!=null?r.txt:r.raw||strLine(r)).join('\n').trim();
-const strSec=rows=>{const L=rows.filter(x=>x.txt==null);return L.length?300+Math.round(L.reduce((a,x)=>a+x.sets*((x.time?x.v:x.v*4)*(x.sd?2:1)+(x.rest??75)),0)/300)*300:0};
+const strSec=(rows,def=()=>75)=>{const L=rows.filter(x=>x.txt==null);return L.length?300+Math.round(L.reduce((a,x)=>a+x.sets*((x.time?x.v:x.v*4)*(x.sd?2:1)+(x.rest??def(x))),0)/300)*300:0};      // def: pausen du får når den ikke står på linja
+/* samme økt med færre sett: tre blir to, fire blir tre. Til lette uker og nedtrapping */
+const strEasy=desc=>{let n=0;const t=String(desc||'').replace(/^(\s*-.*? )(\d{1,2})(?=x\d)/gm,(m,a,s)=>{if(+s<3)return m;n++;return a+Math.round(s*2/3)});return n?'Færre sett enn ellers.\n'+t:t};
 
 /* ---------- standardøkter ----------
    [navn, idrett, slag, økta skrevet kort]. Slaget er lett, moderat eller hard */
@@ -600,7 +602,7 @@ function view(base,D){
   return sortEv(o);
 }
 const RANK=e=>isRace(e)?0:isW(e)?1:2;
-const sortEv=l=>l.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:RANK(a)-RANK(b)||(a.time<b.time?-1:a.time>b.time?1:0)||(a.seq||0)-(b.seq||0)||(a.id||0)-(b.id||0));
+const sortEv=l=>l.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:RANK(a)-RANK(b)||(a.time<b.time?-1:a.time>b.time?1:0)||(a.seq||0)-(b.seq||0)||(a.id||9e15)-(b.id||9e15));         // det du nettopp la til, kommer etter det som lå der
 /* En ny økt heter n og uid. Når den er sendt, også fra et annet vindu eller mens et ark er åpent, heter den e og nummeret den fikk. MOVED husker de som ble lagt inn med en annen uid */
 const MOVED=new Map(),nowKey=(D,base,key)=>{if(key[0]!=='n'||D.add[key])return key;const e=(base||[]).find(x=>x.uid===key.slice(1));return e?e.key:MOVED.get(key)||key};
 /* endrer en oppføring i laget av endringer. Settes alt tilbake til det som var, forsvinner endringen */
@@ -684,16 +686,21 @@ function pair(evs,acts){
   return evs;
 }
 
-/* varsler: to harde dager på rad, tung beinstyrke dagen før en hard økt, og for stort hopp i ukebelastning. Tungt er to beinøvelser, eller én som tas til utmattelse */
-const LEG=/knebøy|squat|markløft|deadlift|utfall|lunge|beinpress|leg press|hip thrust|step.?up|split/i;
-const heavyLegs=e=>{if(sportOf(e.type)!=='str')return false;const L=(String(e.desc||'').match(/^\s*-.*$/gm)||[]).filter(l=>LEG.test(l));return evTag(e)==='hard'||L.length>=2||L.some(l=>/utmatt/i.test(l))};
+/* varsler: to harde dager på rad, tung beinstyrke dagen før intervaller eller like før en konkurranse, og for stort hopp i ukebelastning.
+   Tung beinstyrke er fire sett eller mer for beina, eller én øvelse til utmattelse. Merket ditt går foran: «lett» er aldri tungt, og «hard» er det når økta har en beinøvelse */
+const LEG=/(?:kne|front|bak)bøy|squat|markløft|deadlift|strak(?:e|t)? mark|utfall|lunge|beinpress|leg press|hip thrust|step.?ups?|oppsteg|split|lårcurl|leg curl|hamstring|kneekstensjon|leg extension|good ?morning|nordic|kassehopp|box ?jump|kettlebells(?:ving| ?wing)/i;
+/* antall sett på linja. I «60x8x3» og «60 kg x 8 x 3» står vekta først og settene sist */
+const nSett=l=>{const t=l.match(/(\d+(?:[.,]\d+)?)\s*(kg)?\s*[x×*]\s*\d+\s*[x×*]\s*(\d{1,2})(?!\d|\s*kg)/i);if(t&&(t[2]||parseFloat(t[1])>12))return +t[3];const m=l.match(/(\d+)\s*(?:[x×*]|sett)/i);return m&&+m[1]<=12?+m[1]:3};
+const heavyLegs=e=>{if(sportOf(e.type)!=='str')return false;const t=evTag(e),A=String(e.desc||'').split('\n').filter(l=>/\d\s*(?:[x×*]\s*(?:\d|maks)|sett)/i.test(l)),L=A.filter(l=>LEG.test(l));if(t==='lett')return false;if(t==='hard')return !A.length||L.length>0;
+  return L.reduce((a,l)=>a+nSett(l),0)>=4||L.some(l=>/utmatt/i.test(l))};
 const isHard=e=>isW(e)&&sportOf(e.type)!=='str'&&evTag(e)==='hard'||isRace(e);
 function warnings(evs,from,to,acts){
   const by={},o=[];for(const e of evs)if(isW(e)||isRace(e))(by[e.date]=by[e.date]||[]).push(e);
   for(let d=from;d<=to;d=addDays(d,1)){
     const A=by[d]||[],B=by[addDays(d,1)]||[],h=A.find(isHard),h2=B.find(isHard),legs=A.find(heavyLegs);
     if(h&&h2)o.push({date:addDays(d,1),k:'hard',keys:[h.key,h2.key],t:isRace(h2)?'Hard økt dagen før konkurranse':isRace(h)?'Hard økt dagen etter konkurranse':'To harde dager på rad'});
-    if(legs&&B.some(e=>isHard(e)&&/ride|run/.test(sportOf(e.type))||isRace(e)))o.push({date:d,k:'legs',keys:[legs.key],t:'Tung beinstyrke dagen før en hard økt'});
+    const mid=e=>isW(e)&&/ride|run/.test(sportOf(e.type))&&/^(moderat|hard)$/.test(evTag(e)||''),L=(t,...k)=>o.push({date:d,k:'legs',keys:[legs.key,...k],t});
+    if(legs){const l2=B.find(heavyLegs);if(B.some(isRace))L('Tung beinstyrke dagen før konkurranse');else if((by[addDays(d,2)]||[]).some(isRace))L('Tung beinstyrke to dager før konkurranse');else if(B.some(mid))L('Tung beinstyrke dagen før '+(B.some(e=>mid(e)&&isHard(e))?'en hard økt':'intervaller'));else if(l2)L('Tung beinstyrke to dager på rad',l2.key)}
   }
   for(let m=monday(from);m<=to;m=addDays(m,7)){
     const now=weekSum(evs,[],m),past=[1,2,3].map(i=>{const x=weekSum(evs,acts,addDays(m,-7*i));return Math.max(x.load,x.doneLoad)}).filter(v=>v>0);
@@ -761,7 +768,7 @@ const WEEK={
   tri:[[['swim','lett']],[['ride','hard']],[['run','lett'],['str','lett']],[['swim','hard']],[],[['ride','lang']],[['run','lang']]],
   run:[[],[['run','hard']],[['run','lett']],[['run','hard'],['str','lett']],[],[['run','lett']],[['run','lang']]],      // styrke etter den harde økta, dagen før fridagen: aldri tung beinstyrke dagen før intervaller
   ride:[[],[['ride','hard']],[['ride','lett']],[['ride','hard'],['str','lett']],[],[['ride','lang']],[['ride','lett']]],
-  swim:[[['swim','lett']],[['str','lett']],[['swim','hard']],[['swim','lett']],[['swim','hard']],[],[['swim','lang']]]
+  swim:[[['swim','lett']],[],[['swim','hard'],['str','lett']],[['swim','lett']],[['swim','hard']],[],[['swim','lang']]]
 };
 const PROG={
   ride:{base:[[3,480,120,3],[3,600,120,3],[4,480,120,3],[4,600,120,3],[3,720,150,3],[4,720,150,3],[3,900,180,3],[3,1080,180,3]],build:[[5,240,180,4],[5,300,180,4],[6,240,150,4],[6,300,180,4],[5,360,180,4],[4,480,180,4],[7,300,180,4]],taper:[[4,180,180,4],[3,180,180,4]]},
@@ -807,7 +814,7 @@ function buildPlan(o){
     const top=ph==='taper'?peak:Math.min(grow>1?h0+(h1-h0)*(n-1)/(grow-1):h0,!full?h0:ph!==was?full:full*1.1);if(ph!=='taper'&&!easy){full=top;was=ph;peak=Math.max(peak,top)}
     weeks.push({n,ph,easy,hours:top*(ph==='taper'?tf(Math.max(1,R-(n-1)*7)):easy?.62:1)});
     const L=[];wk.forEach((day,d)=>day.forEach(([sport,role],i)=>{const dn=(n-1)*7+d,near=R!=null?R-dn:99;L.push({d,dn,sport,role,i,near,tp:near<tDays,w:sport==='str'?0:EASE[role]*SHARE[sport]})}));
-    const strMin=ph==='base'?45:30,nStr=L.filter(x=>x.sport==='str').length,rest=Math.max(1,top*60-nStr*strMin);
+    const T=o.str||[],strMin=T.length?T.reduce((a,t)=>a+(t.sec||2700),0)/T.length/60:ph==='base'?45:30,nStr=L.filter(x=>x.sport==='str').length,rest=Math.max(1,top*60-nStr*strMin);
     /* en full uke fordeles først. Er det for få timer til alle øktene, tas de rolige ut før langturen og intervallene krympes */
     let use=L.filter(x=>x.w);
     const share=()=>{let r=rest,open=use.slice();for(const x of use)x.min=0;
@@ -820,7 +827,8 @@ function buildPlan(o){
     for(const x of L){
       if(x.cut||x.near<=0)continue;                                                  // tatt ut, eller på og etter konkurransedagen
       const day=x.dn;if(x.near===1&&G.sp!=='swim'&&x.role!=='lett')continue;
-      if(x.sport==='str'){if(x.tp)continue;const T=o.str||[];const t=T.length?T[(cnt.str=(cnt.str||0)+1,cnt.str-1)%T.length]:null;items.push({day,cat:'WORKOUT',type:'WeightTraining',name:t?t.name:'Styrke',desc:t?t.desc:'',sec:t&&t.sec?t.sec:strMin*60,tags:[],seq:x.i});continue}
+      if(x.sport==='str'){if(x.tp&&x.near<10)continue;                               // lett uke og nedtrapping: færre sett. Siste styrkeøkt er minst ti dager før konkurransen, eller uka før en kort nedtrapping
+        const t=T.length?T[(cnt.str=(cnt.str||0)+1,cnt.str-1)%T.length]:null,li=easy||x.tp;items.push({day,cat:'WORKOUT',type:'WeightTraining',name:t?t.name:'Styrke',desc:t?li?strEasy(t.desc):t.desc:'',sec:round((t&&t.sec?t.sec:strMin*60)*(li?.7:1),300),tags:t&&t.tags?[...t.tags]:[],seq:x.i});continue}
       /* hver økt ganges med sin egen faktor: lett uke, eller hvor mange dager det er igjen til konkurransen */
       const p2=x.tp?'taper':ph;let role=x.role,list=p2,k=0,min=x.min*(x.tp?tf(x.near):easy?.62:1);
       if(role==='hard'){
@@ -1109,7 +1117,7 @@ function readBack(e,doc){
 }
 
 return {toDay,fromDay,addDays,diffDays,wday,monday,isoWeek,dShort,dLong,isDate,DAGER,DAG2,MND,SPORT,SPORTS,sportOf,round,clamp,nf,mmss,hm,kmTxt,readDur,readDist,durTxt,distTxt,targetTxt,parseStep,parse,write,stepTxt,steps,touch,hasSteps,flat,cleanCue,
-  BND,AIM,MAIN,INAME,okBnd,bounds,zoneOf,aim,pct,effort,speed,measure,TAGS,tagOf,evTag,withTag,live,autoName,quick,docFlat,docDiff,hx,tidy,toDoc,strLine,strParse,strWrite,strSec,mk,standard,
+  BND,AIM,MAIN,INAME,okBnd,bounds,zoneOf,aim,pct,effort,speed,measure,TAGS,tagOf,evTag,withTag,live,autoName,quick,docFlat,docDiff,hx,tidy,toDoc,strLine,strParse,strWrite,strSec,strEasy,mk,standard,
   isW,isRace,isOff,gid,eRef,planMatch,planGroups,itemDiff,pairItems,planSync,planShift,weekOff,planOf,planLink,fitness,fromIcu,toIcu,EMPTY,view,sortEv,nowKey,follow,change,remove,drop,rebase,moveTo,count,weekSum,pair,heavyLegs,isHard,warnings,restDay,timeOff,
   GOAL,WEEK,buildPlan,session,isNote,planFromIcu,placePlan,toPlan,planBase,planWeeks,planN,rebasePlan,blocksOf,toWorkout,workoutMod,legSec,race,carbAim,fuel,raceText,raceRead,goalTxt,cssOf,review,check,readBack};
 });

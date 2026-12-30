@@ -46,7 +46,7 @@ module.exports=({ok})=>{
     const h=await start(browser,srv.url,{open:false}),{p,s,w}=h;await w(250);
     ok((await p.$$('#home .hc')).length===4&&!p.files.length,'planleggeren hentes ikke før den åpnes',p.files.join(' '));
     await h.open();
-    ok(p.files.length===14&&await p.isVisible('#plan')&&!(await p.isVisible('#home')),'alle filene lastes når «Planlegg» åpnes',p.files.length+' filer');
+    ok(p.files.length===15&&await p.isVisible('#plan')&&!(await p.isVisible('#home')),'alle filene lastes når «Planlegg» åpnes',p.files.length+' filer');
     ok((await p.$$('.cgw')).length===4&&J(await h.names('2027-01-13'))==='["Rolig 45 min","Styrke bein"]'&&(await p.$$('.cd.today')).length===1,'fire uker vises, med øktene fra intervals.icu',J(await h.names('2027-01-13')));
     const sum=(await p.innerText('.cgw:nth-child(2) .cs')).replace(/\s+/g,' ');
     ok(/7 t 38/.test(sum)&&/1 t 43 gjort/.test(sum)&&/Svøm 35 min \/ 1 t 13/.test(sum),'uka viser planlagt og gjort per idrett',sum);
@@ -434,7 +434,7 @@ module.exports=({ok})=>{
     await h.se(D,'Styrke med notater');await h.x('edit');await p.waitForSelector('#plan .ob');
     await p.fill('[data-f="x:1:sets"]','x');await p.keyboard.press('Tab');await w(80);
     const t1=await h.toast(),v1=await p.inputValue('[data-f="x:1:sets"]'),u1=await p.isDisabled('[data-a="undo"]');
-    ok(/Skriv et tall/.test(t1)&&v1==='3'&&u1,'et tall som ikke kan brukes, endrer ingenting: feltet viser det gamle, og det er ingenting å angre',t1+' · '+v1+' · '+u1);
+    ok(/Skriv ett tall/.test(t1)&&v1==='3'&&u1,'et tall som ikke kan brukes, endrer ingenting: feltet viser det gamle, og det er ingenting å angre',t1+' · '+v1+' · '+u1);
     await h.a('cancel');await w(80);
     ok(await p.isHidden('#sheet')&&await p.isHidden('#plan .obhd'),'og Avbryt spør ikke, for økta er som før');
     await h.se(D,'Styrke med notater');await h.x('edit');await p.waitForSelector('#plan .ob');

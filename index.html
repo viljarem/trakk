@@ -414,12 +414,13 @@ body.live #strLive{display:grid;gap:12px;width:100%;max-width:720px;margin:0 aut
 #qList{display:grid;gap:12px}
 .qx{background:var(--card);border-radius:22px;padding:10px 10px 4px;min-width:0}
 .qempty{padding:18px;color:var(--ink2);font-size:15px;text-align:center}
-.qxh{display:flex;align-items:center;gap:8px;padding:0 2px 0 0}
-.qxn{flex:1;text-align:start;font:600 19px/1.25 var(--font);letter-spacing:-.015em;color:var(--blue);padding:6px;min-height:40px}
+.qxh{display:flex;align-items:flex-start;gap:8px;padding:0 2px 6px 0}
+.qfig{flex:none;border-radius:13px}.qxt{flex:1}
+.qxn{display:block;width:100%;text-align:start;font:600 19px/1.25 var(--font);letter-spacing:-.015em;color:var(--blue);padding:4px 4px 3px;min-height:32px}
 .qxn small{font-size:13px;font-weight:500;color:var(--ink2);margin-left:4px}
 .qxm{width:36px;height:36px;border-radius:18px;background:var(--card2);display:grid;place-items:center;flex:none;color:var(--ink2)}
 .qxm svg{width:18px;height:18px}
-.qsub{font-size:13px;color:var(--ink2);margin:0 6px 6px;line-height:1.4}
+.qsub{font-size:13px;color:var(--ink2);margin:0 4px;line-height:1.4}
 .qsub b{color:var(--green);font-weight:600}
 .qsub .qtip{display:block;color:var(--ink);margin-top:2px}
 .qrow{display:grid;grid-template-columns:30px minmax(0,1fr) 76px 64px 44px;gap:8px;align-items:center;min-height:46px;padding:3px 4px;border-radius:12px}
@@ -444,6 +445,9 @@ body.live #strLive{display:grid;gap:12px;width:100%;max-width:720px;margin:0 aut
 .qft .rs{color:var(--ink2);font-weight:400}
 .prb{display:inline-block;font:700 11px/1 var(--font);padding:3px 5px;border-radius:6px;background:color-mix(in srgb,var(--orange) 22%,transparent);color:var(--orange);vertical-align:1px}
 .qadd{justify-self:center;height:46px;padding:0 24px;border-radius:23px}
+.qrow input.bad,.fxr input.bad,.ted input.bad{box-shadow:0 0 0 2px var(--red)}
+/* trykkflata er større enn knappen */
+.qn,.qok,.qgo,.qxm,#xsX,.tn button{position:relative}.qn::after,.qok::after,.qgo::after,.qxm::after,#xsX::after,.tn button::after{content:'';position:absolute;inset:-5px -3px}#xsX::after{inset:-7px}
 .shake{animation:shake .3s;box-shadow:0 0 0 2px var(--red)!important}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 #strBar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;width:min(calc(100% - 24px),720px);background:var(--glass);backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);border:.5px solid var(--sep);border-radius:26px;padding:10px 10px 10px 18px;align-items:center;gap:14px;box-shadow:0 10px 40px #0000002e;overflow:hidden}
@@ -465,7 +469,7 @@ body.live #strBar{display:flex}
   #strBar.rest #sbTxt,#strBar.lead #sbTxt,#strBar.work #sbTxt{order:3;flex-basis:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media(max-width:430px){.qstats{gap:4px 14px}.qstats b{font-size:21px}.hrow .mv{display:none}.segbar .segc button{padding:0 14px}}
 @media(max-width:380px){.segbar .segc button{padding:0 9px}}
-@media(max-width:430px){.qrow{grid-template-columns:28px minmax(0,1fr) 64px 54px 42px;gap:6px}.qx.t .qrow{grid-template-columns:28px minmax(0,1fr) 64px 40px 42px}.qx.t.wt .qrow{grid-template-columns:26px minmax(0,1fr) 46px 48px 34px 38px;gap:4px}}
+@media(max-width:430px){.qp .prb{display:block;width:max-content;margin-bottom:2px}.qrow{grid-template-columns:28px minmax(0,1fr) 64px 54px 42px;gap:6px}.qx.t .qrow{grid-template-columns:28px minmax(0,1fr) 64px 40px 42px}.qx.t.wt .qrow{grid-template-columns:26px minmax(0,1fr) 46px 48px 34px 38px;gap:4px}}
 @media(max-width:350px){.qrow{grid-template-columns:22px minmax(0,1fr) 54px 42px 38px;gap:5px}.qx.t .qrow{grid-template-columns:22px minmax(0,1fr) 54px 36px 38px}.qx.t.wt .qrow{grid-template-columns:22px minmax(0,1fr) 42px 44px 32px 34px;gap:4px}.qrow .qp{font-size:13px;letter-spacing:-.02em}}
 /* stort ark: velg øvelse, mal, historikk og avslutning */
 #xs{z-index:55}
@@ -481,9 +485,23 @@ body.live #strBar{display:flex}
 .xsft{display:flex;gap:10px;flex-wrap:wrap;padding:12px 18px 16px;border-top:.5px solid var(--sep)}
 .xsft .btn{flex:1 1 auto;height:48px;border-radius:14px;font-size:16px}
 .srch{position:sticky;top:0;z-index:1;width:100%;height:40px;border:0;border-radius:12px;background:var(--card2);color:var(--ink);font:17px var(--font);padding:0 14px;outline:none;margin-bottom:4px;box-shadow:0 -8px 0 var(--card)}
+/* figurene som viser øvelsene (plan/ovelse.js). --ovb er fargen bak figuren */
+.ov{display:block;width:100%;height:100%}
+.ov path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ov .ok,.ov .okk{stroke:light-dark(#1c1c1e,#f2f2f7)}.ov .okk,.ov .ok:not([stroke-width]){fill:light-dark(#1c1c1e,#f2f2f7)}
+.ov .of{stroke:light-dark(#b9b9c1,#6a6a73)}.ov .oh{stroke:var(--ovb,var(--card2))}.ov .ol{stroke:var(--sep)}
+.ov .ob{stroke:var(--blue)}.ov .ob:not([stroke-width]){fill:var(--blue)}
+.ov .og{stroke:#8e8e96}.ov .og:not([stroke-width]){fill:#8e8e96}.ov .ogs{fill:#8e8e96;fill-opacity:.26}
+.ov .ok:not([stroke-width]),.ov .ob:not([stroke-width]),.ov .og:not([stroke-width]){stroke:none}
+.ovm{display:block;flex:none;width:58px;height:52px;padding:2px;border-radius:13px;background:var(--card2);pointer-events:none}
+.ovs{display:block;width:100%;height:clamp(170px,27dvh,230px);padding:8px 12px;border-radius:18px;background:var(--card2)}
+.ovs:active{transform:none}
+.ovt{font-size:15px;line-height:1.4;text-align:center;margin:10px 4px 16px}.ovt small{display:block;font-size:13px;color:var(--ink2);margin-top:3px}
+.lkn{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:6px 12px 6px 6px;border-radius:14px;background:var(--card2);color:var(--ink);text-align:start;font-weight:500;font-size:16px}
+.lkn .ovm{background:var(--card);--ovb:var(--card)}.lkn span{flex:1}.lkn>svg{width:8px;height:14px;flex:none;color:var(--ink3)}
 .pkg{font-size:13px;font-weight:600;color:var(--ink2);margin:14px 8px 2px}
-.pk{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 10px;border-radius:12px;text-align:start;font-weight:500;font-size:16px}
-.pk:hover{background:var(--card2)}
+.pk{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:3px 10px 3px 6px;border-radius:12px;text-align:start;font-weight:500;font-size:16px}
+.pk .ovm,.lkn .ovm{flex:none}.tn small.tt{display:block;font-weight:400;color:var(--ink2)}.pk:hover{background:var(--card2)}
 .pk span{flex:1}.pk small{color:var(--ink2);font-size:13px;font-weight:400}
 /* muskelfiguren */
 .figs{display:flex;justify-content:center;gap:clamp(6px,7vw,44px);margin:10px 0 2px;-webkit-tap-highlight-color:transparent}
@@ -828,7 +846,7 @@ let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('s
 /* ---------- filer som hentes først når de trengs ----------
    Tallet etter fila er en kontrollsum (SHA-256) av innholdet, så nettleseren aldri blander gammelt og nytt: en fil med annet innhold enn det siden er laget for, kjøres ikke.
    Det skjer når siden har stått åpen mens Tråkk ble oppdatert. Da får du beskjed om å laste siden på nytt. «npm run sum» oppdaterer summene, og npm test sjekker at de stemmer. */
-const FILES={'plan/stil.css':'d26519917b414000f848690093a852110219d459edbbe79d5eb3c45e46b31423','plan/figur.js':'bc61d53de745fa58a8cc08937c79acf6718f4b8535c03f329772e336fa789776','plan/kjerne.js':'962215c0ee77fc4406d00f35197f9d0110a95e235e026058d695a75175594ffd','plan/felles.js':'a997098cce56c6695c8114f8f41feecce15fab52093f1a3a23f6ebf89eb9ce80','plan/okt.js':'ad9e278cb9b5581fddba8a03d8bfa98f0a5bcd55d056c8fcd7178142d0fc140d','plan/skjerm.js':'b078c517f155934773481f41f7b01227b9d0914d837bf9c587424ac30864e599','plan/ark.js':'e4ea5766170f333f0a8e6742d5966720f86d278d1cb1965c786d79e4f464057b','plan/planer.js':'65a0b4db6780130e250c19cfa475d9aa4b9c31cd2683454ea8ba2f89c371acde','plan/ctl.js':'f2350afee8a38aa4a12af21b76ae089d5ed81d0a59c34c649daa44e22dc8380b','plan/gang.js':'6d75ed46d12186b9740febb5c810c30a2f3faba9d51c3cb2557aebe6bd505d51','plan/notat.js':'cfa8a7100d95a3d500e6300fc8c28ed6079465be038e5e15fe1d69a544380c2f','plan/send.js':'5c4818800d4ecb9528e1768be0a6de04f64a1bb76f4cf7d0cc8c3d2ee6a2ab06','plan/claude.js':'a97af1302ceb53df5a0baac09f0bbac22c3009ce1b84a7d9c80dfcb45b23126f','plan/start.js':'0732bcd6fe0736ad199b68dc22d387ddf0a57918a0b2eac4793a80ec0c193586','plan/ruter.js':'0817895419e1f70e58f223abb58b2bdcc1a9a6f02edeb0f2c480425775f48063','plan/tyme.js':'3661362396dfbbbdb09041ced2f3e2adbac5ba325125508819909826bb1a12b1'};
+const FILES={'plan/stil.css':'2303da1b8f0ea3d312b62608edcb4b8697d4aa28905b76881e8020c0039bd8b0','plan/ovelse.js':'3e46ec9fe20d4057ffc355598760ec71d66c9e00aea7abefd4784a6d18fa58be','plan/figur.js':'9d024bdd70f34d5a27994dad5b8be96393dc51ea93eec301daf034f6a9790985','plan/kjerne.js':'405ad7135f4372df431c2a662ca0c07acdd84f32488c19cf13921ba2aab68bd9','plan/felles.js':'a997098cce56c6695c8114f8f41feecce15fab52093f1a3a23f6ebf89eb9ce80','plan/okt.js':'e6379bbfc9e11c3def6f40c9b27b968785a192b7ac70ef3b6032a02fc2532026','plan/skjerm.js':'7ecd4d78407b1d1972fe6c64d09f948806c05ae436d9f370a7554091d38e6b32','plan/ark.js':'9b4ad39213a19d3c92358dfd8d03f896fd1d3c06c3e243e02e119805e61f035c','plan/planer.js':'a9a1fab871d0d1374f2ee4778fcd1f806b27e4b4740717175e565b8d58b797c9','plan/ctl.js':'f2350afee8a38aa4a12af21b76ae089d5ed81d0a59c34c649daa44e22dc8380b','plan/gang.js':'6d75ed46d12186b9740febb5c810c30a2f3faba9d51c3cb2557aebe6bd505d51','plan/notat.js':'cfa8a7100d95a3d500e6300fc8c28ed6079465be038e5e15fe1d69a544380c2f','plan/send.js':'5c4818800d4ecb9528e1768be0a6de04f64a1bb76f4cf7d0cc8c3d2ee6a2ab06','plan/claude.js':'a97af1302ceb53df5a0baac09f0bbac22c3009ce1b84a7d9c80dfcb45b23126f','plan/start.js':'b3880ff244f1cf8f45cc88b93dc514d664ec72ba401e47fbd30930975f888a4b','plan/ruter.js':'0817895419e1f70e58f223abb58b2bdcc1a9a6f02edeb0f2c480425775f48063','plan/tyme.js':'3661362396dfbbbdb09041ced2f3e2adbac5ba325125508819909826bb1a12b1'};
 const got={};
 const hent=f=>got[f]||(got[f]=new Promise((res,rej)=>{
   const css=f.endsWith('.css'),e=document.createElement(css?'link':'script'),h=FILES[f],u=f+'?v='+h.slice(0,10);
@@ -1421,7 +1439,7 @@ const VALHALLA='https://valhalla1.openstreetmap.de/',KARTVERKET='https://ws.geon
 /* satt sammen her, så den ikke står klar til bruk for dem som samler adresser fra åpen kode */
 document.querySelectorAll('.mail').forEach(a=>{const m=['viljarersland','gmail.com'].join('@');a.textContent=m;a.href='mailto:'+m});
 /* versjonen, og når denne utgaven av siden ble lagt ut */
-const VER='1.1.8';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
+const VER='1.1.9';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
 const GONE=new Error('Trengs ikke lenger'),calcHint='Beregner rute … Du kan tegne videre.',calcNote=t=>{const h=$('rHint');if(h.textContent===calcHint)h.textContent=t};
 let vQ=Promise.resolve(),vT=0,vNow=null;
 const vRest=()=>vT+1100-Date.now(),vWait=(ms,alive)=>new Promise(r=>{if(ms<=0)return r();const t=setTimeout(r,ms);if(alive)vNow={alive,stop:()=>{clearTimeout(t);r()}}});
@@ -1906,7 +1924,7 @@ $('fZwo').addEventListener('change',async e=>{
 const auth=()=>({Authorization:'Basic '+btoa('API_KEY:'+S.key)});
 async function icu(path,opt={}){
   if(!S.key)throw new Error('Legg inn API-nøkkel under Innstillinger');
-  const r=await fetch('https://intervals.icu/api/v1/athlete/'+encodeURIComponent(S.ath||'0')+path,{...opt,headers:{...auth(),...(opt.headers||{})}});
+  const r=await fetch('https://intervals.icu/api/v1/athlete/'+encodeURIComponent(S.ath||'0')+path,{...(AbortSignal.timeout?{signal:AbortSignal.timeout(45000)}:{}),...opt,headers:{...auth(),...(opt.headers||{})}});
   if(!r.ok)throw Object.assign(new Error(r.status===401||r.status===403?'intervals.icu godtok ikke API-nøkkelen':'intervals.icu svarte '+r.status),{status:r.status});
   return opt.method?r.json().catch(()=>null):r.json();            // noen endringer svarer uten innhold
 }
@@ -2255,7 +2273,7 @@ async function openPlan(){
   if(R.started||Q||!isHome())return;                    // filene kom sent, og du har gått videre imens
   if(!PL)PL=TraakkPlan.start({root:$('plan'),S,saveS,store,DB,laas,toast,log,sheet,xsOpen,xsClose,xsBody:$('xsB'),pickEx,exById,exAll,exOfItem,defTg,defRest,tgV,planLine,lastFor,setsTxt,auth,
     tpls:()=>tpls,hist:()=>hist,run:runEvent,
-    malTxt,malSek,malAv,malSlett,malVekk:w=>malVekk.has(w),malInn:(F,t0)=>pullMal(true,F,t0),
+    malTxt,malSek,muOf,perSide,malAv,malSlett,malVekk:w=>{const u=malUte();return malVekk.has(w)||u.del.includes(w)||u.bort.includes(w)},ps,pn,malInn:(F,t0)=>pullMal(true,F,t0),
     refresh(){fetchPlans(true)},
     setKey(k){$('sKey').value=k;$('sKey').dispatchEvent(new Event('change'))},
     synced:thNew});
@@ -2775,9 +2793,9 @@ async function openRide(id){
 }
 $('hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)openRide(+b.dataset.h)});
 $('bDel').addEventListener('click',()=>{
-  if(!done)return;const id=done.id,flyt=done.sport==='str'&&done.up&&done.up.state==='ok';
+  if(!done)return;const id=done.id,flyt=done.sport==='str'&&!done.imp&&!!done.up&&(done.up.state!=='no'||upBusy.has(id));   // også når den er på vei opp, eller kan ha kommet fram uten at svaret gjorde det
   sheet({title:'Slette økta?',text:flyt?'Økta fjernes bare fra denne enheten. Vil du ha den bort overalt, sletter du den på intervals.icu.':'Økta fjernes fra denne enheten. Er den lastet opp, ligger den fortsatt på intervals.icu.',ok:'Slett',red:'ok',no:'Behold',onOk:async()=>{
-    if(flyt)store.set('strDel',[...store.get('strDel',[]),String(id),String(done.up.icuId)].slice(-400));   // ellers hadde den kommet tilbake ved neste henting
+    if(flyt)store.set('strDel',[...store.get('strDel',[]),String(id),...(done&&done.id===id&&done.up&&done.up.icuId?[String(done.up.icuId)]:[])].slice(-400));   // ellers hadde den kommet tilbake ved neste henting
     try{await DB.del('rides',id);await DB.del('streams',id)}catch(e){log('Sletting: '+e.message)}
     hist=hist.filter(x=>x.id!==id);done=null;if(hist.length)openRide(hist[0].id);else showRide();renderPlans();toast('Økt slettet')}});
 });
@@ -2959,7 +2977,9 @@ async function uploadRide(r,auto){
     if(r.up&&r.up.state==='ok'){up=r.up;toast('Fikk ikke lastet opp på nytt: '+why)}   // den som alt ligger der, er like god
     if(auto&&!up.auth&&up.tries<20){clearTimeout(retryT);retryT=setTimeout(retryPending,[15,60,300,900][Math.min(retryN++,3)]*1000)}
   }
-  upBusy.delete(r.id);await setUp(r.id,up);if(slipp)slipp();
+  /* rettet mens den ble lastet opp, eller etter et forsøk som kan ha kommet fram: rettelsen sendes nå */
+  const her=hist.find(x=>x.id===r.id),ed=her&&her.up&&her.up.ed;if(ed)up={...up,ed};
+  upBusy.delete(r.id);await setUp(r.id,up);if(slipp)slipp();if(ed&&up.icuId)pushEd(r.id);
   if(up.icuId&&up.tag===false)(async()=>{if(r.rpe)await setRpe(up.icuId,r.rpe);await tagUp(r.id,true)})();
 }
 /* RPE står også i FIT-fila, men legges inn direkte i tillegg, så den alltid kommer med */
@@ -2999,51 +3019,51 @@ $('bUp').addEventListener('click',()=>{const d=done;if(!d)return;if(!(d.up&&d.up
 const STR_EX=[
   /* id, navn, type (w vekt × reps, b kroppsvekt, t tid), gruppe (s styrke, c kjerne), flagg (1 per side, 2 tid med vekt, 4 avlastning),
      Garmins øvelseskode [kategori, navn] slik intervals.icu kjenner den igjen, og andre navn (for økter hentet fra intervals.icu) */
-  ['squat','Knebøy','w','s',0,[28,6],'back squat|squat'],
+  ['squat','Knebøy','w','s',0,[28,6],'back squat|squat|squats'],
   ['fsquat','Frontbøy','w','s',0,[28,8],'front squat'],
   ['goblet','Goblet squat','w','s',0,[28,37],''],
   ['legpress','Beinpress','w','s',0,[28,0],'leg press'],
   ['hacksquat','Hack squat','w','s',0,[28,9],'hacklift'],
   ['legext','Kneekstensjon','w','s',0,[6,34],'leg extension|leg extensions|legextension|beinspark'],
-  ['bulgarian','Bulgarsk utfall','w','s',1,[17,18],'bulgarian split squat|split squat'],
-  ['pistol','Pistol squat','b','s',1,[28,47],'pistol squats|one-legged squat|one legged squat|single leg squat|single-leg squat|ettbeins knebøy'],
-  ['lunge','Utfall','w','s',0,[17,21],'lunges|lunge'],
-  ['stepup','Step-up','w','s',1,[28,32],'step up'],
-  ['boxjump','Kassehopp','b','s',0,[20,29],'box jump|box jumps'],
-  ['deadlift','Markløft','w','s',0,[8,0],'deadlift'],
+  ['bulgarian','Bulgarsk utfall','w','s',1,[17,18],'bulgarian split squat'],
+  ['pistol','Pistol squat','b','s',1,[28,47],'pistol squats|one-legged squat|one legged squat|single leg squat|single-leg squat|ettbeins knebøy|knebøy med ett bein'],
+  ['lunge','Utfall','w','s',0,[17,21],'lunges|lunge|gående utfall|utfall bakover|walking lunges'],
+  ['stepup','Step-up','w','s',1,[28,32],'step up|step-ups|stepup|oppsteg'],
+  ['boxjump','Kassehopp','b','s',0,[20,29],'box jump|box jumps|boksehopp'],
+  ['deadlift','Markløft','w','s',0,[8,0],'deadlift|dødløft'],
   ['sumo','Sumomarkløft','w','s',0,[8,15],'sumo deadlift'],
-  ['rdl','Rumensk markløft','w','s',0,[8,23],'romanian deadlift|rdl'],
-  ['sldl','Ettbeins markløft','w','s',1,[8,14],'single leg deadlift|single leg rdl'],
+  ['rdl','Rumensk markløft','w','s',0,[8,23],'romanian deadlift|rdl|strak mark|strak markløft|strake markløft|markløft med strake bein|markløft med strake ben|stiff leg deadlift'],
+  ['sldl','Ettbeins markløft','w','s',1,[8,14],'single leg deadlift|single leg rdl|ettbeins rumensk markløft|markløft med ett bein'],
   ['goodmorning','Good morning','w','s',0,[15,2],'good mornings'],
-  ['hipthrust','Hip thrust','w','s',0,[10,1],''],
+  ['hipthrust','Hip thrust','w','s',0,[10,1],'hip thrusts|hipthrust'],
   ['kick','Glute kickback','w','s',1,[11,31],'kickback|cable kickback'],
-  ['abd','Abduksjon','w','s',0,[11,29],'hip abduction|abduction|utside hofte'],
-  ['bandwalk','Sidegang med strikk','b','s',1,[11,11],'monster walk|lateral band walk'],
+  ['abd','Abduksjon','w','s',0,[11,29],'hip abduction|abduction|utside hofte|hofteabduksjon'],
+  ['bandwalk','Sidegang med strikk','b','s',1,[11,11],'monster walk|lateral band walk|monster walks'],
   ['add','Adduksjon','w','s',0,[11,26],'hip adduction|adduction|innside lår'],
-  ['legcurl','Lårcurl','w','s',0,[15,0],'leg curl|hamstring curl'],
+  ['legcurl','Lårcurl','w','s',0,[15,0],'leg curl|hamstring curl|leg curls|hamstring curls|liggende lårcurl|sittende lårcurl'],
   ['nordic','Nordic hamstring','b','s',0,[15,null],'nordic curl|nordics'],
-  ['calf','Tåhev','w','s',0,[1,18],'calf raises|calf raise'],
-  ['calfsit','Sittende tåhev','w','s',0,[1,7],'seated calf raise'],
-  ['calf1','Ettbeins tåhev','b','s',1,[1,15],'single leg calf raise'],
+  ['calf','Tåhev','w','s',0,[1,18],'calf raises|calf raise|stående tåhev|standing calf raise'],
+  ['calfsit','Sittende tåhev','w','s',0,[1,7],'seated calf raise|tåhev med bøyde knær'],
+  ['calf1','Ettbeins tåhev','b','s',1,[1,15],'single leg calf raise|tåhev med ett bein'],
   ['tibraise','Tåløft for skinnleggen','b','s',0,[1,8],'tibialis raise|tib raise'],
-  ['bench','Benkpress','w','s',0,[0,1],'bench press|bench'],
-  ['dbbench','Benkpress med manualer','w','s',0,[0,6],'dumbbell bench press|db bench'],
-  ['incline','Skrå benkpress','w','s',0,[0,8],'incline bench press|incline bench'],
+  ['bench','Benkpress','w','s',0,[0,1],'bench press|bench|benk'],
+  ['dbbench','Benkpress med manualer','w','s',0,[0,6],'dumbbell bench press|db bench|benkpress med hantler|manualpress'],
+  ['incline','Skrå benkpress','w','s',0,[0,8],'incline bench press|incline bench|skråbenk'],
   ['cgbench','Smal benkpress','w','s',0,[0,4],'close grip bench press'],
   ['flye','Flyes','w','s',0,[9,2],'flys|flies|dumbbell flyes|brystflyes'],
   ['cablecross','Kabelkryss','w','s',0,[9,0],'cable crossover|cable flyes'],
-  ['ohp','Skulderpress','w','s',0,[24,14],'overhead press|ohp|military press'],
+  ['ohp','Skulderpress','w','s',0,[24,14],'overhead press|ohp|military press|shoulder press|militærpress'],
   ['dbohp','Skulderpress med manualer','w','s',0,[24,24],'dumbbell shoulder press'],
   ['arnold','Arnoldpress','w','s',0,[24,1],'arnold press'],
-  ['row','Roing med stang','w','s',0,[23,45],'barbell row|bent over row'],
-  ['dbrow','Roing med manual','w','s',1,[23,13],'dumbbell row|one arm row'],
-  ['cablerow','Sittende roing','w','s',0,[23,18],'seated row|cable row|seated cable row|kabelroing'],
+  ['row','Roing med stang','w','s',0,[23,45],'barbell row|bent over row|foroverbøyd roing'],
+  ['dbrow','Roing med manual','w','s',1,[23,13],'dumbbell row|one arm row|roing med manualer|enarms roing'],
+  ['cablerow','Sittende roing','w','s',0,[23,18],'seated row|cable row|seated cable row|kabelroing|roing i kabel'],
   ['pulldown','Nedtrekk','w','s',0,[21,13],'lat pulldown|pulldown'],
   ['pullover','Pullover i kabel','w','s',0,[21,20],'straight arm pulldown|pullover'],
-  ['pullup','Pull-ups','b','s',0,[21,38],'pull-up|pull up|pullups|hang-ups|hangups'],
-  ['apullup','Pull-ups med avlastning','b','s',4,[21,42],'assisted pull-ups|assisted pull-up'],
-  ['chinup','Chin-ups','b','s',0,[21,39],'chin-up|chin up'],
-  ['pushup','Armhevinger','b','s',0,[22,77],'push-ups|push-up|push up|pushups'],
+  ['pullup','Pull-ups','b','s',0,[21,38],'pull-up|pull up|pullups|hang-ups|hangups|kroppsheving'],
+  ['apullup','Pull-ups med avlastning','b','s',4,[21,42],'assisted pull-ups|assisted pull-up|pull-ups med strikk|assisterte pull-ups|assistert pull-up'],
+  ['chinup','Chin-ups','b','s',0,[21,39],'chin-up|chin up|chins|chinups'],
+  ['pushup','Armhevinger','b','s',0,[22,77],'push-ups|push-up|push up|pushups|armhevninger'],
   ['dips','Dips','b','s',0,[30,2],''],
   ['curl','Bicepscurl','w','s',0,[7,46],'biceps curl|bicep curl|curl|armcurl|arm curl'],
   ['hammer','Hammercurl','w','s',0,[7,16],'hammer curl|hammer curls'],
@@ -3055,32 +3075,32 @@ const STR_EX=[
   ['ohtri','Tricepspress over hodet','w','s',0,[30,15],'overhead triceps extension|overhead extension'],
   ['skull','Fransk press','w','s',0,[30,13],'skull crusher|skull crushers|skullcrusher'],
   ['trikick','Triceps kickback','w','s',1,[30,6],'dumbbell kickback'],
-  ['latraise','Sidehev','w','s',0,[14,34],'lateral raises|lateral raise'],
+  ['latraise','Sidehev','w','s',0,[14,34],'lateral raises|lateral raise|sideheis|sideløft'],
   ['frontraise','Fronthev','w','s',0,[14,10],'front raise|front raises'],
   ['revflye','Omvendt flyes','w','s',0,[9,11],'reverse flyes|rear delt flyes|reverse fly'],
   ['extrot','Utrotasjon for skulder','w','s',1,[25,4],'external rotation|utadrotasjon'],
-  ['shrug','Skuldertrekk','w','s',0,[26,5],'shrugs|shrug'],
+  ['shrug','Skuldertrekk','w','s',0,[26,5],'shrugs|shrug|skulderhev'],
   ['uprow','Stående roing','w','s',0,[26,2],'upright row|upright rows'],
-  ['facepull','Face pull','w','s',0,[23,5],''],
-  ['kbswing','Kettlebellsving','w','s',0,[10,23],'kettlebell swing|kb swing'],
-  ['farmer','Farmers walk','t','s',2,[3,1],'farmers carry|farmer walk|farmers walk'],
+  ['facepull','Face pull','w','s',0,[23,5],'facepull|face pulls'],
+  ['kbswing','Kettlebellsving','w','s',0,[10,23],'kettlebell swing|kb swing|kettlebell sving|kettlebell swings'],
+  ['farmer','Farmers walk','t','s',2,[3,1],"farmers carry|farmer walk|farmers walk|farmer's walk|farmer carry"],
   ['plank','Planke','t','c',0,[19,43],'plank'],
   ['planktap','Planke med skuldertapp','b','c',0,[19,94],'shoulder taps|plank shoulder taps'],
   ['revplank','Omvendt planke','t','c',0,[19,28],'reverse plank'],
   ['sideplank','Sideplanke','t','c',1,[19,66],'side plank'],
-  ['deadbug','Dead bug','b','c',0,[11,1],''],
-  ['birddog','Fuglehund','b','c',1,[11,19],'bird dog'],
+  ['deadbug','Dead bug','b','c',0,[11,1],'deadbug'],
+  ['birddog','Fuglehund','b','c',1,[11,19],'bird dog|birddog'],
   ['rtwist','Russian twist','b','c',0,[5,46],''],
   ['hlr','Hengende beinhev','b','c',0,[16,1],'hanging leg raises|hanging leg raise'],
   ['legraise','Liggende beinhev','b','c',0,[16,8],'leg raises|leg raise|lying leg raise'],
-  ['abwheel','Magehjul','b','c',0,[5,18],'ab wheel|ab rollout'],
+  ['abwheel','Magehjul','b','c',0,[5,18],'ab wheel|ab rollout|ab roller'],
   ['bridge','Seteløft','b','c',0,[10,11],'glute bridge|hip raise|bridge'],
   ['pallof','Pallof press','w','c',1,[4,null],''],
   ['woodchop','Vedhogger','w','c',1,[4,2],'woodchop|wood chop|cable woodchop'],
   ['sidebend','Sidebøy','w','c',1,[5,9],'side bend|side bends'],
-  ['backext','Rygghev','b','c',0,[13,null],'back extension|back extensions|hyperextension'],
+  ['backext','Rygghev','b','c',0,[13,null],'back extension|back extensions|hyperextension|ryggstrekk'],
   ['superman','Superman','b','c',0,[13,29],''],
-  ['hollow','Hollow hold','t','c',0,[5,null],''],
+  ['hollow','Hollow hold','t','c',0,[5,null],'hollow body hold'],
   ['situp','Situps','b','c',0,[27,37],'sit-ups|sit-up|sit up'],
   ['crunch','Crunch','b','c',0,[6,83],'crunches'],
   ['revcrunch','Omvendt crunch','b','c',0,[6,46],'reverse crunch'],
@@ -3092,19 +3112,21 @@ const STR_EX=[
 let myEx=store.get('strEx',[]);
 /* har du laget en egen øvelse med samme navn som en av standardøvelsene, er det din som gjelder, så historikken henger sammen */
 const exAll=()=>{const own=new Set(myEx.map(e=>e.n.toLowerCase()));return [...STR_EX.filter(e=>!own.has(e.n.toLowerCase())),...myEx]};
-const exById=id=>exAll().find(e=>e.id===id);
+const exById=id=>exAll().find(e=>e.id===id)||varEx.get(id);
 const exOfItem=it=>exById(it.ex)||{id:it.ex,n:it.n||it.ex,k:it.k||'w',g:it.g||'s',sd:!!it.sd,wt:!!it.wt,as:!!it.as,f:it.f||[65534,null],a:''};
-const defTg=e=>e.k==='t'?{secs:e.g==='c'?30:45}:{reps:e.k==='b'?10:8};
+const defTg=e=>e.k==='t'?{secs:e.g==='c'?30:45}:{reps:e.id==='nordic'||e.id==='boxjump'?5:e.k==='b'?10:8};
 const defRest=e=>e.g==='c'?S.restC:S.restS;
 const tgV=tg=>tg?tg.secs??tg.reps:null;
 const nf=v=>String(Math.round(v*100)/100).replace('.',',');
-const pn=s=>{s=String(s??'').trim().replace(',','.');if(!s)return null;const v=+s;return isFinite(v)&&v>=0?v:null};
+const pn=s=>{s=String(s??'').trim().replace(/(\d)\s+(?=\d{3}(?!\d))/g,'$1').replace(/\s*(?:kg|reps?|s|sek(?:under)?)\.?$/i,'').replace(',','.');if(!s)return null;const v=+s;return isFinite(v)&&v>=0?v:null};
+/* sekunder: «90», «90 s», «1:30» og «2 min» */
+const ps=s=>{const t=String(s??'').trim().toLowerCase(),m=t.match(/^(\d{1,3})[:.](\d\d)$/),n=t.match(/^(\d+(?:[.,]\d+)?)\s*m(?:in(?:utt(?:er)?)?)?\.?$/);return m?+m[1]*60+ +m[2]:n?Math.round(+n[1].replace(',','.')*60):pn(t)};
 const fmtKg=v=>Math.round(v||0).toLocaleString('no');
 const secTxt=s=>s<60?Math.round(s)+' s':fmt(s);
 const thisYear=t=>new Date(t).getFullYear()===new Date().getFullYear();
 const dShort=t=>new Date(t).toLocaleDateString('no',{day:'numeric',month:'short',...(thisYear(t)?{}:{year:'numeric'})}).replace(/\.$/,'');
 const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch{}};
-const e1rm=(kg,r)=>r>1?kg*(1+r/30):kg;   // Epley: anslått 1RM
+const e1rm=(kg,r)=>kg*(r<=1?1:r<=12?1+r/30:1.4+(r-12)/100);   // Epley: anslått 1RM. Over tolv reps sier antallet lite om hvor sterk du er, så der teller hver ekstra rep mindre
 const kgS=(it,kg)=>(kg<0?'−':it.k==='b'?'+':'')+nf(Math.abs(kg));   // kroppsvekt: + er ekstra vekt, − er avlastning
 /* ett sett som tekst: «60 × 8», «+10 × 6», «−20 × 6», «12», «45 s» */
 function setTxt(it,s){
@@ -3120,43 +3142,62 @@ function setsTxt(it,sets){
 }
 const volOf=items=>items.reduce((t,it)=>t+it.sets.reduce((a,s)=>a+(s.t1&&s.kg>0&&it.k!=='t'?s.kg*(s.reps||0):0),0),0);   // som på intervals.icu: vekt × reps, også per side
 const nSetsOf=items=>items.reduce((t,it)=>t+it.sets.filter(s=>s.t1).length,0);
-/* beste sett: anslått 1RM med vekt, flest reps uten, lengst tid i tidsøvelser. Oppvarming teller ikke. */
-function score(k,sets){const w=sets.filter(s=>!s.w);return w.length?Math.max(...w.map(s=>k==='w'?e1rm(s.kg||0,s.reps||0):k==='b'?(s.reps||0):(s.secs||0))):0}
+/* det øvelsen måles i: anslått 1RM med vekt, flest reps med kroppsvekt, lengste tid. Har du brukt ekstra vekt eller avlastning, regnes kroppsvekten med, og bæring måles i vekt. Oppvarming teller ikke */
+const maales=(it,sets)=>it.k==='w'?'1rm':it.k==='t'?it.wt&&sets.some(s=>s.kg>0)?'kg':'s':sets.some(s=>s.kg)?'bw':'reps';
+const setV=(m,s)=>m==='1rm'?e1rm(s.kg||0,s.reps||0):m==='bw'?e1rm(Math.max(0,S.kg+(s.kg||0)),s.reps||0):m==='reps'?s.reps||0:m==='kg'?s.kg||0:s.secs||0;
+const score=(m,sets)=>sets.reduce((a,s)=>s.w?a:Math.max(a,setV(m,s)),0);
 
 /* historikk: siste gang og alle gangene med en øvelse (hist er sortert med nyeste først) */
-function lastFor(id){for(const m of strHist()){const it=m.items.find(x=>x.ex===id&&x.sets.length);if(it)return {start:m.start,...it}}return null}
+/* v: målet nå. Da brukes den siste gangen med omtrent like mange reps, hvis det er under åtte uker siden. nr: øvelsen står flere ganger i økta */
+function lastFor(id,nr=0,v=0){let b=null;
+  for(const m of strHist()){const a=m.items.filter(x=>x.ex===id&&x.sets.length);if(!a.length)continue;const ny=Date.now()-m.start<56*864e5;
+    if(v&&ny){const c=a.filter(x=>Math.abs((tgV(x.tg)||v)-v)<=2);if(c.length)return {start:m.start,...(c.includes(a[nr])?a[nr]:c[0])}}
+    b=b||{start:m.start,...a[Math.min(nr,a.length-1)]};if(!v||!ny)return b}
+  return b}
 function exHistory(id){const out=[];for(const m of strHist())for(const it of m.items)if(it.ex===id&&it.sets.length)out.push({d:m.start,it});return out.reverse()}
 
 /* forslag med dobbel progresjon: klarte du målet i alle arbeidssettene sist, går vekta opp ett steg.
-   Uten vekt: én rep mer. Tidsøvelser: fem sekunder mer. Ellers samme som sist, også når det er over åtte uker siden. */
+   Er steget over ti prosent av vekta, økes repsene først, en fjerdedel over målet, og så vekta. Uten vekt: én rep mer. Tidsøvelser: fem sekunder mer.
+   Var målet et annet antall reps sist, regnes vekta om. Over tre uker siden: samme som sist. Over åtte uker: ti prosent lettere. */
 function suggest(it){
-  const L0=lastFor(it.ex);let kg=null,v=tgV(it.tg),txt='';
+  let v=tgV(it.tg),kg=null,txt='';const L0=lastFor(it.ex,it.nr,it.k==='w'?v:0),t=it.k==='t';
   it.last=L0?{d:L0.start,s:L0.sets.map(({kg,reps,secs,w})=>({kg,reps,secs,w}))}:null;
   if(L0){
-    const w=L0.sets.filter(s=>!s.w),val=s=>(it.k==='t'?s.secs:s.reps)||0;
-    const top=w.length?Math.max(...w.map(s=>s.kg||0)):0,at=w.filter(s=>(s.kg||0)===top),old=Date.now()-L0.start>56*864e5,hit=at.length>=Math.max(1,it.sets.length)&&at.every(s=>val(s)>=v);   // alle settene som er planlagt nå, ikke bare ett
+    const w=L0.sets.filter(s=>!s.w),val=s=>(t?s.secs:s.reps)||0,top=w.length?Math.max(...w.map(s=>s.kg||0)):0,at=w.filter(s=>(s.kg||0)===top),m=at.length?Math.min(...at.map(val)):0,dg=(Date.now()-L0.start)/864e5;
+    /* alle settene: de som var planlagt sist, og så mange som er planlagt nå. Et av malens sett brukt til oppvarming teller som et av dem */
+    const hit=m>=v&&m>0&&dg<=21&&at.length>=(L0.pn||1)&&at.length+L0.sets.length-w.length>=it.sets.filter(s=>!s.w).length;
     if(top)kg=top;
-    if(old){txt='';if(at.length&&!(top>0&&it.k!=='t'))v=Math.max(1,Math.min(...at.map(val)))}        // lenge siden: det samme som sist
-    else if(top<0)txt=hit?'Prøv mindre avlastning':'Hold '+kgS(it,top)+' kg';   // trinnene på apparatet er ukjente
-    else if(top>0&&it.k!=='t'){if(hit)kg=top+S.kgStep;txt=(hit?'Prøv ':'Hold ')+nf(kg)+' kg'}
-    else if(hit){v=Math.max(v,Math.min(...at.map(val)))+(it.k==='t'?5:1);txt='Prøv '+(it.k==='t'?secTxt(v):v+' reps')}
+    if(top<0)txt=hit?'Prøv mindre avlastning':'Hold '+kgS(it,top)+' kg';       // trinnene på apparatet er ukjente
+    else if(top>0&&!t&&m){
+      const kropp=it.k==='b'?S.kg:0,full=kropp+top,steg=!kropp&&top<10?Math.min(1,S.kgStep):S.kgStep,om=Math.abs((tgV(L0.tg)||Math.max(...at.map(val)))-v)>2;
+      if(om||dg>56){const x=(om?e1rm(full,m)/e1rm(1,v):full)*(dg>56?.9:1);kg=Math.max(kropp?0:steg,Math.floor((x-kropp)/steg+1e-6)*steg);txt=kg?'Prøv '+nf(kg)+' kg':'Prøv uten vekt'}
+      else if(!hit)txt='Hold '+nf(top)+' kg';
+      else if(steg>full*.1+1e-6&&m<v+Math.ceil(v/4)){v=m+1;txt='Prøv '+v+' reps'}
+      else{kg=top+steg;txt='Prøv '+nf(kg)+' kg'}
+    }
+    else if(!m);
+    else if(!hit){if(dg>56)v=m;else if(dg>21)v=Math.max(v,m)}
+    else if(t&&top>0&&m>=v+15){kg=top+S.kgStep;txt='Prøv '+nf(kg)+' kg'}           // bæring: lenger først, så tyngre
+    else if(it.ex!=='boxjump'){v=m+(t?5:1);txt='Prøv '+(t?secTxt(v):v+' reps')}     // hopp skal være raske, ikke mange
   }
   it.sgTxt=txt;
   for(const s of it.sets)if(!s.t1)s.sg={kg,[it.k==='t'?'secs':'reps']:v};
 }
 /* ny øvelse i økta: mål og antall sett fra malen, ellers fra sist, ellers standard */
 function qItem(e,o={}){
-  const L0=lastFor(e.id),tg=o.v?{[e.k==='t'?'secs':'reps']:o.v}:L0&&L0.tg?{...L0.tg}:defTg(e);
-  const n=o.sets||(L0?L0.sets.filter(s=>!s.w).length:0)||3;
-  const it={ex:e.id,n:e.n,k:e.k,g:e.g,sd:e.sd,wt:e.wt,as:e.as,f:e.f,rest:o.rest??(L0&&L0.rest)??defRest(e),tg,sets:Array.from({length:Math.min(n,12)},()=>({}))};
-  if(o.plan){it.pl={v:o.v||null,kg:o.kg??null};if(o.tip)it.tip=String(o.tip).replace(/^\((.*)\)$/,'$1').slice(0,140)}   // det planen sier om øvelsen, vises under navnet
+  const L0=lastFor(e.id,o.nr),tg=o.v?{[e.k==='t'?'secs':'reps']:o.v}:L0&&L0.tg?{...L0.tg}:defTg(e);
+  const n=o.sets||(L0?L0.pn||L0.sets.filter(s=>!s.w).length:0)||3;
+  const it={ex:e.id,...(o.nr?{nr:o.nr}:{}),n:e.n,k:e.k,g:e.g,sd:e.sd,wt:e.wt,as:e.as,f:e.f,rest:o.rest??(L0&&L0.rest)??defRest(e),tg,sets:Array.from({length:Math.min(n,12)},()=>({}))};
+  if(o.plan)it.pl={v:o.v||null,kg:o.kg??null};if(o.tip)it.tip=String(o.tip).replace(/^\((.*)\)$/,'$1').slice(0,140);   // det planen sier om øvelsen, vises under navnet
   foresla(it);
   return it;
 }
-/* forslaget, og planen fra intervals.icu oppå: den går foran */
+/* flere øvelser på en gang: [[øvelse, valg], …]. Står en øvelse to ganger, følger hvert kort sitt eget fra sist */
+const qItems=l=>{const n={};return l.map(([e,o])=>{n[e.id]=(n[e.id]??-1)+1;return qItem(e,{...o,nr:n[e.id]})})};
+/* forslaget, og planen fra intervals.icu oppå: den går foran. Uten vekt i planen kan repsene øke før vekta gjør det */
 function foresla(it){
   suggest(it);const p=it.pl;if(!p)return;
-  for(const s of it.sets)if(!s.t1){if(p.v)s.sg[it.k==='t'?'secs':'reps']=p.v;if(p.kg!=null)s.sg.kg=p.kg}
+  for(const s of it.sets)if(!s.t1){if(p.v&&!(it.k==='w'&&p.kg==null))s.sg[it.k==='t'?'secs':'reps']=p.v;if(p.kg!=null)s.sg.kg=p.kg}
   if(p.kg!=null)it.sgTxt='Plan '+(it.as?kgS(it,p.kg):nf(p.kg))+' kg';else if(p.v&&it.k!=='w')it.sgTxt='';
 }
 
@@ -3168,14 +3209,15 @@ const TPL0=[{id:'t1',name:'Helkropp styrke',items:[['squat',3,8,120],['bench',3,
     items:[['pistol',4,15,120,'til nær utmattelse, ofte 10–40 reps'],['calf1',4,15,120,'til nær utmattelse, ofte 10–40 reps']]}];
 const tplOf=t=>({...t,items:t.items.map(([ex,sets,v,rest,tip])=>({ex,sets,v,rest,...(tip?{tip}:{})}))});
 let tpls=store.get('strTpl',null)||TPL0.map(tplOf);
-const saveTpls=()=>{store.set('strTpl',tpls);store.set('strTpl3',true)};
+let malFull=false;const saveTpls=()=>{malFull=!store.set('strTpl',tpls);store.set('strTpl3',true);if(malFull)toast('Nettleseren har ikke mer lagringsplass, så malen blir borte når du lukker siden')};
 /* har du egne maler fra før, legges den nye til én gang. Sletter du den, kommer den ikke tilbake */
 if(store.get('strTpl',null)&&!store.get('strTpl3',false)){tpls.push(tplOf(TPL0[2]));saveTpls()}
 let plannedStr=[];
 function renderStrHome(){
   if(!STR())return;
+  if(!OVF())hentFig().catch(()=>{});   // så de er klare når økta starter
   const sist=t=>{const m=strHist().find(x=>x.tpl===t.id||likt(x.name||'',t.name));return m?' · sist '+dShort(m.start):''},est=t=>Math.max(5,Math.round((t.sec||malSek(t))/60));
-  const kort=(t,src,knapp)=>`<div class="card"><div class="src${src?' icu':''}">${src||'Mal'}${sist(t)}${malFeil&&S.key&&!src&&malUsendt(t)?' · ikke lagret på intervals.icu ennå':''}</div><h3>${esc(t.name)}</h3><div class="meta"><span>${t.items.length} ${t.items.length===1?'øvelse':'øvelser'}</span><span>${t.items.reduce((a,x)=>a+(+x.sets||0),0)} sett</span><span>≈ ${est(t)} min</span></div><div class="exl">${esc(t.items.map(x=>exOfItem(x).n).join(' · '))}</div><div class="row"><button class="btn" data-st="${esc(t.id)}">Start</button>${knapp}</div></div>`;
+  const kort=(t,src,knapp)=>`<div class="card"><div class="src${src?' icu':''}">${src||'Mal'}${sist(t)}${(malFeil||malNei.has(t.id))&&S.key&&!src&&malUsendt(t)?' · ikke lagret på intervals.icu ennå':''}</div><h3>${esc(t.name)}</h3><div class="meta"><span>${t.items.length} ${t.items.length===1?'øvelse':'øvelser'}</span><span>${t.items.reduce((a,x)=>a+(+x.sets||0),0)} sett</span><span>≈ ${est(t)} min</span></div><div class="exl">${esc(t.items.map(x=>exOfItem(x).n).join(' · '))}</div><div class="row"><button class="btn" data-st="${esc(t.id)}">Start</button>${knapp}</div></div>`;
   $('slist').innerHTML=byDone(plannedStr).map(p=>`<div class="card"><div class="src icu">intervals.icu · ${esc(dayLbl(p.day))}${isDone(p)?' · gjort':''}</div><h3>${esc(p.name)}</h3>${p.desc?`<div class="exl">${esc(p.desc.split('\n').map(l=>l.replace(/^\s*[-*•]\s*/,'').trim()).filter(Boolean).slice(0,4).join(' · '))}</div>`:''}<div class="row"><button class="btn" data-sp="${esc(p.id)}">Start</button></div></div>`).join('')
     +tpls.map(t=>kort(t,'',`<button class="btn sec" data-se="${esc(t.id)}">Endre</button>`)).join('')+andre.map(t=>kort(t,'intervals.icu · '+esc(t.mappe),'')).join('')
     +'<div class="card"><div class="src">Tom økt</div><h3>Fri styrkeøkt</h3><div class="exl">Velg øvelsene underveis.</div><div class="row"><button class="btn" data-st="">Start</button></div></div>';
@@ -3186,35 +3228,80 @@ $('slist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(b.dataset.se)editTpl(b.dataset.se)});
 $('bNewTpl').addEventListener('click',()=>editTpl(null));
 function startTpl(id){const t=tpls.find(x=>x.id===id)||andre.find(x=>x.id===id);if(!t)return;
-  strStart({name:t.name,tpl:t.id,note:t.note||'',items:t.items.map(x=>{const e=exById(x.ex);if(!e)return null;const it=qItem(e,{sets:+x.sets||3,v:+x.v||null,rest:+x.rest,...(x.kg?{kg:x.kg,plan:true}:{})});if(x.tip)it.tip=x.tip;return it}).filter(Boolean)})}
+  strStart({name:t.name,tpl:t.id,note:[t.note,...t.items.map(x=>x.over),t.etter].filter(Boolean).join('\n'),items:qItems(t.items.map(x=>[exById(x.ex),x]).filter(x=>x[0]).map(([e,x])=>{const s=perSide(x),tip=s?x.tip.slice(8).replace(/^[\s,;:·–—-]+/,''):x.tip;return [s?{...e,sd:true}:e,{sets:+x.sets||3,v:+x.v||null,rest:+x.rest,...(tip?{tip}:{}),...(x.kg?{kg:x.kg,plan:true}:{})}]}))})}
 /* økt planlagt på intervals.icu: øvelser som står på egen linje, som «Knebøy 3x5 @ 70 kg», legges inn med en gang */
-const exNames=()=>[...myEx,...exAll().filter(e=>!e.c)].flatMap(e=>[e.n.toLowerCase(),...e.a.split('|').filter(Boolean)].map(n=>[n,e])).sort((a,b)=>b[0].length-a[0].length);
-/* én linje, som «- Knebøy 3x5 70 kg pause 120 s» → {e, sets, v, kg, rest} eller null */
+/* bindestrek og mellomrom er det samme: «pull ups» og «pull-ups». Lengden er lik, så plassene stemmer */
+const flat=t=>t.toLowerCase().replace(/[-–]/g,' '),exNames=()=>[...myEx,...exAll().filter(e=>!e.c)].flatMap(e=>[e.n,...e.a.split('|').filter(Boolean)].map(n=>[flat(n),e])).sort((a,b)=>b[0].length-a[0].length);
+/* en øvelse gjort på en annen måte enn den vi har, som «Beinpress med ett bein», er en egen øvelse. Den får typen, musklene og figuren derfra, og blir en av dine når økta startes */
+const varEx=new Map(),ANN=/^ (?:(?:med|på) (?:ett|et|en|én|1) ?(?:bein|ben|fot|arm|hånd)|med hopp|med strikk)(?![a-zæøå])/;
+function exLegg(l){const n=l.filter(e=>e&&e.c&&!myEx.some(y=>y.id===e.id||likt(y.n,e.n)));if(n.length){myEx.push(...n.map(e=>({...e,ny:Date.now()})));store.set('strEx',myEx)}}
+/* skrivemåter som betyr det samme, gjort om til «Øvelse 3x8 …» */
+function linjeNorm(t){
+  return t.replace(/(\d)\s*[*×]\s*(?=\d)/g,'$1x')
+    .replace(/^(\d{1,2}\s*(?:x|sett\s*(?:à|a|á|av|x|med)?)\s*\d+(?::\d\d)?(?:\s*x\s*\d+)?(?:\s*(?:reps?|repetisjoner|sek(?:under)?|min|s)(?![a-zæøå]))?\.?)\s+(?=[a-zæøå])(.+)$/i,'$2 $1')
+    .replace(/^(\d{1,2}\s*sett)\s+(?:med\s+)?(?=[a-zæøå])(.+)$/i,'$2 $1')
+    .replace(/(\d+)\s*sett\s*(?:à|a|á|av|x|med|på|,|-)?\s*(\d+)(?![\d.,]*\s*kg)(?!\d)/i,'$1x$2')
+    .replace(/(\d+)\s*(?:reps?|repetisjoner)\s*(?:x\s*)?(\d+)\s*sett(?![a-zæøå])/i,'$2x$1').replace(/(\d+)\s*(?:reps?|repetisjoner)\s*x\s*(\d+)(?!\d)/i,'$2x$1')
+    .replace(/(\d+)\s*(s|sek(?:under)?)\s*x\s*(\d{1,2})(?!\d)/i,'$3x$1$2');
+}
+/* én linje, som «- Knebøy 3x5 70 kg pause 120 s» → {e, sets, v, kg, rest, tail} eller null */
 function planLine(line,names=exNames()){
-  const l=line.trim().toLowerCase().replace(/^[-–—*•·\d.)\s]+(?=\D)/,'');if(!l)return null;
-  /* navnet må stå for seg selv: «squat jumps» er ikke knebøy, og «curl-ups» er ikke bicepscurl. Etter navnet kan det stå tall, «per side» eller «med …» */
-  const alone=r=>{r=r.trimStart();return !/^-?[a-zæøåéü]/.test(r)||/^(per|pr\.?|hver|med|m\/|à)(\s|$)/.test(r)};
-  const hit=names.find(([n])=>l.startsWith(n)&&alone(l.slice(n.length)));if(!hit)return null;
-  const e=hit[1],r=l.slice(hit[0].length),num=t=>+String(t).replace(',','.'),N='(\\d+(?:[.,]\\d+)?)';
-  const o0=line.trim().replace(/^[-–—*•·\d.)\s]+(?=\D)/,''),ro=o0.length===l.length?o0.slice(hit[0].length):r;      // samme tekst med store og små bokstaver som de er skrevet
-  const km=r.match(new RegExp(N+'\\s*kg')),p=r.match(/pause\s*:?\s*(\d{1,3})\s*(s|min\b|m\b)/);
-  /* «3x8», «3x1:30» og «3x1 min» (tidsøvelser), og tre tall: «60x8x3» er vekt × reps × sett, «3x8x60» er sett × reps × vekt */
-  const tri=r.match(new RegExp(N+'\\s*[x×]\\s*(\\d+)\\s*[x×]\\s*'+N+'(?!\\s*(?:s\\b|sek|min|:\\d))')),m=r.match(/(\d+)\s*[x×]\s*(\d+)(?::(\d{2}))?\s*(min\b|m\b)?/);
-  let sets=0,v=0,kg=km?num(km[1]):null;
-  if(tri){const a=num(tri[1]),c=num(tri[3]),big=x=>x>12||x%1>0;v=+tri[2];if(big(a)){sets=Math.round(c);if(kg==null)kg=a}else{sets=a;if(kg==null&&big(c))kg=c}}
-  else if(m){sets=+m[1];v=m[3]?+m[2]*60+ +m[3]:e.k==='t'&&m[4]?+m[2]*60:+m[2];if(sets>12&&kg==null&&e.k!=='t'){kg=sets;sets=0}}   // «60x8» er vekt × reps
+  /* navnet må stå for seg selv: «squat jumps» er ikke knebøy, og «curl-ups» er ikke bicepscurl. Etter navnet kan det stå tall, pause, «per side» eller «med …» */
+  const alone=x=>{x=x.trimStart().toLowerCase();return !/^-?[a-zæøåéü]/.test(x)||/^(?:per|pr\.?|hver|med|på|m\/|à|x|p|pause|hvile|rpe|maks)(?:\s|\d|$)/.test(x)};
+  /* først slik linja står, så uten nummer foran, og med settene flyttet bak navnet: en øvelse kan hete «1-beins hofteløft» */
+  const rå=line.trim().replace(/^[-–—*•·\s]+/,'').replace(/\s+/g,' ');let l='',hit=null;
+  for(const t of [rå,linjeNorm(rå.replace(/^\d{1,2}[.)]\s+/,'')),rå.replace(/^[-–—*•·\d.)\s]+(?=\D)/,'')]){const f=flat(t);hit=f&&names.find(([n])=>f.startsWith(n)&&alone(t.slice(n.length)));if(hit){l=linjeNorm(t);if(!flat(l).startsWith(hit[0]))l=t;break}}
+  if(!hit)return null;
+  let e=hit[1],ro=l.slice(hit[0].length);const num=t=>+String(t).replace(',','.'),N='(\\d+(?:[.,]\\d+)?)';
+  const an=ro.toLowerCase().match(ANN);
+  if(an&&!(e.sd&&!/hopp|strikk/.test(an[0]))){const n=e.n+an[0],id=nameId(n),hopp=/hopp/.test(an[0]);
+    e=myEx.find(y=>likt(y.n,n))||varEx.get(id)||{...e,id,n,sd:e.sd||!/hopp|strikk/.test(an[0]),...(hopp?{k:'b',wt:false}:{}),f:[...e.f],a:'',c:1,lik:e.c?e.lik:e.id};if(e.id===id)varEx.set(id,e);ro=ro.slice(an[0].length)}
+  /* tall i en merknad, som «(siste sett med 5 kg ekstra)», hører til merknaden. Står bare vekt og pause i parentes, som «(60 kg, pause 3 min)», gjelder de. En pause som står for seg selv i merknaden, gjelder også */
+  const luft=s=>' '.repeat(s.length);
+  let x=ro.toLowerCase().replace(/\([^()]*\)/g,m=>{if(/^\([\s\d.,:x-]*(?:kg|s|sek|min|reps?)?\s*\)$/.test(m)||/^\((?:[\s\d.,:;@–-]|(?:kg|sek(?:under)?|s|min(?:utt(?:er)?)?|pause|hvile|p)(?![a-zæøå]))*\)$/.test(m))return m;
+    const p=m.match(/([(,;]\s*)((?:pause|hvile)\s*:?\s*\d[\d.,:]*(?:\s*[-–]\s*\d[\d.,:]*)?\s*(?:sek(?:under)?|s|min(?:utt(?:er)?)?|m)?|\d[\d.,]*(?:\s*[-–]\s*\d[\d.,]*)?\s*(?:sek(?:under)?|s|min(?:utt(?:er)?)?|m)\s*(?:pause|hvile))(?=\s*(?:[,;)]|mellom\s+(?:hvert\s+)?sett))/);
+    if(!p)return luft(m);const i=p.index+p[1].length;return luft(m.slice(0,i))+p[2]+luft(m.slice(i+p[2].length))});const cut=[],ta=(i,n)=>{cut.push([i,i+n]);return x.slice(0,i)+' '.repeat(n)+x.slice(i+n)};
+  /* pausen: «pause 90 s», «pause 2:30», «p 2 min», «hvile 90», «3 min pause». Uten enhet er ti og over sekunder. Av et spenn, som «pause 2-3 min», gjelder den korteste */
+  let rest=null;const E0='\\s*(sek(?:under)?|s|min(?:utt(?:er)?)?|m)',T0='(\\d{1,3}(?:[.,]\\d+)?)',SP='\\s*[-–—]\\s*';
+  let pa=null;for(const r of [SP+T0,'()']){const a=x.match(new RegExp('(^|[\\s,;(])(?:pause|hvile|p)\\s*:?\\s*(?:(\\d{1,2}):(\\d\\d)(?:'+SP+'\\d{1,2}:\\d\\d)?|'+T0+r+'(?:'+E0+')?(?![a-zæøå\\d]))'));if(a&&(a[2]||!a[5]||num(a[5])>num(a[4]))){pa=a;break}}
+  if(pa)pa.splice(5,1);
+  let pb=null;if(!pa)for(const r of ['(?:'+T0+SP+')','()']){const a=x.match(new RegExp('(^|[\\s,;(-])'+r+T0+E0+'\\s*(?:pause|hvile)(?![a-zæøå])'));if(a&&(!a[2]||num(a[2])<num(a[3])&&!/x\s*$/.test(x.slice(0,a.index+1)))){pb=a;break}}
+  if(pb){if(pb[2])pb[3]=pb[2];pb.splice(2,1)}
+  if(pa||pb){const q=pa||pb,n=q.index+q[0].length,s=ro.slice(n).match(/^\s*mellom\s+(?:hvert\s+)?sett(?:ene)?(?![a-zæøå])/i);if(s)cut.push([n,n+s[0].length])}
+  if(pa){rest=pa[2]?+pa[2]*60+ +pa[3]:num(pa[4])*(pa[5]?pa[5][0]==='m'?60:1:num(pa[4])<10?60:1);x=ta(pa.index+pa[1].length,pa[0].length-pa[1].length)}
+  else if(pb){rest=num(pb[2])*(pb[3][0]==='m'?60:1);x=ta(pb.index+pb[1].length,pb[0].length-pb[1].length)}
+  /* «3x8», «3x1:30» og «3x1 min» (tidsøvelser), og tre tall: «60x8x3» og «60 kg x 8 x 3» er vekt × reps × sett, «3x8x60» er sett × reps × vekt */
+  let km=x.match(new RegExp(N+'\\s*kg'));const tri=x.match(new RegExp(N+'(?:\\s*(kg))?\\s*x\\s*(\\d+)\\s*x\\s*'+N+'(?!\\d)(?:\\s*(kg))?(?!\\s*(?:s\\b|sek|min|:\\d))')),kr=tri?null:x.match(new RegExp(N+'\\s*kg\\s*x\\s*(\\d+)(?!\\d)')),
+    m=tri||kr?null:x.match(/(\d+)\s*x\s*(\d+(?:[.,]\d+(?=\s*min))?)(?::(\d{2}))?(?:\s*(min\b|meter\b|m\b))?/),li=tri||kr||m?null:x.match(/(?:^|\s)(\d{1,3}(?:\s*,\s*\d{1,3}){2,})(?=\s|$)/),se=tri||kr||m||li?null:x.match(/(\d{1,2})\s*(?:sett(?![a-zæøå])|x(?=\s*(?:maks|amrap|[a-zæøå]{3,})))/);
+  /* «3x40 m» er meter når øvelsen er bæring eller tallet er stort: det står i merknaden, og tida er den vanlige. «3x8 -20 kg» på en øvelse med kroppsvekt er avlastning, ikke vekt i tillegg */
+  const meter=(n,u)=>u==='meter'||u==='m'&&(e.wt&&e.k==='t'||num(n)>=10);let sets=0,v=0,ekstra='';
+  if(km&&e.k==='b'&&!e.as&&/(?:^|\s)[-–−]$/.test(x.slice(0,km.index))){cut.push([km.index-1,km.index+km[0].length]);ekstra='−'+km[1].replace('.',',')+' kg';km=null}
+  let kg=km?num(km[1]):null;
+  if(tri){const a=num(tri[1]),c=num(tri[4]),big=n=>n>12||n%1>0;v=+tri[3];if(tri[2]||!tri[5]&&big(a)){sets=Math.round(c);kg=a}else{sets=a;if(tri[5]||kg==null&&big(c))kg=c}}
+  else if(kr)v=+kr[2];
+  else if(!m&&!li&&!se&&e.k==='t'){const u=x.match(/(?:^|\s)(\d{1,3})(?::(\d\d)|\s*(sek(?:under)?|s|min(?:utt(?:er)?)?|m)(?![a-zæøå]))/);if(u){sets=1;v=u[2]?+u[1]*60+ +u[2]:+u[1]*(u[3][0]==='m'?60:1);if(meter(u[1],u[3])){v=tgV(defTg(e));ekstra=u[1]+' m'}cut.push([u.index,u.index+u[0].length])}}      // «Planke 2 min» er ett sett
+  else if(m){sets=+m[1];v=m[3]?+m[2]*60+ +m[3]:e.k==='t'&&m[4]?Math.round(num(m[2])*60):Math.round(num(m[2]));if(meter(m[2],m[4])){ekstra=m[2]+' m';if(e.k==='t')v=tgV(defTg(e))}else if(/^\s*kg/.test(x.slice(m.index+m[0].length)))v=0;else if(sets>12&&e.k==='t'&&v<=12)[sets,v]=[v,sets];else if(sets>12&&kg==null&&e.k!=='t'){kg=sets;sets=0}}   // «3x60 kg» er sett × vekt, «60x8» er vekt × reps
+  else if(li){const L=li[1].split(',').map(n=>+n);sets=Math.min(12,L.length);v=L[0];ekstra=L.join(', ')+(e.k==='t'?' s':' reps')}
+  else if(se)sets=+se[1];
   /* det som står igjen på linja når tallene er lest, f.eks. «(tempo 3-1-1)» eller «med vektskive»: det følger øvelsen */
-  const cut=[km,p,tri||m].filter(Boolean).map(x=>[x.index,x.index+x[0].length]);
-  if(!tri&&m){const u=r.slice(m.index+m[0].length).match(/^\s*(?:sekunder|sekund|sek|s|repetisjoner|reps?)(?![a-zæøå])/);if(u)cut.push([m.index+m[0].length,m.index+m[0].length+u[0].length])}
+  for(const q of [km,tri,kr,m,li,se])if(q)cut.push([q.index,q.index+q[0].length]);
+  const par=km&&x.slice(0,km.index).match(/(\d)\s*x\s*$/);if(par)cut.push([par.index,km.index]);          // «2x12 kg» er to manualer på 12
+  if(m){const u=x.slice(m.index+m[0].length).match(/^\s*(?:sekunder|sekund|sek|s|repetisjoner|reps?)(?![a-zæøå])/);if(u)cut.push([m.index+m[0].length,m.index+m[0].length+u[0].length])}
+  /* «Knebøy 3x8 80»: et tall til slutt på en øvelse med vekt er vekta. «@ 8» er det ikke, det kan være RPE */
+  const nk=m&&v&&kg==null&&e.k==='w'&&x.slice(m.index+m[0].length).match(/^(\s*(?:reps?\s*)?)(\d{1,3}(?:[.,]\d+)?)(?=\s*(?:$|[,;(]))/);if(nk&&/\s/.test(nk[1])){kg=num(nk[2]);const at=m.index+m[0].length+nk[1].length;cut.push([at,at+nk[2].length])}
   /* «3x8-12» er et spenn. «3x5 - 80 %», «5x5 - 3 min hvile», «3x8 - 2 RIR» og «3x10-8-6» er det ikke */
-  let sp=!tri&&m&&!m[3]&&!m[4]&&sets?r.slice(m.index+m[0].length).match(/^\s*[-–—]\s*(\d{1,3})(?![\d:.,%]|\s*(?:kg|%|min|m\b|rir|rpe|[x×])|\s*[-–—]\s*\d)/):null;if(sp&&(+sp[1]<=v||e.k!=='t'&&/^\s*(?:sek|s\b)/.test(r.slice(m.index+m[0].length+sp[0].length))))sp=null;if(sp){const at=m.index+m[0].length;cut.push([at,at+sp[0].length]);const u=r.slice(at+sp[0].length).match(/^\s*(?:sekunder|sekund|sek|s|repetisjoner|reps?)(?![a-zæøå])/);if(u)cut.push([at+sp[0].length,at+sp[0].length+u[0].length])}
-  let tail=[...ro].map((c,i)=>cut.some(([a,b])=>i>=a&&i<b)?' ':c).join('').replace(/\s+/g,' ').replace(/^[\s,;:·@–—-]+|[\s,;:·@–—-]+$/g,'').replace(/^(?:per|pr\.?|hver) side\b[\s,;:·–—-]*/i,e.sd?'':'$&').trim();
-  if(sp)tail=(v+'–'+sp[1]+(e.k==='t'?' s ':' reps ')+tail).trim();
-  return {e,sets,v,kg:kg!=null?kg*(e.as?-1:1):null,rest:p?Math.min(600,+p[1]*(p[2]==='s'?1:60)):null,tail:/[a-zæøå0-9]/i.test(tail)?tail:''};
+  let sp=m&&v&&!m[3]&&!m[4]&&sets?x.slice(m.index+m[0].length).match(/^\s*[-–—]\s*(\d{1,3})(?![\d:.,%]|\s*(?:kg|%|min|m\b|rir|rpe|x)|\s*[-–—]\s*\d)/):null;if(sp&&(+sp[1]<=v||e.k!=='t'&&/^\s*(?:sek|s\b)/.test(x.slice(m.index+m[0].length+sp[0].length))))sp=null;if(sp){const at=m.index+m[0].length;cut.push([at,at+sp[0].length]);const u=x.slice(at+sp[0].length).match(/^\s*(?:sekunder|sekund|sek|s|repetisjoner|reps?)(?![a-zæøå])/);if(u)cut.push([at+sp[0].length,at+sp[0].length+u[0].length])}
+  let tail=[...ro].map((c,i)=>cut.some(([a,b])=>i>=a&&i<b)?' ':c).join('').replace(/\(\s*[,;]\s*/g,'(').replace(/\s*[,;]\s*\)/g,')').replace(/\(\s*\)/g,' ').replace(/\s+/g,' ').replace(/^[\s,;:·@–—-]+|[\s,;:·@–—-]+$/g,'');
+  if(/@\s*\d+(?:[.,]\d)?\s*$/.test(x)&&/^\d+(?:[.,]\d)?$/.test(tail))tail='@ '+tail;
+  /* «per side» på en øvelse som ellers gjøres med begge: den gjelder her, og blir stående på linja */
+  tail=tail.replace(/^\(((?:(?:per|pr\.?|på hver|hver)\s+|\/\s*)(?:side|bein|ben|arm|fot)(?![a-zæøå])[^()]*)\)$/i,'$1');
+  const ps1=tail.match(/^(?:(?:per|pr\.?|på hver|hver)\s+|\/\s*)(?:side|bein|ben|arm|fot)(?![a-zæøå])[\s,;:·–—-]*/i);if(ps1){tail=tail.slice(ps1[0].length);if(!e.sd){e={...e,sd:true};tail=('per side '+tail).trim()}}
+  if(sp)tail=(v+'–'+sp[1]+(e.k==='t'?' s ':' reps ')+tail).trim();if(ekstra)tail=(ekstra+' '+tail).trim();
+  return {e,sets:Math.min(sets,99),v,kg:kg!=null?kg*(e.as?-1:1):null,rest:rest!=null?Math.min(600,Math.round(rest)):null,tail:/[a-zæøå0-9]/i.test(tail)?tail:''};
 }
 function parsePlan(txt){
   const names=exNames();
-  return String(txt||'').split('\n').map(l=>planLine(l,names)).filter(Boolean).map(x=>qItem(x.e,{sets:x.sets,v:x.v,kg:x.kg,...(x.rest!=null?{rest:x.rest}:{}),plan:true,tip:x.tail}));
+  return qItems(String(txt||'').split('\n').map(l=>planLine(l,names)).filter(Boolean).map(x=>[x.e,{sets:x.sets,v:x.v,kg:x.kg,...(x.rest!=null?{rest:x.rest}:{}),plan:true,tip:x.tail.replace(/^per side ?/,'')}]));
 }
 /* det i planteksten som ikke ble til øvelser: merknader, og øvelser Tråkk ikke kjenner. Resten står i økta fra før */
 function planNote(txt){const names=exNames();return String(txt||'').split('\n').filter(l=>l.trim()&&!planLine(l,names)).join('\n').trim()}
@@ -3229,13 +3316,15 @@ function strStart(o){
   if(Q)return;
   if(R.started){toast('Avslutt økta som pågår først');return}
   if(!STR())setSport('str');
-  showHome(false);
+  showHome(false);exLegg((o.items||[]).map(it=>varEx.get(it.ex)));
   Q={v:1,id:Date.now(),start:Date.now(),name:o.name||'Styrkeøkt',eventId:o.eventId||null,note:o.note||'',tpl:o.tpl||null,items:o.items||[],hr:[],tm:null,rpe:null};
   eierOkt();unlockAudio();live(true);renderQ();
   const f=Q.items[0];say(f?'Økta starter. Først: '+f.n:'Økta starter');
 }
 function qSaveSoon(){clearTimeout(qSaveT);qSaveT=setTimeout(qSave,400)}
 async function qSave(){clearTimeout(qSaveT);if(!Q||!oktLaas)return;qHrN=0;try{await DB.put('kv',{...Q,savedAt:Date.now()},'strCurrent')}catch(e){log('Autolagring: '+e.message)}}
+/* figurene kommer på plass når de er hentet. Kortene tegnes ikke på nytt, så et felt du skriver i, blir stående */
+const figInn=()=>hentFig().then(()=>{if(Q)document.querySelectorAll('#qList .qx[data-i]').forEach(c=>{const it=Q.items[+c.dataset.i];if(it&&!c.querySelector('.qfig'))c.querySelector('.qxh').insertAdjacentHTML('afterbegin',qFig(it))})},e=>log(e.message));
 function strRestore(sq){
   showHome(false);
   if(!STR())setSport('str');
@@ -3248,15 +3337,20 @@ const ICON_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 function renderQ(){
   if(!Q)return;
   $('qName').textContent=Q.name;$('qNote').textContent=Q.note||'';$('qNote').hidden=!Q.note;
+  /* kortene tegnes på nytt. Knappen du trykket på med tastaturet, beholder fokus */
+  const f=document.activeElement,fr=f&&f.dataset.a&&$('qList').contains(f)?[f.closest('[data-i]'),f.dataset.a]:null,fs=fr&&`[data-i="${fr[0].dataset.i}"]${fr[0].dataset.j!=null?'[data-j="'+fr[0].dataset.j+'"]':''} [data-a="${fr[1]}"]`;
   $('qList').innerHTML=Q.items.map(qCard).join('')||'<div class="qx qempty">Legg til den første øvelsen med knappen under.</div>';
-  barKey='';paintQ();
+  const n=fs&&$('qList').querySelector(fs);if(n)n.focus({preventScroll:true});
+  barKey='';paintQ();if(!OVF())figInn();
 }
+/* bildet av øvelsen. Et trykk viser bevegelsen */
+const qFig=it=>{const b=ovBilde(exOfItem(it));return b?`<button class="qfig" data-a="hist" aria-label="Vis hvordan du gjør ${esc(it.n)}">${b}</button>`:''};
 function qCard(it,i){
-  const t=it.k==='t',kgc=!t||it.wt,vf=t?'secs':'reps';
+  const t=it.k==='t',kgc=!t||it.wt||it.sets.some(s=>s.kg||s.sg&&s.sg.kg),vf=t?'secs':'reps';
   /* «Forrige» er arbeidssett mot arbeidssett og oppvarming mot oppvarming, så radene ikke forskyves av et oppvarmingssett */
   const lw=it.last?it.last.s.filter(x=>!x.w):[],lu=it.last?it.last.s.filter(x=>x.w):[];let nw=0,nu=0;
   const rows=it.sets.map((s,j)=>{
-    const pv=s.w?lu[nu++]:lw[nw++],sg=s.sg||{},dn=!!s.t1;
+    const pv=s.w?lu[nu++]:lw[nw++],sg=s.sg||{},dn=!!s.t1;delete s.bad;
     const kgV=s.kg!=null&&(s.kg||it.k==='w'||!!sg.kg)?nf(Math.abs(s.kg)):'',kgP=sg.kg?nf(Math.abs(sg.kg)):it.k==='w'?'kg':'–';
     return `<div class="qrow${dn?' done':''}${s.w?' wu':''}" data-i="${i}" data-j="${j}"><button class="qn" data-a="wu" title="Trykk for å merke som oppvarming" aria-label="Sett ${j+1}${s.w?', oppvarming':''}">${s.w?'O':j+1}</button>`
       +`<span class="qp">${s.pr?'<b class="prb">PR</b> ':''}${pv?esc(setTxt(it,pv)):'–'}</span>`
@@ -3265,8 +3359,8 @@ function qCard(it,i){
       +(t?`<button class="qgo" data-a="go" aria-label="Start tidtakeren for sett ${j+1}">${ICON_GO}</button>`:'')
       +`<button class="qok" data-a="ok" aria-pressed="${dn}" aria-label="${dn?'Angre sett ':'Ferdig med sett '}${j+1}">${ICON_OK}</button></div>`}).join('');
   const sub=it.last?'Sist '+dShort(it.last.d)+': '+esc(setsTxt(it,it.last.s)):'Første gang';
-  return `<section class="qx${t?' t':''}${it.wt?' wt':''}" data-i="${i}"><div class="qxh"><button class="qxn" data-a="hist">${esc(it.n)}${it.sd?' <small>per side</small>':''}</button><button class="qxm" data-a="menu" aria-label="Valg for ${esc(it.n)}">${ICON_MORE}</button></div>`
-    +`<div class="qsub">${sub}${it.sgTxt?' · <b>'+esc(it.sgTxt)+'</b>':''}${it.tip?'<span class="qtip">'+esc(it.tip)+'</span>':''}</div>`
+  return `<section class="qx${t?' t':''}${t&&kgc?' wt':''}" data-i="${i}"><div class="qxh">${qFig(it)}<div class="qxt"><button class="qxn" data-a="hist">${esc(it.n)}${it.sd?' <small>per side</small>':''}</button>`
+    +`<div class="qsub">${sub}${it.sgTxt?' · <b>'+esc(it.sgTxt)+'</b>':''}${it.tip?'<span class="qtip">'+esc(it.tip)+'</span>':''}</div></div><button class="qxm" data-a="menu" aria-label="Valg for ${esc(it.n)}">${ICON_MORE}</button></div>`
     +`<div class="qrow hd" aria-hidden="true"><span>Sett</span><span>Forrige</span>${kgc?'<span>'+(it.as?'−kg':it.k==='b'?'+kg':'kg')+'</span>':''}<span>${t?'Sek':'Reps'}</span>${t?'<span></span>':''}<span></span></div>${rows}`
     +`<div class="qft"><button data-a="add">+ Sett</button><button class="rs" data-a="menu">Pause ${secTxt(it.rest)}</button></div></section>`;
 }
@@ -3287,35 +3381,44 @@ function stopWork(tm){
   else if(it&&it.sd&&!tm.side){Q.tm={k:'lead',i:tm.i,j:tm.j,s0:tm.s0,side:2,end:now+5000,dur:Math.max(1,Math.round(secs))};beep(1320,.3);say('Bytt side')}   // like lenge på den andre sida
   else return workDone(tm,secs),true;
 }
-function qDone(i,j){
+function qDone(i,j,naar){
   const it=Q.items[i],s=it&&it.sets[j];if(!s)return;
-  if(s.t1){if(Date.now()-s.t1<700)return;delete s.t1;delete s.t0;delete s.pr;renderQ();qSave();return}   // et dobbelttrykk skal ikke angre settet du nettopp krysset av
+  if(s.t1){if(Date.now()-s.t1<700)return;delete s.t1;delete s.t0;prAlle(it.ex);renderQ();qSave();return}   // et dobbelttrykk skal ikke angre settet du nettopp krysset av
   const t=it.k==='t',sg=s.sg||{},vf=t?'secs':'reps',kg=s.kg??sg.kg??(it.k==='w'?null:0),v=s[vf]??sg[vf];
+  if(s.bad&&!naar)return need(i,j,s.bad,s.bad==='secs'?'Skriv tida som 45 eller 1:30':'Skriv et tall');
   if(kg==null)return need(i,j,'kg','Skriv inn vekta');
   if(!(v>0))return need(i,j,vf,t?'Skriv inn tida i sekunder':'Skriv inn antall reps');
-  s.kg=kg;s[vf]=Math.round(v);s.t1=Date.now();if(t&&!s.t0)s.t0=s.t1-s[vf]*1000;
+  s.kg=kg;s[vf]=Math.round(v);s.t1=naar||Date.now();   // naar: tidtakeren gikk ut mens skjermen var av
+  if(t&&!s.t0)s.t0=s.t1-s[vf]*1000;
   if(!s.w)for(const x of it.sets.slice(j+1))if(!x.t1&&x.kg==null&&x.sg)x.sg.kg=kg;   // vekta følger med til de neste settene, men ikke fra et oppvarmingssett
-  checkPr(it,s);vib(15);
-  if(nextSet()){Q.tm=it.rest>0?{k:'rest',end:Date.now()+it.rest*1000,dur:it.rest}:null}
+  prAlle(it.ex);if(s.pr){toast('Ny rekord! '+it.n+' '+setTxt(it,s));beep(1568,.2);vib([30,40,30])}vib(15);
+  if(nextSet()){Q.tm=it.rest>0?{k:'rest',end:s.t1+it.rest*1000,dur:it.rest}:null}
   else{Q.tm=null;beep(1320,.4);say('Alle sett er gjort. Bra jobba!')}
   renderQ();qSave();
 }
 /* er settet bedre enn alle settene i prev? Med avlastning: rekord når ingen tidligere sett har like mange reps med like lite hjelp */
-const isPr=(it,s,prev)=>it.as?!prev.some(x=>!x.w&&(x.kg||0)>=(s.kg||0)&&x.reps>=s.reps):score(it.k,[s])>score(it.k,prev)+1e-6;
-function checkPr(it,s,quiet){
-  if(s.w)return;const h=exHistory(it.ex);if(!h.length)return;   // første gang er ingen rekord
-  if(isPr(it,s,[...h.flatMap(x=>x.it.sets),...it.sets.filter(x=>x!==s&&x.t1)])){s.pr=1;if(!quiet){toast('Ny rekord! '+it.n+' '+setTxt(it,s));beep(1568,.2);vib([30,40,30])}}
+/* Ekstra vekt på kroppen regnes sammen med kroppsvekten. Bæring på tid: rekord når ingen tidligere sett er like tungt og like langt */
+const isPr=(it,s,prev)=>{const t=it.k==='t',f=t?'secs':'reps';if(it.as||t&&[s,...prev].some(x=>x.kg))return !prev.some(x=>!x.w&&(x.kg||0)>=(s.kg||0)&&(x[f]||0)>=(s[f]||0));
+  const m=t?'s':it.k==='b'?'bw':'1rm';return setV(m,s)>score(m,prev)+1e-6};
+/* rekordene i en øvelse regnes på nytt for hele økta, i den rekkefølgen settene ble gjort. Første gang er ingen rekord */
+function prAlle(ex){
+  const h=exHistory(ex).flatMap(x=>x.it.sets),l=[],p=[];for(const it of Q.items)if(it.ex===ex)for(const s of it.sets){delete s.pr;if(s.t1)l.push([s,it])}
+  if(h.length)for(const [s,it] of l.sort((a,b)=>a[0].t1-b[0].t1)){if(!s.w&&isPr(it,s,[...h,...p]))s.pr=1;p.push(s)}
 }
+const prVis=()=>{for(const r of document.querySelectorAll('#qList .qrow[data-j]')){const it=Q.items[+r.dataset.i],s=it&&it.sets[+r.dataset.j],q=r.querySelector('.qp'),b=q&&q.querySelector('.prb');if(!s||!q)continue;
+  if(s.pr&&!b)q.insertAdjacentHTML('afterbegin','<b class="prb">PR</b> ');else if(!s.pr&&b)b.remove()}};
+/* forslagene i øvelsen på nytt, med vekta fra det siste arbeidssettet du har gjort */
+function foer(it){foresla(it);let kg=null;for(const s of it.sets)if(s.t1){if(!s.w)kg=s.kg}else if(kg!=null&&s.kg==null)s.sg.kg=kg}
 /* tidssett: fem sekunder nedtelling, så tida. Settet krysses av når tida er ute. */
 function qGo(i,j){
   const it=Q.items[i],s=it&&it.sets[j];if(!s)return;
   if(s.t1){toast('Settet er allerede gjort');return}
-  const v=s.secs??(s.sg&&s.sg.secs);if(!(v>0))return need(i,j,'secs','Skriv inn tida i sekunder');
+  const v=s.secs??(s.sg&&s.sg.secs);if(s.bad==='secs'||!(v>0))return need(i,j,'secs',s.bad?'Skriv tida som 45 eller 1:30':'Skriv inn tida i sekunder');
   unlockAudio();Q.tm={k:'lead',i,j,end:Date.now()+5000,dur:Math.round(v)};beep(660,.1);barKey='';paintQ();qSaveSoon();
 }
-function workDone(tm,secs){
+function workDone(tm,secs,naar){
   Q.tm=null;const s=Q.items[tm.i]&&Q.items[tm.i].sets[tm.j];if(!s||s.t1)return;
-  s.secs=Math.max(1,Math.round(secs));s.t0=tm.s0||tm.t0;beep(1320,.35);qDone(tm.i,tm.j);
+  s.secs=Math.max(1,Math.round(secs));s.t0=tm.s0||tm.t0;beep(1320,.35);qDone(tm.i,tm.j,naar);
 }
 const stopSetTimer=()=>{if(Q&&Q.tm&&Q.tm.k!=='rest')Q.tm=null};
 function tgtTxt(it,s){
@@ -3357,7 +3460,7 @@ function qTick(){
       else if(tm.k==='work'){const it=Q.items[tm.i];
         /* per side: fem sekunder til å bytte, så samme tid en gang til. Settet krysses av når begge sider er gjort */
         if(it&&it.sd&&!tm.side){Q.tm={k:'lead',i:tm.i,j:tm.j,s0:tm.s0,side:2,end:tm.end+5000,dur:tm.dur};beep(1320,.3);vib([60,60,60]);say('Bytt side')}
-        else workDone(tm,tm.dur)}
+        else workDone(tm,tm.dur,tm.end)}
       else{Q.tm=null;beep(1320,.35);vib([80,60,80]);const nx=nextSet();if(nx)say('Neste: '+nx.it.n+(nx.it.sets.length>1?', sett '+(nx.j+1):''))}
       barKey='';qSave();
     }
@@ -3370,14 +3473,16 @@ setInterval(qTick,250);
 $('qList').addEventListener('input',e=>{
   const el=e.target,row=el.closest('.qrow');if(!row||!Q||!el.dataset.f)return;
   const i=+row.dataset.i,j=+row.dataset.j,it=Q.items[i],s=it&&it.sets[j];if(!s)return;
-  const kg=el.dataset.f==='kg',was=s[el.dataset.f],v=pn(kg&&it.as?el.value.replace(/^\s*[-−–]/,''):el.value);s[el.dataset.f]=v==null?null:!kg?Math.round(v):it.as&&v?-v:v;
+  const kg=el.dataset.f==='kg',was=s[el.dataset.f],v=(el.dataset.f==='secs'?ps:pn)(kg&&it.as?el.value.replace(/^\s*[-−–]/,''):el.value),bad=v==null&&!!el.value.trim();
+  /* noe som ikke er et tall, brukes ikke, og settet kan ikke krysses av før det er rettet */
+  el.classList.toggle('bad',bad);if(bad){s.bad=el.dataset.f;return}if(s.bad===el.dataset.f)delete s.bad;
+  s[el.dataset.f]=v==null?null:!kg?Math.round(v):it.as&&v?-v:v;
   if(!s.t1)barKey='';
   else{
     /* et sett som er krysset av, blir rettet: vekta som fulgte med til de neste settene, rettes også, og rekorden vurderes på nytt */
     if(kg&&!s.w)it.sets.slice(j+1).forEach((x,q)=>{if(x.t1||x.kg!=null||!x.sg||x.sg.kg!==was)return;x.sg.kg=s.kg;
       const p=document.querySelector(`#qList .qrow[data-i="${i}"][data-j="${j+1+q}"] [data-f="kg"]`);if(p)p.placeholder=s.kg?nf(Math.abs(s.kg)):it.k==='w'?'kg':'–'});
-    delete s.pr;checkPr(it,s,true);const b=row.querySelector('.qp .prb');
-    if(s.pr&&!b)row.querySelector('.qp').insertAdjacentHTML('afterbegin','<b class="prb">PR</b> ');else if(!s.pr&&b)b.remove();
+    prAlle(it.ex);prVis();
   }
   qSaveSoon();
 });
@@ -3386,7 +3491,7 @@ $('qList').addEventListener('click',e=>{
   const row=b.closest('.qrow'),i=+(row||b.closest('.qx')).dataset.i,j=row?+row.dataset.j:-1,it=Q.items[i],a=b.dataset.a;if(!it)return;
   if(a==='ok'){const tm=Q.tm;if(bytter(tm))return;if(tm&&tm.i===i&&tm.j===j&&tm.k==='work'){if(!stopWork(tm)){barKey='';paintQ();qSaveSoon()}}else if(tm&&tm.i===i&&tm.j===j&&tm.side)workDone(tm,tm.dur);else qDone(i,j)}
   else if(a==='go')qGo(i,j);
-  else if(a==='wu'){const s=it.sets[j];s.w=s.w?0:1;delete s.pr;if(s.t1)checkPr(it,s,true);renderQ();qSaveSoon();toast('Sett '+(j+1)+(s.w?' er oppvarming. Trykk igjen for å angre':' teller som vanlig'))}
+  else if(a==='wu'){const s=it.sets[j];s.w=s.w?0:1;if(s.t1){prAlle(it.ex);foer(it)}renderQ();qSaveSoon();toast('Sett '+(j+1)+(s.w?' er oppvarming. Trykk igjen for å angre':' teller som vanlig'))}
   else if(a==='add'){const p=it.sets[it.sets.length-1],vf=it.k==='t'?'secs':'reps';
     it.sets.push({sg:p?(p.t1?{kg:p.kg,[vf]:p[vf]}:{...(p.sg||{})}):{kg:null,[vf]:tgV(it.tg)}});renderQ();qSave()}
   else if(a==='menu')itemMenu(i);
@@ -3405,7 +3510,7 @@ $('strBar').addEventListener('click',e=>{
   else if(a==='add')return addEx();
   barKey='';paintQ();qSaveSoon();
 });
-function addEx(){pickEx(e=>{Q.items.push(qItem(e));xsClose();renderQ();qSave();const c=$('qList').lastElementChild;if(c)c.scrollIntoView({block:'center',behavior:'smooth'})},'Legg til øvelse',null,Q.items.map(it=>({e:exOfItem(it),sets:it.sets.length})))}
+function addEx(){pickEx(e=>{Q.items.push(qItem(e,{nr:Q.items.filter(x=>x.ex===e.id).length}));xsClose();renderQ();qSave();const c=$('qList').lastElementChild;if(c)c.scrollIntoView({block:'center',behavior:'smooth'})},'Legg til øvelse',null,Q.items.map(it=>({e:exOfItem(it),sets:it.sets.length})))}
 $('qAdd').addEventListener('click',addEx);
 $('qEnd').addEventListener('click',()=>strAsk());
 
@@ -3419,7 +3524,7 @@ function xsOpen(title,body,foot,onClick,onClose,onInput,sub,ask){
   xsH={onClick,onClose,onInput,ask};if(fresh)xsEd=false;$('xs').hidden=false;$('xsB').scrollTop=re?sc:0;
 }
 let xsEd=false,xsDn=false;
-function xsClose(){$('xs').hidden=true;xsH=null}
+function xsClose(){$('xs').hidden=true;xsH=null;const f=$('ovS');if(f)f.remove()}      // figuren skal ikke gå videre bak et lukket ark
 function xsBack(){
   const h=xsH,go=()=>{if(h&&h.onClose)h.onClose();else xsClose()};if(!(h&&h.ask&&h.ask()))return go();
   sheet({title:'Forkaste det du har fylt ut?',text:'Det er ikke lagret ennå.',ok:'Fortsett å endre',no:'Forkast',esc:'ok',onNo:go});
@@ -3430,64 +3535,87 @@ $('xs').addEventListener('input',e=>{if(e.target.type!=='search')xsEd=true;if(xs
 /* muskelfiguren (plan/figur.js). Før den er hentet, og hvis nettet mangler, virker søk og liste som vanlig */
 const FIGR=()=>window.TraakkFigur;
 const stdLike=e=>{const n=e.n.toLowerCase();return STR_EX.find(x=>x.n.toLowerCase()===n||x.a.split('|').includes(n))||e};
-const muOf=e=>FIGR().of(e.c&&!(e.mu&&e.mu.length)?stdLike(e):e);
+const muOf=e=>FIGR().of(e.c&&!(e.mu&&e.mu.length)?figStd(e)||stdLike(e):e);
+/* figurene som viser hvordan øvelsene gjøres (plan/ovelse.js). En egen øvelse får figuren til den standardøvelsen du har valgt under «Ligner på», eller den navnet peker på */
+const OVF=()=>FIGR()&&window.TraakkOvelse,hentFig=()=>Promise.all(['plan/figur.js','plan/ovelse.js'].map(hent));
+/* den standardøvelsen navnet inneholder: «Beinpress med ett bein» ligner på Beinpress. Lengste navn vinner */
+function ligner(n){n=' '+String(n).toLowerCase().replace(/[^a-z0-9æøåéö]+/g,' ').trim()+' ';let b=null,l=3;
+  for(const e of STR_EX)for(const a of [e.n,...e.a.split('|')]){const s=a.toLowerCase().replace(/[^a-z0-9æøåéö]+/g,' ').trim();if(s.length<=l)continue;
+    let i=n.indexOf(' '+s+' ');while(i>=0&&/ (?:på|over|mot|fra|til|med|ved|under|mellom)$/.test(n.slice(0,i)))i=n.indexOf(' '+s+' ',i+1);      // «Dips på benk» er dips, ikke benkpress
+    if(i>=0){b=e;l=s.length}}
+  return b}
+const figStd=e=>e.lik==='-'?null:STR_EX.find(x=>x.id===e.id)||STR_EX.find(x=>x.id===e.lik)||ligner(e.n);
+function ovBilde(e){const O=OVF(),s=O&&figStd(e);return s&&O.har(s.id)?'<span class="ovm">'+O.bilde(s.id,{mu:muOf(e).d})+'</span>':''}
 /* load: det økta inneholder fra før, [{e, sets}], så fargen viser hva som mangler */
-function pickEx(onPick,title,onBack,load,mu=null){
+/* std: bare standardøvelsene, for «Ligner på» */
+function pickEx(onPick,title,onBack,load,mu=null,std){
   let q='';const items=(load||[]).filter(x=>x.sets>0);
   const list=()=>{
     const F=FIGR(),f=q.trim().toLowerCase();
-    let m=exAll().filter(e=>!f||e.n.toLowerCase().includes(f)||e.a.includes(f)||F&&f.length>2&&muOf(e).d.some(k=>F.MUS[k].toLowerCase().includes(f)));
-    const grp=(nm,a)=>a.length?`<div class="pkg">${nm}</div>`+a.map(e=>`<button class="pk" data-x="ex:${esc(e.id)}"><span>${esc(e.n)}</span><small>${{w:'vekt',b:'kroppsvekt',t:'tid'}[e.k]}${e.sd?' · per side':''}</small></button>`).join(''):'';
+    let m=(std?STR_EX:exAll()).filter(e=>!f||e.n.toLowerCase().includes(f)||e.a.includes(f)||F&&f.length>2&&muOf(e).d.some(k=>F.MUS[k].toLowerCase().includes(f)));
+    const grp=(nm,a)=>a.length?`<div class="pkg">${nm}</div>`+a.map(e=>`<button class="pk" data-x="ex:${esc(e.id)}">${ovBilde(e)}<span>${esc(e.n)}</span><small>${{w:'vekt',b:'kroppsvekt',t:'tid'}[e.k]}${e.sd?' · per side':''}</small></button>`).join(''):'';
     if(mu&&F&&!f)return grp(F.MUS[mu],m.filter(e=>muOf(e).d.includes(mu)))+grp('Hjelper til',m.filter(e=>muOf(e).h.includes(mu)));
     return grp('Styrke',m.filter(e=>e.g==='s'&&!e.c))+grp('Kjerne',m.filter(e=>e.g==='c'&&!e.c))+grp('Egne øvelser',m.filter(e=>e.c))||'<p class="xsum" style="margin-top:12px">Fant ingen øvelse med det navnet. Lag den med «Ny øvelse».</p>';
   };
   const fig=()=>{const F=FIGR();if(!F||q.trim())return '';
-    return F.html({sel:mu?[mu]:[],load:items.length?F.cover(items):{}})
+    return F.html({sel:mu?[mu]:[],load:items.length?F.cover(items,muOf):{}})
       +(mu?`<button class="fgc" data-x="mu:" aria-label="Vis alle øvelsene">${F.MUS[mu]}<svg viewBox="0 0 14 14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg></button>`
         :`<p class="fgt">${items.length?'<span><i class="l3"></i>2 sett eller mer</span><span><i class="l2"></i>1 sett</span><span><i class="l1"></i>Hjelper til</span>':'Trykk på en muskel for å se øvelsene'}</p>`)};
   const paint=()=>{const g=$('pkF');if(g)g.innerHTML=fig();const l=$('pkL');if(l)l.innerHTML=list()};
-  const show=()=>xsOpen(title,`<input class="srch" id="pkQ" type="search" placeholder="Søk etter øvelse eller muskel" autocomplete="off" aria-label="Søk etter øvelse eller muskel" value="${esc(q)}"><div id="pkF">${fig()}</div><div id="pkL">${list()}</div>`,'<button class="btn sec" data-x="new">Ny øvelse</button>',
-    x=>{if(x.startsWith('ex:')){const e=exById(x.slice(3));if(e)onPick(e)}
+  const show=()=>xsOpen(title,`<input class="srch" id="pkQ" type="search" placeholder="Søk etter øvelse eller muskel" autocomplete="off" aria-label="Søk etter øvelse eller muskel" value="${esc(q)}"><div id="pkF">${fig()}</div><div id="pkL">${list()}</div>`,std?'<button class="btn sec" data-x="uten">Uten figur</button>':'<button class="btn sec" data-x="new">Ny øvelse</button>',
+    x=>{if(x==='uten')onPick(null);
+      else if(x.startsWith('ex:')){const e=std?STR_EX.find(y=>y.id===x.slice(3)):exById(x.slice(3));if(e)onPick(e)}
       else if(x.startsWith('mu:')){const k=x.slice(3);mu=k&&k!==mu?k:null;paint()}
       else if(x==='new')newEx(onPick,()=>pickEx(onPick,title,onBack,load),q,mu)},
-    onBack,el=>{if(el.id==='pkQ'){q=el.value;paint()}});
+    onBack,el=>{if(el.id==='pkQ'){q=el.value;paint()}},std);
   show();
-  if(!FIGR())hent('plan/figur.js').then(()=>{if($('pkF')&&!$('xs').hidden)paint()},e=>log(e.message));
+  if(!OVF())hentFig().then(()=>{if($('pkF')&&!$('xs').hidden)paint()},e=>log(e.message));
 }
 /* trykk på figuren virker som et trykk på en knapp med data-x="mu:…" */
 $('xs').addEventListener('click',e=>{const F=FIGR();if(!F||!xsH||!xsH.onClick||!e.target.closest('.figs')||e.target.closest('.still'))return;const k=F.hit(e);if(k)xsH.onClick('mu:'+k)});
 $('xs').addEventListener('keydown',e=>{const m=e.target.closest&&e.target.closest('[data-mu]');if(m&&(e.key==='Enter'||e.key===' ')&&xsH&&xsH.onClick){e.preventDefault();const k=m.dataset.mu;xsH.onClick('mu:'+k);const n=$('xsB').querySelector('[data-mu="'+k+'"]');if(n)n.focus()}});
 const togMu=(l,k)=>l.includes(k)?l.filter(x=>x!==k):[...l,k];
 const muTxt=l=>{const F=FIGR();return l.length?l.map(k=>F.MUS[k]).join(', '):'Ingen valgt'};
+/* «Ligner på»: øvelsen som gir figuren og musklene */
+const PIL='<svg viewBox="0 0 12 20" aria-hidden="true"><path d="M3 2l7 8-7 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const likRad=e=>{const s=e.n.trim()||e.lik?figStd(e):null,b=s&&ovBilde(s);return `<button class="lkn" data-x="lik">${b||'<span class="ovm"></span>'}<span>${s?esc(s.n):e.lik==='-'?'Uten figur':'Velg øvelse'}</span>${PIL}</button>`};
+const velgLik=(e,ferdig)=>pickEx(s=>{e.lik=s?s.id:'-';ferdig(s)},'Ligner på',()=>ferdig(),null,null,true);
 function newEx(onPick,onBack,name,mu){
-  const st={n:name||'',k:'w',g:'s',sd:false,mu:mu?[mu]:[]},st0=JSON.stringify(st);
+  /* ligner øvelsen på en vi har, følger type, gruppe og muskler med derfra til du velger noe annet */
+  const st={n:name||'',k:'w',g:'s',sd:false,wt:false,as:false,mu:mu?[mu]:null};let rort=false;
+  const std=()=>OVF()&&figStd(st),mus=()=>st.mu||(std()?muOf(std()).d:[]);
+  const folg=s=>{if(!rort)Object.assign(st,s?{k:s.k,g:s.g,wt:s.wt,as:s.as}:{k:'w',g:'s',wt:false,as:false},{sd:!!s&&s.sd||/(^| )(ett?|én|en|one|single)[ -]?(bein|ben|arm|hånd|leg)/i.test(st.n)})};
+  folg(ligner(st.n));const st0=JSON.stringify(st);
   const seg=(key,opts)=>`<div class="segc" role="group">${opts.map(([v,t])=>`<button data-x="${key}:${v}" class="${st[key]===v?'act':''}">${t}</button>`).join('')}</div>`;
-  const show=()=>xsOpen('Ny øvelse',`<label class="fl">Navn<input id="neN" autocomplete="off" value="${esc(st.n)}" placeholder="For eksempel Beinpress med ett bein"></label><div class="fl">Type${seg('k',[['w','Vekt × reps'],['b','Kroppsvekt'],['t','Tid']])}</div><div class="fl">Gruppe${seg('g',[['s','Styrke'],['c','Kjerne']])}</div><label class="chk"><input type="checkbox" id="neS" class="sw"${st.sd?' checked':''}> Per side</label>`
-    +(FIGR()?`<div class="fl" style="margin:14px 0 0">Muskler (valgfritt): ${muTxt(st.mu)}</div>${FIGR().html({sel:st.mu})}`:''),
-    '<button class="btn" data-x="save">Lagre øvelsen</button>',
+  const under=()=>`<div class="fl">Ligner på${likRad(st)}</div><div class="fl">Type${seg('k',[['w','Vekt × reps'],['b','Kroppsvekt'],['t','Tid']])}</div><div class="fl">Gruppe${seg('g',[['s','Styrke'],['c','Kjerne']])}</div><label class="chk"><input type="checkbox" id="neS" class="sw"${st.sd?' checked':''}> Per side</label>`
+    +(FIGR()?`<div class="fl" style="margin:14px 0 0">Muskler (valgfritt): ${muTxt(mus())}</div>${FIGR().html({sel:mus()})}`:'');
+  const nytt=()=>{const r=$('neR');if(r)r.innerHTML=under()};
+  const show=()=>xsOpen('Ny øvelse',`<label class="fl">Navn<input id="neN" autocomplete="off" value="${esc(st.n)}" placeholder="For eksempel Beinpress med ett bein"></label><div id="neR">${under()}</div>`,'<button class="btn" data-x="save">Lagre øvelsen</button>',
     x=>{const [key,v]=x.split(':');
-      if(key==='k'||key==='g'){st[key]=v;show();return}
-      if(key==='mu'){st.mu=togMu(st.mu,v);show();return}
+      if(key==='k'||key==='g'){st[key]=v;rort=true;if(v!=='t'&&key==='k')st.wt=false;if(v!=='b'&&key==='k')st.as=false;return nytt()}
+      if(key==='mu'){st.mu=togMu(mus(),v);return nytt()}
+      if(x==='lik')return velgLik(st,s=>{if(s){rort=false;folg(s);rort=true;st.mu=null}show()});
       if(x==='save'){const n=st.n.trim();if(!n)return toast('Gi øvelsen et navn');
         if(exAll().some(e=>e.n.toLowerCase()===n.toLowerCase()))return toast('Det finnes allerede en øvelse med det navnet');
-        const e={id:'c'+Date.now().toString(36),n,k:st.k,g:st.g,sd:st.sd,wt:false,f:[st.g==='c'?5:65534,null],a:'',c:1,...(st.mu.length?{mu:st.mu}:{}),ny:Date.now()};
+        const m=mus(),l=st.lik||(ligner(n)||{}).id,e={id:'c'+Date.now().toString(36),n,k:st.k,g:st.g,sd:st.sd,wt:st.wt,as:st.as,f:[st.g==='c'?5:65534,null],a:'',c:1,...(m.length?{mu:[...m]}:{}),...(l?{lik:l}:{}),ny:Date.now()};
         myEx.push(e);store.set('strEx',myEx);toast('Øvelsen er lagret');onPick(e)}},
-    onBack,el=>{if(el.id==='neN')st.n=el.value;else if(el.id==='neS')st.sd=el.checked},false,()=>JSON.stringify(st)!==st0);
+    onBack,el=>{if(el.id==='neN'){st.n=el.value;if(!st.lik)folg(ligner(st.n));nytt()}else if(el.id==='neS'){st.sd=el.checked;rort=true}},false,()=>JSON.stringify(st)!==st0);
   show();
+  if(!OVF())hentFig().then(()=>{if(!$('xs').hidden)nytt()},e=>log(e.message));
 }
-/* hvilke muskler en egen øvelse trener */
+/* figuren og musklene til en egen øvelse */
 async function exMuscles(id,onDone){
-  try{await hent('plan/figur.js')}catch(e){return toast(e.message)}
-  const e=myEx.find(x=>x.id===id);if(!e)return;let sel=[...muOf(e).d];
-  const show=()=>xsOpen(e.n,`<p class="xsum">Trykk på musklene øvelsen trener: <b>${muTxt(sel)}</b></p>${FIGR().html({sel})}`,'<button class="btn" data-x="save">Lagre</button>',
-    x=>{if(x.startsWith('mu:')){sel=togMu(sel,x.slice(3));show()}else if(x==='save'){e.mu=sel;e.ny=Date.now();store.set('strEx',myEx);toast('Lagret');onDone()}},onDone);
+  try{await hentFig()}catch(e){return toast(e.message)}
+  const e=myEx.find(x=>x.id===id);if(!e)return;let sel=[...muOf(e).d];const st={n:e.n,id:e.id,lik:e.lik};
+  const show=()=>xsOpen(e.n,`<div class="fl">Ligner på${likRad(st)}</div><p class="xsum">Trykk på musklene øvelsen trener: <b>${muTxt(sel)}</b></p>${FIGR().html({sel})}`,'<button class="btn" data-x="save">Lagre</button>',
+    x=>{if(x.startsWith('mu:')){sel=togMu(sel,x.slice(3));show()}else if(x==='lik')velgLik(st,s=>{if(s)sel=[...muOf(s).d];show()});else if(x==='save'){e.mu=sel;if(st.lik)e.lik=st.lik;else delete e.lik;e.ny=Date.now();store.set('strEx',myEx);toast('Lagret');onDone()}},onDone);
   show();
 }
 function itemMenu(i){
   const it=Q.items[i];if(!it)return;
   const body=`<div class="mrow"><span>Pause etter hvert sett</span><div class="stp"><button data-x="r-" aria-label="Kortere pause">−</button><b id="mRest">${secTxt(it.rest)}</b><button data-x="r+" aria-label="Lengre pause">+</button></div></div>`
-    +`<button class="mi" data-x="hist">Se historikk</button>${myEx.some(e=>e.id===it.ex)?'<button class="mi" data-x="mus">Velg muskler</button>':''}<button class="mi" data-x="up"${i?'':' disabled'}>Flytt opp</button><button class="mi" data-x="dn"${i<Q.items.length-1?'':' disabled'}>Flytt ned</button><button class="mi" data-x="pop"${it.sets.length?'':' disabled'}>Fjern siste sett</button><button class="mi red" data-x="rm">Fjern øvelsen</button>`;
-  const close=()=>{xsClose();renderQ();qSave()};
+    +`<button class="mi" data-x="hist">Se historikk</button>${myEx.some(e=>e.id===it.ex)?'<button class="mi" data-x="mus">Figur og muskler</button>':''}<button class="mi" data-x="up"${i?'':' disabled'}>Flytt opp</button><button class="mi" data-x="dn"${i<Q.items.length-1?'':' disabled'}>Flytt ned</button><button class="mi" data-x="pop"${it.sets.length?'':' disabled'}>Fjern siste sett</button><button class="mi red" data-x="rm">Fjern øvelsen</button>`;
+  const close=()=>{xsClose();if(Q){prAlle(it.ex);renderQ();qSave()}};
   xsOpen(it.n,body,'',(x,b)=>{
     if(x==='r-'||x==='r+'){it.rest=Math.max(0,Math.min(600,it.rest+(x==='r+'?15:-15)));$('mRest').textContent=secTxt(it.rest);return}
     if(x==='hist')return showExHist(it,close);
@@ -3502,29 +3630,33 @@ function itemMenu(i){
     close();
   },close);
 }
-const bestTxt=(k,v)=>k==='w'?nf(Math.round(v*2)/2)+' kg':k==='b'?v+' reps':secTxt(v);
+const bestTxt=(m,v)=>m==='reps'?v+' reps':m==='s'?secTxt(v):nf(Math.round(v*2)/2)+' kg',MAALT={'1rm':'Anslått 1RM',bw:'Anslått 1RM med kroppsvekt',reps:'Flest reps',kg:'Tyngste vekt',s:'Lengste sett'};
 /* statistikk: beste resultat for hver øvelse, de du gjør oftest først. Et trykk viser utviklingen. */
 function renderStats(){
   const m=new Map();
   for(const r of strHist())for(const it of r.items)if(it.sets.length){
-    const v=score(it.k,it.sets),o=m.get(it.ex);
-    if(!o)m.set(it.ex,{it,d:r.start,id:r.id,n:1,v});else{if(o.id!==r.id){o.n++;o.id=r.id}o.v=Math.max(o.v,v)}}
+    const o=m.get(it.ex);
+    if(!o)m.set(it.ex,{it,d:r.start,id:r.id,n:1,s:[...it.sets]});else{if(o.id!==r.id){o.n++;o.id=r.id}o.s.push(...it.sets)}}
+  for(const o of m.values()){o.m=maales(o.it,o.s);o.v=score(o.m,o.s)}
   const a=[...m.values()].sort((x,y)=>y.n-x.n||x.it.n.localeCompare(y.it.n,'no'));
-  $('stNote').textContent=a.length?'Tallet er det beste du har gjort: anslått 1RM med vekt, flest reps med kroppsvekt, eller lengste tid. Trykk på en øvelse for å se utviklingen.':'Når du har lagret en styrkeøkt, ser du utviklingen for hver øvelse her.';
-  $('stats').innerHTML=a.map(o=>`<button class="hrow strow" data-ex="${esc(o.it.ex)}"><span class="sn"><b>${esc(o.it.n)}</b><small>${o.n} ${o.n===1?'økt':'økter'} · sist ${dShort(o.d)}</small></span><span class="sv">${o.v?esc(bestTxt(o.it.k,o.v)):'–'}</span><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M3 2l7 8-7 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`).join('');
+  $('stNote').textContent=a.length?'Tallet er det beste du har gjort: anslått 1RM (med kroppsvekten der du løfter den), flest reps eller lengste tid. Trykk på en øvelse for å se utviklingen.':'Når du har lagret en styrkeøkt, ser du utviklingen for hver øvelse her.';
+  $('stats').innerHTML=a.map(o=>`<button class="hrow strow" data-ex="${esc(o.it.ex)}"><span class="sn"><b>${esc(o.it.n)}</b><small>${o.n} ${o.n===1?'økt':'økter'} · sist ${dShort(o.d)}</small></span><span class="sv">${o.v?esc(bestTxt(o.m,o.v)):'–'}</span><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M3 2l7 8-7 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`).join('');
 }
-$('stats').addEventListener('click',e=>{const b=e.target.closest('[data-ex]'),it=b&&lastFor(b.dataset.ex);if(it)showExHist(it)});
+$('stats').addEventListener('click',e=>{const b=e.target.closest('[data-ex]'),it=b&&lastFor(b.dataset.ex);if(it)showExHist(it,null,false)});
 /* historikk for én øvelse: beste sett, utvikling og alle gangene */
-function showExHist(it,onClose){
-  const h=exHistory(it.ex),k=it.k,lbl=k==='w'?'Anslått 1RM':k==='b'?'Flest reps':'Lengste sett',unit=v=>bestTxt(k,v);
+function showExHist(it,onClose,vis=true){
+  const O=vis&&OVF(),e=O&&exOfItem(it),fs=O&&figStd(e),fig=fs&&O.har(fs.id);
+  const h=exHistory(it.ex),k=maales(it,h.flatMap(x=>x.it.sets)),lbl=MAALT[k],unit=v=>bestTxt(k,v);
   const pts=h.map(x=>({d:x.d,v:score(k,x.it.sets),it:x.it})).filter(p=>p.v>0);
   let body;
   if(!pts.length)body='<p class="xsum">Ingen tidligere økter med denne øvelsen ennå. Etter første gang ser du her hva du løftet, og hvordan det går framover.</p>';
   else{const best=pts.reduce((a,p)=>p.v>a.v?p:a,pts[0]);
     body=`<p class="xsum">${lbl}: <b>${unit(best.v)}</b> · ${dShort(best.d)}</p>`
       +(pts.length>1?`<div class="hchart"><svg id="hSvg" role="img" aria-label="${lbl} per økt"></svg><div class="hread" id="hRead"></div></div>`:'')
-      +h.slice().reverse().slice(0,12).map(x=>`<div class="hl"><span>${dShort(x.d)}</span><span>${esc(setsTxt(x.it,x.it.sets))}</span></div>`).join('')}
-  xsOpen(it.n,body,'',null,onClose||null);
+      +h.slice().reverse().map(x=>`<div class="hl"><span>${dShort(x.d)}</span><span>${esc(setsTxt(x.it,x.it.sets))}</span></div>`).join('')}
+  if(fig)body=`<button class="ovs" id="ovS" data-x="ov" aria-label="Stopp eller start bevegelsen"></button><p class="ovt">${esc(O.tip(fs.id))}${fs.id===e.id||fs.n===e.n?'':'<small>Figuren viser '+esc(fs.n)+', som ligner.</small>'}</p>`+body;
+  let sp=null;xsOpen(it.n,body,'',x=>{if(x==='ov'&&sp)sp.veksle()},onClose||null);
+  if(fig)sp=O.spill($('ovS'),fs.id,{mu:muOf(e).d,rolig:matchMedia('(prefers-reduced-motion:reduce)').matches});
   if(pts.length>1)histChart(pts,unit,lbl);
 }
 /* liten linjegraf: én serie, tidsakse, punkter som kan pekes på */
@@ -3542,23 +3674,26 @@ function histChart(pts,unit,lbl){
   svg.addEventListener('pointermove',near);svg.addEventListener('pointerdown',near);show(pts.length-1);
 }
 /* maler: navn, øvelser, sett, reps eller sekunder, og pause */
-let ed=null,ed0='';
-function editTpl(id){const t=id?tpls.find(x=>x.id===id):null;ed={id:t?t.id:'t'+Date.now().toString(36),name:t?t.name:'',...(t&&t.note?{note:t.note}:{}),...(t&&t.opt?{opt:true}:{}),...(t&&t.tags?{tags:t.tags}:{}),items:t?t.items.map(x=>({...x})):[],old:!!t};ed0=JSON.stringify(ed);renderEd()}
+let ed=null,ed0='',edT='';
+function editTpl(id){const t=id?tpls.find(x=>x.id===id):null;ed={id:t?t.id:'t'+Date.now().toString(36),name:t?t.name:'',...(t&&t.sec?{sec:t.sec}:{}),...(t&&t.etter?{etter:t.etter}:{}),...(t&&t.note?{note:t.note}:{}),...(t&&t.opt?{opt:true}:{}),...(t&&t.tags?{tags:t.tags}:{}),items:t?t.items.map(x=>({...x})):[],old:!!t};ed0=JSON.stringify(ed);edT=t&&malTxt(t);renderEd()}
 function renderEd(){
-  const rows=ed.items.map((x,k)=>{const e=exOfItem(x),t=e.k==='t';return `<div class="ted" data-k="${k}"><div class="tn"><b>${esc(e.n)}</b><button data-x="eu:${k}" aria-label="Flytt opp"${k?'':' disabled'}>↑</button><button data-x="ed:${k}" aria-label="Flytt ned"${k<ed.items.length-1?'':' disabled'}>↓</button><button data-x="er:${k}" aria-label="Fjern ${esc(e.n)}">✕</button></div>`
-    +`<div class="tv"><label>Sett <input data-t="sets" inputmode="numeric" value="${x.sets}"></label><label>${t?'Sekunder':'Reps'} <input data-t="v" inputmode="numeric" value="${x.v}"></label>${x.kg!=null?`<label>Vekt <input data-t="kg" inputmode="decimal" value="${x.kg?nf(Math.abs(x.kg)):''}"> kg</label>`:''}<label>Pause <input data-t="rest" inputmode="numeric" value="${x.rest}"> s</label></div></div>`}).join('');
-  xsOpen(ed.old?'Endre mal':'Ny mal',`<label class="fl">Navn<input id="edN" autocomplete="off" value="${esc(ed.name)}" placeholder="For eksempel Styrke A"></label>${rows}<button class="btn sec" data-x="add" style="margin-top:12px">+ Legg til øvelse</button>`,
+  const rows=ed.items.map((x,k)=>{const e=exOfItem(x),t=e.k==='t';return `<div class="ted" data-k="${k}"><div class="tn"><b>${esc(e.n)}${e.sd?' <small>per side</small>':''}${x.tip?'<small class="tt">'+esc(x.tip)+'</small>':''}</b><button data-x="eu:${k}" aria-label="Flytt opp"${k?'':' disabled'}>↑</button><button data-x="ed:${k}" aria-label="Flytt ned"${k<ed.items.length-1?'':' disabled'}>↓</button><button data-x="er:${k}" aria-label="Fjern ${esc(e.n)}">✕</button></div>`
+    +`<div class="tv"><label>Sett <input data-t="sets" inputmode="numeric" value="${x.sets}"></label><label>${t?'Sekunder':'Reps'} <input data-t="v" inputmode="numeric" value="${x.v}"></label><label>${e.as?'Avlastning':'Kg'} <input data-t="kg" inputmode="decimal" value="${x.kg?nf(Math.abs(x.kg)):''}" placeholder="–"></label><label>Pause <input data-t="rest" inputmode="numeric" value="${x.rest}"> s</label></div></div>`}).join('');
+  xsOpen(ed.old?'Endre mal':'Ny mal',`<label class="fl">Navn<input id="edN" autocomplete="off" value="${esc(ed.name)}" placeholder="For eksempel Styrke A"></label>${rows}${ed.items.some(x=>exOfItem(x).k==='w')?'<p class="xsum" style="margin-top:10px">Lar du kg stå tomt, foreslår Tråkk vekta ut fra forrige gang.</p>':''}<button class="btn sec" data-x="add" style="margin-top:12px">+ Legg til øvelse</button>`,
     `<button class="btn" data-x="save">Lagre malen</button>${ed.old?'<button class="btn del" data-x="del">Slett</button>':''}`,
     x=>{const [a,k]=x.split(':'),n=+k;
       if(a==='eu'||a==='ed'){const m=n+(a==='eu'?-1:1);[ed.items[n],ed.items[m]]=[ed.items[m],ed.items[n]];renderEd()}
       else if(a==='er'){ed.items.splice(n,1);renderEd()}
       else if(x==='add')pickEx(e=>{ed.items.push({ex:e.id,sets:3,v:tgV(defTg(e)),rest:defRest(e)});renderEd()},'Legg til øvelse',renderEd,ed.items.map(x=>({e:exOfItem(x),sets:+x.sets||0})));
-      else if(x==='save'){if(!ed.items.length)return toast('Legg til minst én øvelse');
-        const t={id:ed.id,name:ed.name.trim()||'Min mal',...(ed.note?{note:ed.note}:{}),...(ed.opt?{opt:true}:{}),items:ed.items.map(x=>({ex:x.ex,...(x.tip?{tip:x.tip}:{}),sets:Math.max(1,Math.min(12,+x.sets||3)),v:Math.max(1,+x.v||tgV(defTg(exOfItem(x)))||8),rest:Math.max(0,Math.min(600,+x.rest||0)),...(x.kg?{kg:x.kg}:{})})),...(ed.tags?{tags:ed.tags}:{})};
-        ed=null;xsClose();malNy(t);toast('Malen er lagret')}
+      else if(x==='save'){if(!ed.items.length)return toast('Legg til minst én øvelse');if($('xsB').querySelector('.ted input.bad'))return toast('Rett tallet som er merket. Pausen kan skrives som 90, 1:30 eller 2 min');
+        const t={id:ed.id,name:ed.name.trim()||'Min mal',...(ed.note?{note:ed.note}:{}),...(ed.opt?{opt:true}:{}),items:ed.items.map(x=>({ex:x.ex,...(x.over?{over:x.over}:{}),...(x.tip?{tip:x.tip}:{}),sets:Math.max(1,Math.min(12,+x.sets||3)),v:Math.max(1,+x.v||tgV(defTg(exOfItem(x)))||8),rest:Math.max(0,Math.min(600,+x.rest||0)),...(x.kg?{kg:x.kg}:{})})),...(ed.tags?{tags:ed.tags}:{})};
+        if(ed.etter)t.etter=ed.etter;if(ed.sec&&JSON.stringify(ed.items)===JSON.stringify(JSON.parse(ed0).items))t.sec=ed.sec;      // en varighet du har satt selv, gjelder til øvelsene endres
+        /* kom det en nyere versjon fra en annen enhet mens arket var åpent, og du bare endret navnet, beholdes øvelsene derfra */
+        const c=ed.old&&tpls.find(y=>y.id===ed.id);if(c&&malTxt(c)!==edT&&JSON.stringify(ed.items)===JSON.stringify(JSON.parse(ed0).items)){t.items=c.items;for(const k of ['note','etter','sec'])if(c[k])t[k]=c[k];else delete t[k]}
+        malLagre(t,undefined,()=>{ed=null;xsClose()})}
       else if(x==='del')malSlett(ed.id,()=>{ed=null;xsClose()})},
     ()=>{ed=null;xsClose()},
-    el=>{if(el.id==='edN')ed.name=el.value;else if(el.dataset.t){const r=el.closest('.ted');const x=ed.items[+r.dataset.k],v=pn(el.value)??0;x[el.dataset.t]=el.dataset.t==='kg'?v*(exOfItem(x).as?-1:1):Math.round(v)}},false,()=>!!ed&&JSON.stringify(ed)!==ed0);
+    el=>{if(el.id==='edN')ed.name=el.value;else if(el.dataset.t){const r=el.closest('.ted'),k=el.dataset.t,x=ed.items[+r.dataset.k],w=(k==='rest'||k==='v'&&exOfItem(x).k==='t'?ps:pn)(el.value),v=w??0;el.classList.toggle('bad',w==null&&!!el.value.trim());if(w!=null||!el.value.trim())x[k]=k==='kg'?v*(exOfItem(x).as?-1:1):Math.round(v)}},false,()=>!!ed&&JSON.stringify(ed)!==ed0);
 }
 
 /* ---- hente inn tidligere økter fra tekst ----
@@ -3573,7 +3708,8 @@ const readVal=t=>{const a=t.trim().match(LN_VAL),v=a?a[1]!=null?+a[1]*60+ +a[2]:
 /* «oppv. 40 kg × 8; 60 kg × 8, 8», «+10 kg × 6», «−20 kg × 6, 5», «1:20», «30 s per side», «80 kg × 15 (med belte)» */
 function readSets(t){
   const r={sets:[],note:''};
-  t=t.replace(/\s*\(([^()]+)\)$/,(m,a)=>{r.note=a.trim();return ''}).replace(/\s*per side$/i,()=>{r.sd=true;return ''});
+  for(let a;a=t.match(/\s*\(([^()]+)\)$/);t=t.slice(0,a.index)){const g=a[1].match(/^mål (\d{1,2}) [x×] (.+)$/i),v=g&&readVal(g[2]);if(v&&v.v)r.mal={n:+g[1],v:v.v};else if(r.note)return null;else r.note=a[1].trim()}
+  t=t.replace(/\s*per side$/i,()=>{r.sd=true;return ''});
   for(const g of t.split(';')){
     const m=g.trim().match(LN_SET);if(!m)return null;
     const kg=m[3]?+m[3].replace(',','.'):0,neg=!!kg&&!!m[2]&&m[2]!=='+';if(kg>1000)return null;
@@ -3643,7 +3779,7 @@ function blkItems(blocks,bad){
       if(q.neg&&!e.as){no('bare øvelser med avlastning kan ha minus foran vekta');continue}
       if(b.tpl)items.push({ex:e.id,sets:q.n,v:q.v,rest:q.rest??defRest(e)});
       else{const sets=q.sets.map(x=>({kg:e.as&&x.kg?-Math.abs(x.kg):x.kg,[vf]:x.v,...(x.w?{w:1}:{})})),w=sets.filter(x=>!x.w);
-        items.push({ex:e.id,n:e.n,k:e.k,g:e.g,sd:e.sd,wt:e.wt,as:e.as,f:e.f,rest:defRest(e),tg:{[vf]:Math.max(...(w.length?w:sets).map(x=>x[vf]))},sets,...(q.note?{note:q.note}:{})})}
+        items.push({ex:e.id,n:e.n,k:e.k,g:e.g,sd:e.sd,wt:e.wt,as:e.as,f:e.f,rest:defRest(e),tg:{[vf]:q.mal?q.mal.v:Math.max(...(w.length?w:sets).map(x=>x[vf]))},...(q.mal?{mg:1,...(q.mal.n!==w.length?{pn:q.mal.n}:{})}:{}),sets,...(q.note?{note:q.note}:{})})}
       if(r.o)used.add(r.o);
     }
     if(!items.length)bad.push({n:b.n,l:b.l,why:'ingen øvelser under'});
@@ -3660,7 +3796,7 @@ function impPreview(p){
     +p.bad.slice(0,6).map(b=>`<p class="xsum w">Linje ${b.n} er ikke med: ${esc(b.why)} («${esc(b.l.slice(0,60))}»)</p>`).join('')+(p.bad.length>6?`<p class="xsum w">Og ${p.bad.length-6} linjer til.</p>`:'');
 }
 async function impSave(p){
-  if(p.add.length){myEx.push(...p.add);store.set('strEx',myEx)}
+  if(p.add.length)exLegg(p.add);                                       // typen er lest ut av settene, så den følger med til de andre enhetene
   const same=(a,b)=>a.toLowerCase()===b.toLowerCase(),fresh=[];
   p.t.forEach((t,k)=>{const old=tpls.find(y=>same(y.name,t.name));if(old){old.items=t.items;old.ny=Date.now();delete old.sec;delete old.her}else fresh.push({id:'t'+Date.now().toString(36)+k,name:t.name,items:t.items,ny:Date.now()})});
   if(p.t.length){tpls.unshift(...fresh);saveTpls();pullMal(true)}
@@ -3703,15 +3839,17 @@ $('fImp').addEventListener('change',async e=>{
 
 /* ---- avslutning ---- */
 const RPE_L=['','Svært lett','Lett','Moderat','Litt hard','Hard','Hard','Svært hard','Svært hard','Ekstremt hard','Maks'];
+/* glemt å avslutte: økta slutter like etter siste sett */
+const qSlutt=t=>t&&Date.now()-t>15*60000?t+60000:Date.now();
 function strAsk(){
   if(!Q)return;stopSetTimer();
   const n=nSetsOf(Q.items),open=Q.items.reduce((a,it)=>a+it.sets.filter(s=>!s.t1).length,0),prs=Q.items.flatMap(it=>it.sets.filter(s=>s.pr&&s.t1).map(s=>it.n+' '+setTxt(it,s)));
-  const body=`<p class="xsum"><b>${fmt((Date.now()-Q.start)/1000)}</b> · <b>${n}</b> sett · <b>${fmtKg(volOf(Q.items))}</b> kg${n&&open?'<br>'+open+' sett er ikke krysset av og blir ikke lagret.':''}</p>`
+  const body=`<p class="xsum"><b>${fmt((qSlutt(Math.max(0,...Q.items.flatMap(it=>it.sets.map(s=>s.t1||0))))-Q.start)/1000)}</b> · <b>${n}</b> sett · <b>${fmtKg(volOf(Q.items))}</b> kg${n&&open?'<br>'+open+' sett er ikke krysset av og blir ikke lagret.':''}</p>`
     +(prs.length?'<p class="xsum">Nye rekorder: '+esc(prs.join(', '))+'</p>':'')
     +(n?`<div class="fl" style="margin:14px 0 0">Hvor hard var økta? (RPE)</div><div class="rpe" role="group" aria-label="RPE fra 1 til 10">${[1,2,3,4,5,6,7,8,9,10].map(v=>`<button data-x="rpe:${v}" class="${Q.rpe===v?'act':''}" aria-pressed="${Q.rpe===v}">${v}</button>`).join('')}</div><div id="rpeL">${Q.rpe?RPE_L[Q.rpe]:'Valgfritt'}</div>`:'<p class="xsum">Ingen sett er krysset av ennå, så det er ingenting å lagre.</p>');
   xsOpen('Avslutte økta?',body,(n?`<button class="btn" data-x="save">${S.auto&&S.key?'Lagre og last opp':'Lagre'}</button>`:'')+'<button class="btn sec" data-x="cont">Fortsett økta</button><button class="btn del" data-x="drop">Forkast</button>',
     (x,b)=>{
-      if(x.startsWith('rpe:')){Q.rpe=+x.slice(4);for(const e of $('xsB').querySelectorAll('.rpe button')){const on=e.dataset.x===x;e.classList.toggle('act',on);e.setAttribute('aria-pressed',on)}$('rpeL').textContent=RPE_L[Q.rpe];qSaveSoon();return}
+      if(x.startsWith('rpe:')){const v=+x.slice(4);Q.rpe=Q.rpe===v?null:v;for(const e of $('xsB').querySelectorAll('.rpe button')){const on=e.dataset.x==='rpe:'+Q.rpe;e.classList.toggle('act',on);e.setAttribute('aria-pressed',on)}$('rpeL').textContent=RPE_L[Q.rpe]||'Valgfritt';qSaveSoon();return}
       if(x==='save'){xsClose();strFinish()}
       else if(x==='cont')xsClose();
       else if(x==='drop'){if(n&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Trykk igjen for å forkaste';return}xsClose();strDrop()}});
@@ -3720,10 +3858,11 @@ async function strDrop(){Q=null;live(false);try{await DB.del('kv','strCurrent')}
 async function strFinish(){
   const q=Q;if(!q)return;
   const items=q.items.map(it=>({ex:it.ex,n:it.n,k:it.k,g:it.g,sd:it.sd,wt:it.wt,as:it.as,f:it.f,rest:it.rest,tg:it.tg,
+    ...(it.sets.some(s=>!s.w&&!s.t1)?{pn:it.sets.filter(s=>!s.w).length}:{}),       // hoppet du over noe, huskes hvor mange sett som var planlagt
     sets:it.sets.filter(s=>s.t1).map(s=>{const sg=s.sg||{},o={kg:s.kg??sg.kg??0,t0:s.t0,t1:s.t1};if(it.k==='t')o.secs=s.secs??sg.secs;else o.reps=s.reps??sg.reps;if(s.w)o.w=1;if(s.pr)o.pr=1;return o})})).filter(it=>it.sets.length);
   if(!items.length)return strDrop();
   const all=items.flatMap(it=>it.sets).sort((a,b)=>a.t1-b.t1);   // tidslinja for FIT-fila lages av laySets
-  let end=Date.now();const lastT=all[all.length-1].t1;if(end-lastT>15*60000)end=lastT+60000;   // glemt å avslutte: økta slutter like etter siste sett
+  const end=qSlutt(all[all.length-1].t1);
   const hr=q.hr.filter(x=>x.t>=q.start&&x.t<=end);
   const r={id:q.id,sport:'str',start:q.start,end,name:q.name,eventId:q.eventId,tpl:q.tpl,rpe:q.rpe||null,items,samples:hr,up:{state:S.auto&&S.key?'wait':'no'},dist:0,kj:0,
     dur:Math.round((end-q.start)/1000),nSets:all.length,vol:Math.round(volOf(items)),avgH:Math.round(avgNz(hr,x=>x.h)),maxH:maxOf(hr,x=>x.h)};
@@ -3733,10 +3872,12 @@ async function strFinish(){
   oktFerdig();renderHist();renderStrHome();
   if(S.auto&&S.key)uploadRide(r,true);else paintUp();
 }
+/* målet står bak settene når det ikke kan leses ut av dem: «60 kg × 6, 6, 6 (mål 3 × 8)». Da blir forslaget likt på alle enhetene */
+function maalTxt(it){const w=it.sets.filter(s=>!s.w),v=tgV(it.tg),n=it.pn||w.length,t=it.k==='t';return !w.length||!v||n===w.length&&Math.max(...w.map(s=>(t?s.secs:s.reps)||0))===v?'':' (mål '+n+' × '+(t?secTxt(v):v)+')'}
 /* beskrivelsen på intervals.icu: én linje per øvelse, så rekorder og summen */
 function strDesc(r){
   const prs=r.items.flatMap(it=>it.sets.filter(s=>s.pr).map(s=>it.n+' '+setTxt(it,s)));
-  return r.items.map(it=>it.n+': '+setsTxt(it,it.sets)).join('\n')+(prs.length?'\n\nNye rekorder: '+prs.join(', '):'')
+  return r.items.map(it=>it.n+': '+setsTxt(it,it.sets)+maalTxt(it)).join('\n')+(prs.length?'\n\nNye rekorder: '+prs.join(', '):'')
     +'\n\n'+[r.nSets+' sett',r.vol?fmtKg(r.vol)+' kg':'',r.rpe?'RPE '+r.rpe:''].filter(Boolean).join(' · ');
 }
 /* ---- de samme styrkeøktene på alle enhetene ----
@@ -3767,8 +3908,8 @@ function strPr(items,pr){let l=', '+pr+', ';for(const it of items)for(const s of
 /* klokkeslettene for settene står ikke i beskrivelsen. De som er kjent fra før, beholdes, og ellers får settene et i rekkefølge */
 function strTid(items,old,start){
   const pool=(old||[]).slice();let t=start;
-  return items.map(it=>{const i=pool.findIndex(o=>o.ex===it.ex),o=i<0?null:pool.splice(i,1)[0];
-    return {...it,...(o?{rest:o.rest,tg:o.tg,g:o.g,f:o.f}:{}),sets:it.sets.map((s,j)=>{const p=o&&o.sets[j];t=p&&p.t1||t+1000;return {...s,...(p&&p.t0?{t0:p.t0}:{}),t1:t}})}});
+  return items.map(({mg,...it})=>{const i=pool.findIndex(o=>o.ex===it.ex),o=i<0?null:pool.splice(i,1)[0];
+    return {...it,...(o?{rest:o.rest,g:o.g,f:o.f,...(mg?{}:{tg:o.tg,...(o.pn?{pn:o.pn}:{})})}:{}),sets:it.sets.map((s,j)=>{const p=o&&o.sets[j];t=p&&p.t1||t+1000;return {...s,...(p&&p.t0?{t0:p.t0}:{}),t1:t}})}});
 }
 const strTal=items=>({items,nSets:nSetsOf(items),vol:Math.round(volOf(items))});
 /* ny nøkkel: øktene som er hentet med den forrige, fjernes. Det som er logget her, blir */
@@ -3798,7 +3939,8 @@ async function strInn(L,t0,g){
     let m=hist.find(min);
     /* et annet vindu kan ha lagret den etter at dette ble åpnet */
     if(!m){all=all||await DB.all('rides');if(g!==strGen)return;m=hist.find(min)||all.find(min);if(m&&!hist.includes(m))hist.push(m)}
-    if(m&&(upBusy.has(m.id)||edBusy.has(m.id)||m.up&&m.up.ed||(strRort.get(m.id)||0)>=t0))continue;
+    if(m&&(upBusy.has(m.id)||edBusy.has(m.id)||(strRort.get(m.id)||0)>=t0))continue;
+    if(m&&m.up&&m.up.ed){if(!m.up.icuId){m.up={state:'ok',at:t0,tag:false,icuId:a.id,ed:m.up.ed};put.push(m);setTimeout(()=>pushEd(m.id),0)}continue}   // rettet her: opplastingen kom fram, men ikke svaret. Rettelsen gjelder
     if(m&&m.up&&m.up.icuId&&m.up.icuId!==a.id&&her.has(m.up.icuId))continue;           // lastet opp to ganger
     const id=ext?+ext[1]:st,x=icuRows(a.description);if(!m&&(!x||del.has(a.id)||del.has(String(id))||bl.some(b=>b.id===id)))continue;
     bl.push({a,m,id,st,x,rows:x?x.rows:[],tapt:[],n:0,l:'',t:id,name:a.name||'Styrkeøkt',rpe:a.icu_rpe||x&&x.rpe||null});
@@ -3844,7 +3986,7 @@ function strVis(ids){
   renderPlans();
   if(!Q||$('qList').contains(document.activeElement)&&document.activeElement.matches('input'))return;let ny=false;
   for(const it of Q.items){if(it.sets.some(s=>s.t1||s.kg!=null||s.reps!=null||s.secs!=null))continue;
-    const L0=lastFor(it.ex);if((L0?L0.start:0)!==(it.last?it.last.d:0)){foresla(it);ny=true}}
+    const f=JSON.stringify([it.last,it.sgTxt]);foresla(it);if(JSON.stringify([it.last,it.sgTxt])!==f)ny=true}
   if(ny){renderQ();qSaveSoon()}
 }
 
@@ -3854,39 +3996,52 @@ function strVis(ids){
    Det du har laget av egne øvelser, står i beskrivelsen av mappa, så type og muskler er like overalt.
    trakk.malUte: {del: maler som skal slettes på intervals.icu, bort: maler som bare er tatt bort her}. trakk.strAndre: styrkeøkter fra de andre mappene dine */
 const MALF='Tråkk',EGNE='Egne øvelser i Tråkk:',malUte=()=>({del:[],bort:[],...store.get('malUte',{})});
-let malAt=0,malGen=0,malBusy=null,malMer=false,malFeil=false,malN=0,malT=null,andre=store.get('strAndre',[]);const malRort=new Map(),malVekk=new Set();
+let malAt=0,malGen=0,malBusy=null,malMer=false,malFeil=false,malN=0,malT=null,andre=store.get('strAndre',[]);for(const t of andre)for(const e of t.add||[])varEx.set(e.id,e);      // varianter av øvelsene, som blir dine når økta startes
+const malRort=new Map(),malVekk=new Set(),malNei=new Set();
 const likt=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
-const malSek=t=>{const L=t.items.map(x=>[x,exById(x.ex)]);return L.length?300+Math.round(L.reduce((a,[x,e])=>a+(+x.sets||0)*((e&&e.k==='t'?x.v:x.v*4)*(e&&e.sd?2:1)+ +x.rest),0)/300)*300:0};
+/* «per side» på en øvelse som ellers gjøres med begge, står først i merknaden */
+const perSide=x=>/^per side(?![a-zæøå])/i.test(x.tip||'');
+const malSek=t=>{const L=t.items.map(x=>[x,exById(x.ex)]);return L.length?300+Math.round(L.reduce((a,[x,e])=>a+(+x.sets||0)*((e&&e.k==='t'?x.v:x.v*4)*(e&&e.sd||perSide(x)?2:1)+ +x.rest),0)/300)*300:0};
 /* malen som tekst. kort: pausen skrives bare når den er en annen enn den du ellers har */
-function malTxt(t,kort){return [...(t.note?[t.note.trim()]:[]),...t.items.map(x=>[x,exById(x.ex)]).filter(x=>x[1]).map(([x,e])=>'- '+e.n+' '+x.sets+'x'+x.v+(e.k==='t'?'s':'')+(x.kg?' '+String(Math.abs(x.kg)).replace('.',',')+' kg':'')+(kort&&+x.rest===defRest(e)?'':' pause '+(+x.rest||0)+' s')+(x.tip?' ('+x.tip+')':''))].join('\n')}
+function malTxt(t,kort){return [...(t.note?[t.note.trim()]:[]),...t.items.map(x=>[x,exById(x.ex)]).filter(x=>x[1]).map(([x,e])=>(x.over?x.over+'\n':'')+'- '+e.n+' '+x.sets+'x'+x.v+(e.k==='t'?'s':'')+(x.kg?' '+String(Math.abs(x.kg)).replace('.',',')+' kg':'')+(kort&&+x.rest===defRest(e)?'':' pause '+(+x.rest||0)+' s')+(x.tip?' ('+x.tip+')':'')),...(t.etter?[t.etter]:[])].join('\n')}
 const MAL_L=/^- (.+?) (\d{1,2})x(\d{1,4})(s)?(?: (\d+(?:,\d+)?) kg)?(?: pause (\d{1,3}) s)?(?: \((.*)\))?$/;
-/* teksten → {items, rest: linjene som ikke er øvelser, add: øvelser som må lages}. egen: teksten er fra mappa vår, så en ukjent øvelse der er laget på en annen enhet */
+/* teksten → {items, rest: linjene over den første øvelsen, etter: linjene etter den siste, alt: alle linjer som ikke er øvelser, add: øvelser som må lages}. En linje mellom to øvelser følger øvelsen under (over). egen: teksten er fra mappa vår, så en ukjent øvelse der er laget på en annen enhet */
 function malLes(txt,egen){
-  const names=exNames(),items=[],rest=[],add=[];
+  const names=exNames(),items=[],rest=[],alt=[],add=[];let ov=[];
   for(const l of String(txt||'').split(/\r?\n/)){
     const s=l.trim();if(!s)continue;const m=s.match(MAL_L);let x=null,e=m&&+m[2]<=12&&(exFind(m[1])||add.find(y=>likt(y.n,m[1])));
     if(!e){x=planLine(s,names);if(!x&&m&&egen){e={id:nameId(m[1]),n:m[1],k:m[4]?'t':'w',g:m[4]?'c':'s',sd:false,wt:!!(m[4]&&m[5]),as:false,f:[m[4]?5:65534,null],a:'',c:1};add.push(e)}}
     if(e)x={e,sets:+m[2],v:+m[3],kg:m[5]?+m[5].replace(',','.')*(e.as?-1:1):null,rest:m[6]!=null?+m[6]:null,tail:m[7]||''};
-    if(!x||!x.sets||!x.v){rest.push(s);continue}
+    if(!x||!x.sets){alt.push(s);(items.length?ov:rest).push(s);continue}
+    if(x.e.c&&!myEx.some(y=>y.id===x.e.id)&&!add.some(y=>y.id===x.e.id))add.push({...x.e,ny:Date.now()});
     const tip=x.tail.replace(/^\(([^()]*)\)$/,'$1').trim();
-    items.push({ex:x.e.id,sets:x.sets,v:x.v,rest:Math.min(600,x.rest??defRest(x.e)),...(x.kg?{kg:x.kg}:{}),...(tip?{tip}:{})});
+    items.push({ex:x.e.id,sets:x.sets,v:x.v||tgV(defTg(x.e)),rest:Math.min(600,x.rest??defRest(x.e)),...(x.kg?{kg:x.kg}:{}),...(tip?{tip}:{}),...(ov.length?{over:ov.join('\n')}:{})});ov=[];
   }
-  return {items,rest,add};
+  return {items,rest,etter:ov.join('\n'),alt,add};
 }
 const innebygd=t=>{const o=TPL0.find(x=>x.id===t.id),b=o&&tplOf(o);return !!o&&b.name===t.name&&malTxt(b)===malTxt(t)};
 const malUsendt=t=>t.wid?!!t.ny:!t.her&&!innebygd(t)&&t.items.length>0,malVent=()=>!!S.key&&(tpls.some(malUsendt)||malUte().del.length>0||myEx.some(e=>e.ny));
 /* en mal er laget eller endret her. før: den den erstatter */
-function malNy(t){const i=tpls.findIndex(y=>y.id===t.id),o=i>=0?tpls[i]:{};t={...t,...(o.wid?{wid:o.wid,r:o.r}:{}),...(o.fra?{fra:1}:{}),ny:Date.now()};if(i>=0)tpls[i]=t;else tpls.unshift(t);saveTpls();malVis();pullMal(true);return t}
+function malNy(t){const i=tpls.findIndex(y=>y.id===t.id),o=i>=0?tpls[i]:{};t={...t,...(o.wid?{wid:o.wid,r:o.r}:{}),...(o.fra?{fra:1}:{}),...(o.fs?{fs:o.fs}:{}),ny:Date.now()};if(i>=0)tpls[i]=t;else tpls.unshift(t);saveTpls();malVis();pullMal(true);return t}
+/* to maler skal ikke hete det samme: da velger du om den gamle skal erstattes */
+function malLagre(t,txt='Malen er lagret',ferdig=()=>{}){
+  const d=tpls.find(y=>y.id!==t.id&&likt(y.name,t.name)),lagr=(x,m=txt)=>{ferdig();malNy(x);toast(m)};if(!d)return lagr(t);      // ferdig: lukker arket. «Avbryt» gjør det ikke, så ingenting går tapt
+  if(!tpls.some(y=>y.id===t.id)&&malTxt(d)===malTxt(t)){ferdig();return toast('Du har alt malen «'+d.name+'»')}
+  sheet({title:'Erstatte malen «'+d.name+'»?',text:'Du har en mal med det navnet fra før.',ok:'Erstatt',alt:'Behold begge',no:'Avbryt',
+    onOk:()=>{const {id,...o}=t;if(tpls.some(y=>y.id===id))malBort(id);lagr({...o,id:d.id,...(d.opt?{opt:true}:{})})},onAlt:()=>{let k=2;while(tpls.some(y=>y.id!==t.id&&likt(y.name,t.name+' '+k)))k++;lagr({...t,name:t.name+' '+k},'Lagret som «'+t.name+' '+k+'»')}});
+}
 /* en styrkeøkt fra Planlegg blir en mal. false når det ikke er øvelser i den */
-function malAv(p,id){
-  const x=malLes(p.desc);if(!x.items.length)return false;const o=id&&tpls.find(t=>t.id===id),t={id:o?o.id:'t'+Date.now().toString(36),name:(p.name||'').trim()||'Min mal',...(x.rest.length?{note:x.rest.join('\n')}:{}),...(o&&o.opt?{opt:true}:{}),items:x.items,...(p.tags&&p.tags.length?{tags:p.tags}:{})};
-  if(p.sec&&p.sec!==malSek(t))t.sec=p.sec;malNy(t);return true}
+function malAv(p,id,ferdig){
+  const x=malLes(p.desc);if(!x.items.length)return false;exLegg(x.add);const o=id&&tpls.find(t=>t.id===id),t={id:o?o.id:'t'+Date.now().toString(36),name:(p.name||'').trim()||'Min mal',...(x.rest.length?{note:x.rest.join('\n')}:{}),...(o&&o.opt?{opt:true}:{}),items:x.items,...(x.etter?{etter:x.etter}:{}),...(p.tags&&p.tags.length?{tags:p.tags}:{})};
+  if(p.sec&&p.sec!==malSek(t))t.sec=p.sec;malLagre(t,o?'Malen er lagret. Økter som alt er planlagt, er som før':'Lagret som mal i Styrke'+(S.key?' og i biblioteket på intervals.icu':''),ferdig);return true}
+/* r: slik malen sto der da den ble slettet. Er den endret fra en annen enhet etterpå, blir den stående */
+function malBort(id,her){const t=tpls.find(x=>x.id===id);tpls=tpls.filter(x=>x.id!==id);if(t&&t.wid){const u=malUte();(her?u.bort:u.del).push(t.wid);if(!her){(u.r=u.r||{})[t.wid]=t.r;malVekk.add(t.wid)}store.set('malUte',u)}saveTpls()}
 /* sletting: ligger malen også på intervals.icu, velger du om den skal bort der */
 function malSlett(id,ferdig){
-  const t=tpls.find(x=>x.id===id);if(!t)return;
-  const bort=her=>{tpls=tpls.filter(x=>x.id!==id);if(t.wid){const u=malUte();(her?u.bort:u.del).push(t.wid);store.set('malUte',u);if(!her)malVekk.add(t.wid)}saveTpls();malVis();if(ferdig)ferdig();toast('Malen er slettet');if(t.wid&&!her)pullMal(true)};
+  const t=tpls.find(x=>x.id===id),der=!!(t&&t.wid);if(!t)return;
+  const bort=her=>{malBort(id,her);malVis();if(ferdig)ferdig();toast('Malen er slettet');if(!her)pullMal(true)};
   if(t.wid&&S.key)sheet({title:'Slette malen overalt?',text:'«'+t.name+'» ligger også i mappa «Tråkk» på intervals.icu, og er med på alle enhetene dine.',ok:'Slett overalt',red:'ok',alt:'Bare på denne enheten',no:'Avbryt',onOk:()=>bort(false),onAlt:()=>bort(true)});
-  else sheet({title:'Slette malen?',text:'«'+t.name+'» fjernes fra denne enheten.',ok:'Slett',red:'ok',no:'Avbryt',onOk:()=>bort(true)});
+  else sheet({title:'Slette malen?',text:'«'+t.name+'» fjernes fra denne enheten.',ok:'Slett',red:'ok',no:'Avbryt',onOk:()=>bort(der)});       // sendes malen mens arket er åpent, slettes den der også
 }
 function malVis(){renderStrHome();if(PL&&inPlan())PL.mal()}
 /* ny nøkkel: malene som er hentet med den forrige, fjernes. Det du har laget her, blir, men sendes ikke til en annen konto uten at du endrer det */
@@ -3897,11 +4052,11 @@ function malGlem(){malGen++;malAt=0;malFeil=false;malRort.clear();andre=[];for(c
 /* egne øvelser: «- Kabeldrag: smal: vekt · per side · øver rygg+skulder · figur som Sittende roing» */
 const gjettet=e=>e.id===nameId(e.n)&&!e.ny&&!e.lik&&!(e.mu&&e.mu.length);          // laget av et navn i en tekst: typen er bare antatt
 const exUsendt=e=>!!e.ny||!e.sky&&!gjettet(e);                                                          // laget før Tråkk delte dem, eller tatt ut av mappa
-function exLinje(e){const l=e.lik&&STR_EX.find(x=>x.id===e.lik);return '- '+e.n+': '+[{w:'vekt',b:'kroppsvekt',t:'tid'}[e.k],e.wt?'med vekt':'',e.as?'avlastning':'',e.sd?'per side':'',e.g==='c'?'kjerne':'styrke',e.mu&&e.mu.length?'øver '+e.mu.join('+'):'',l?'figur som '+l.n:''].filter(Boolean).join(' · ')}
+function exLinje(e){const l=e.lik&&STR_EX.find(x=>x.id===e.lik);return '- '+e.n+': '+[{w:'vekt',b:'kroppsvekt',t:'tid'}[e.k],e.wt?'med vekt':'',e.as?'avlastning':'',e.sd?'per side':'',e.g==='c'?'kjerne':'styrke',e.mu&&e.mu.length?'øver '+e.mu.join('+'):'',l?'figur som '+l.n:e.lik==='-'?'uten figur':''].filter(Boolean).join(' · ')}
 function exLes(l){
   const i=l.lastIndexOf(': '),n=l.slice(2,i).trim(),T=l.slice(i+2).split('·').map(x=>x.trim()),k={vekt:'w',kroppsvekt:'b',tid:'t'}[T[0]];if(!/^- /.test(l)||i<3||!n||!k)return null;
   const g=T.includes('kjerne')?'c':'s',mu=T.find(x=>/^øver /.test(x)),fig=T.find(x=>/^figur som /.test(x)),s=fig&&STR_EX.find(x=>likt(x.n,fig.slice(10)));
-  return {n,k,g,sd:T.includes('per side'),wt:T.includes('med vekt'),as:T.includes('avlastning'),f:[g==='c'?5:65534,null],...(mu?{mu:mu.slice(5).split('+').map(x=>x.trim()).filter(x=>/^[a-z]+$/.test(x))}:{}),...(s?{lik:s.id}:{})};
+  return {n,k,g,sd:T.includes('per side'),wt:T.includes('med vekt'),as:T.includes('avlastning'),f:[g==='c'?5:65534,null],...(mu?{mu:mu.slice(5).split('+').map(x=>x.trim()).filter(x=>/^[a-z]+$/.test(x))}:{}),...(s?{lik:s.id}:T.includes('uten figur')?{lik:'-'}:{})};
 }
 /* beskrivelsen av mappa → [teksten foran, linjene våre, teksten etter] */
 function exDel(desc){const L=String(desc||'').split(/\r?\n/),i=L.findIndex(l=>l.trim()===EGNE);if(i<0)return [L.join('\n').trim(),[],''];let j=i+1;while(j<L.length&&/^- /.test(L[j].trim()))j++;return [L.slice(0,i).join('\n').trim(),L.slice(i+1,j).map(l=>l.trim()),L.slice(j).join('\n').trim()]}
@@ -3922,9 +4077,10 @@ function exUt(desc){
 }
 
 const malStr=c=>!!c&&!!c.id&&/weight|strength/i.test(c.type||''),malSig=c=>[(c.name||'').trim(),String(c.description||'').replace(/\r/g,'').trim(),c.moving_time||0,(c.tags||[]).join()].join('\n');
+const malNavn=c=>malSig({name:c.name,description:c.description});      // navn og innhold: det som kjenner igjen en mal vi har sendt uten å få svar
 const malTid=c=>{const u=c.updated;return u?Date.parse(u+(/Z$|[+-]\d\d:?\d\d$/.test(u)?'':'Z')):0};
 /* økta der → malen her */
-const malFra=(c,x,o={})=>{const t={id:o.id||'w'+c.id,name:(c.name||'').trim()||'Styrkeøkt',...(x.rest.length?{note:x.rest.join('\n')}:{}),...(o.opt?{opt:true}:{}),items:x.items,...(c.tags&&c.tags.length?{tags:c.tags}:{}),wid:String(c.id),r:malSig(c),...(o.fra||!o.id?{fra:1}:{})};if(c.moving_time&&c.moving_time!==malSek(t))t.sec=c.moving_time;return t};
+const malFra=(c,x,o={})=>{const t={id:o.id||'w'+c.id,name:(c.name||'').trim()||'Styrkeøkt',...(x.rest.length?{note:x.rest.join('\n')}:{}),...(o.opt?{opt:true}:{}),items:x.items,...(x.etter?{etter:x.etter}:{}),...(c.tags&&c.tags.length?{tags:c.tags}:{}),wid:String(c.id),r:malSig(c),...(o.fra||!o.id?{fra:1}:{})};if(c.moving_time&&c.moving_time!==malSek(t))t.sec=c.moving_time;return t};
 /* henter og sender. nå: med en gang, ellers høyst hvert femte minutt. F, t0: mappene er alt hentet (av Planlegg), og når */
 function pullMal(nå,F,t0){
   if(!S.key)return Promise.resolve();if(malBusy){if(nå)malMer=true;return malBusy}if(!nå&&Date.now()-malAt<3e5)return Promise.resolve();
@@ -3938,11 +4094,12 @@ function pullMal(nå,F,t0){
 }
 const malReq=(p,m,b)=>icu(p,{method:m,...(b?{body:JSON.stringify(b),headers:{'Content-Type':'application/json'}}:{})}),nektet=e=>e.status>=400&&e.status<500&&![401,403,429].includes(e.status);
 async function malSynk(L,t0,g){
-  tpls=store.get('strTpl',null)||tpls;
+  if(!malFull)tpls=store.get('strTpl',null)||tpls;
   const egne=L.filter(f=>f&&f.type==='FOLDER'&&!f.owner),M=egne.filter(f=>f.name===MALF),C=new Map(M.flatMap(f=>f.children||[]).filter(malStr).map(c=>[String(c.id),c])),ferskt=w=>(malRort.get(w)||0)>=t0;let u=malUte();
   for(const w of u.del){
-    let her=false;if(C.has(w))try{await malReq('/workouts/'+w,'DELETE')}catch(e){if(!nektet(e))throw e;her=e.status!==404;if(her){malVekk.delete(w);log('Sletting av mal: '+e.message)}}
-    if(g!==malGen)return;C.delete(w);malRort.set(w,Date.now());u=malUte();u.del=u.del.filter(x=>x!==w);if(her)u.bort.push(w);store.set('malUte',u);
+    let her=false;const c0=C.get(w);if(c0&&u.r&&u.r[w]&&malSig(c0)!==u.r[w]){u=malUte();u.del=u.del.filter(x=>x!==w);delete (u.r||{})[w];store.set('malUte',u);malVekk.delete(w);toast('«'+c0.name+'» er endret på en annen enhet, og er beholdt');continue}
+    if(c0)try{await malReq('/workouts/'+w,'DELETE')}catch(e){if(!nektet(e)&&e.status!==403)throw e;her=e.status!==404;if(her){malVekk.delete(w);log('Sletting av mal: '+e.message)}}
+    if(g!==malGen)return;C.delete(w);malRort.set(w,Date.now());u=malUte();u.del=u.del.filter(x=>x!==w);if(u.r)delete u.r[w];if(her)u.bort.push(w);store.set('malUte',u);
   }
   if(!M[0]){for(const e of myEx)delete e.sky}else if(!ferskt('mappa'))exInn(M[0].description);
   /* det som er endret eller borte på intervals.icu */
@@ -3952,35 +4109,37 @@ async function malSynk(L,t0,g){
     const c=C.get(t.wid);C.delete(t.wid);
     if(!c){const {wid,r,...o}=t;if(!M.length)ut.push({...o,her:1});else if(t.ny)ut.push(o);continue}      // hele mappa er borte: malene blir her. Bare denne er borte: den slettes her også, men ikke hvis du har endret den siden
     if(malSig(c)===t.r||t.ny&&!(malTid(c)>t.ny)){ut.push(t);continue}                                     // endret begge steder: det som er gjort sist, gjelder
-    const x=les(c);if(x.items.length)ut.push(malFra(c,x,t));
+    const x=les(c);if(x.items.length)ut.push(malFra(c,x,t));if(t.ny)toast('«'+t.name+'» er også endret på en annen enhet. Den versjonen gjelder');
   }
   tpls=ut;
   /* det som er nytt der */
   for(const [w,c] of C){
     if(ferskt(w)||u.bort.includes(w))continue;const x=les(c);if(!x.items.length)continue;
-    const n=malFra(c,x),i=tpls.findIndex(t=>!t.wid&&likt(t.name,n.name)&&(innebygd(t)||malTxt(t)===malTxt(n)));if(i>=0){tpls[i]=malFra(c,x,tpls[i]);continue}
+    const n=malFra(c,x),f=tpls.findIndex(t=>!t.wid&&t.fs&&t.fs===malNavn(c));if(f>=0&&malTxt(tpls[f])!==malTxt(n)){const {fs,...t}=tpls[f];tpls[f]={...t,wid:n.wid,r:n.r};continue}     // sendt herfra uten at svaret kom fram, og endret siden
+    const i=tpls.findIndex(t=>!t.wid&&likt(t.name,n.name)&&(innebygd(t)||malTxt(t)===malTxt(n)));if(i>=0){tpls[i]=malFra(c,x,tpls[i]);continue}
     const d=tpls.find(t=>!t.wid&&likt(t.name,n.name));if(d){let k=2;while(tpls.some(t=>likt(t.name,d.name+' '+k)))k++;d.name+=' '+k}      // to ulike maler med samme navn: begge blir med
     ny.push(n);
   }
   tpls.unshift(...ny);if(JSON.stringify(tpls)!==før)saveTpls();
-  andre=egne.filter(f=>f.name!==MALF).flatMap(f=>(f.children||[]).filter(malStr).map(c=>{const x=malLes(c.description);return x.items.length&&!x.rest.length?{id:'b'+c.id,name:(c.name||'').trim()||'Styrkeøkt',mappe:f.name,items:x.items}:null}).filter(Boolean));store.set('strAndre',andre);
+  andre=egne.filter(f=>f.name!==MALF).flatMap(f=>(f.children||[]).filter(malStr).map(c=>{const x=malLes(c.description);return x.items.length&&!x.alt.length?{id:'b'+c.id,name:(c.name||'').trim()||'Styrkeøkt',mappe:f.name,items:x.items,...(x.add.length?{add:x.add.map(({ny,...e})=>e)}:{})}:null}).filter(Boolean));store.set('strAndre',andre);
   malVis();if(ny.length&&STR()&&!isHome()&&!Q)toast(ny.length+(ny.length===1?' mal er':' maler er')+' hentet fra intervals.icu');
   /* det som er nytt her */
-  const send=tpls.filter(malUsendt).map(t=>t.id),ex=M[0]||send.length||myEx.some(e=>e.ny)?exUt(M[0]&&M[0].description):null;if(!send.length&&!ex)return;
+  let feil=null,ex=null;const send=tpls.filter(malUsendt).map(t=>t.id);ex=M[0]||send.length||myEx.some(e=>e.ny)?exUt(M[0]&&M[0].description):null;if(!send.length&&!ex)return;
   let f=M[0];
   if(!f){f=await malReq('/folders','POST',{type:'FOLDER',name:MALF,description:ex?ex.txt:'Økter lagret fra Tråkk'});if(!f||!f.id)throw new Error('intervals.icu lagde ikke mappa til malene')}
-  else if(ex)await malReq('/folders/'+f.id,'PUT',{name:MALF,description:ex.txt});
+  else if(ex)try{await malReq('/folders/'+f.id,'PUT',{name:MALF,description:ex.txt})}catch(e){if(!nektet(e))throw e;ex=null;log('Egne øvelser: '+e.message)}
   if(g!==malGen)return;
   if(ex){for(const [e,n] of ex.ut){e.sky=1;if(e.ny===n)delete e.ny}store.set('strEx',myEx);malRort.set('mappa',Date.now())}
   for(const id of send){
-    const t=tpls.find(x=>x.id===id);if(!t||!malUsendt(t))continue;const n=t.ny,w=t.wid,b={name:t.name,description:malTxt(t),moving_time:t.sec||malSek(t),...(w||t.tags?{tags:t.tags||[]}:{})};let c;
+    const t=tpls.find(x=>x.id===id);if(!t||!malUsendt(t))continue;const n=t.ny,w=t.wid,b={name:t.name,description:malTxt(t),moving_time:t.sec||malSek(t),...(w||t.tags?{tags:t.tags||[]}:{})};let c;malNei.delete(id);if(!w){t.fs=malNavn(b);saveTpls()}
     try{c=w?await malReq('/workouts/'+w,'PUT',b):[].concat(await malReq('/workouts/bulk','POST',[{folder_id:f.id,type:'WeightTraining',...b}]))[0]}
-    catch(e){if(!nektet(e))throw e;log('Malen «'+t.name+'» ble ikke tatt imot: '+e.message);const x=tpls.find(y=>y.id===id);if(x&&e.status===404&&w){delete x.wid;delete x.r;saveTpls();malMer=true}continue}
+    catch(e){if(e.status>=500){feil=e;continue}if(!nektet(e))throw e;malNei.add(id);log('Malen «'+t.name+'» ble ikke tatt imot: '+e.message);const x=tpls.find(y=>y.id===id);if(x&&e.status===404&&w){delete x.wid;delete x.r;saveTpls();malMer=true}continue}
     if(g!==malGen)return;const nr=w||c&&c.id&&String(c.id);if(!nr)throw new Error('intervals.icu ga ikke malen et nummer');malRort.set(nr,Date.now());
     const x=tpls.find(y=>y.id===id);if(!x){if(!w){const u=malUte();u.del.push(nr);store.set('malUte',u);malMer=true}continue}           // slettet her imens
-    x.wid=nr;x.r=malSig(c&&c.description!=null?c:b);if(x.ny===n)delete x.ny;else malMer=true;saveTpls();
+    delete x.fs;x.wid=nr;x.r=malSig(c&&c.description!=null?c:b);if(x.ny===n)delete x.ny;else malMer=true;saveTpls();
     const fv=store.get('fav',[]),k=fv.indexOf('m-'+id);if(k>=0){fv[k]='w'+nr;store.set('fav',fv)}
   }
+  if(feil)throw feil;                // tjenesten feilet for én mal. De andre er sendt, og denne prøves igjen
 }
 addEventListener('storage',e=>{if(e.key==='trakk.strTpl'&&e.newValue){tpls=store.get('strTpl',tpls);malVis()}else if(e.key==='trakk.strEx'&&e.newValue)myEx=store.get('strEx',myEx)});
 
@@ -4001,24 +4160,25 @@ function renderFx(){
     '<button class="btn" data-x="save">Lagre</button>',
     x=>{const [a,i,j]=x.split(':'),it=fx.items[i],s=it&&it.sets[j];
       if(x==='save')return fixSave();
-      if(a==='rpe')fx.rpe=+i;else if(a==='w'){if(s.w)delete s.w;else s.w=1}else if(a==='d')it.sets.splice(j,1);
+      if(a==='rpe')fx.rpe=fx.rpe===+i?null:+i;else if(a==='w'){if(s.w)delete s.w;else s.w=1}else if(a==='d')it.sets.splice(j,1);
       else if(a==='n'){const l=it.sets[it.sets.length-1];it.sets.push({kg:l.kg||0,[it.k==='t'?'secs':'reps']:l.secs??l.reps})}
       renderFx()},
     fxLukk,
-    el=>{if(el.id==='fxN'){fx.name=el.value;return}if(!el.dataset.q)return;const [i,j,f]=el.dataset.q.split(':'),it=fx.items[i],v=pn(el.value.replace(/^\s*[-−–+]/,''));
+    el=>{if(el.id==='fxN'){fx.name=el.value;return}if(!el.dataset.q)return;const [i,j,f]=el.dataset.q.split(':'),it=fx.items[i],v=(f==='secs'?ps:pn)(el.value.replace(/^\s*[-−–+]/,'')),bad=v==null&&!!el.value.trim();
+      el.classList.toggle('bad',bad);if(bad){it.sets[j].bad=f;return}if(it.sets[j].bad===f)delete it.sets[j].bad;
       it.sets[j][f]=v==null?null:f!=='kg'?Math.round(v):it.as&&v?-v:v},false,fxNy);
 }
 async function fixSave(){
   const m=hist.find(x=>x.id===fx.id);if(!m||!done||done.id!==fx.id||!fxNy())return fxLukk();
   const il=fx.items.filter(it=>it.sets.length);if(!il.length)return toast('Økta må ha minst ett sett. Vil du ha den bort, velger du «Slett»');
-  for(const it of il)for(const s of it.sets){const vf=it.k==='t'?'secs':'reps';if(s[vf]>0)continue;
-    toast(vf==='secs'?'Skriv inn tida i sekunder':'Skriv inn antall reps');const el=$('xsB').querySelector(`[data-q="${fx.items.indexOf(it)}:${it.sets.indexOf(s)}:${vf}"]`);if(el)el.focus();return}
-  const foer=strHist().filter(x=>x.id!==m.id&&x.start<m.start),items=il.map(({o,...it})=>{
-    let t=m.start;const n={...it,sets:it.sets.map(s=>{t=s.t1||t+1;return {...s,kg:s.kg||0,t1:t}})},gml=done.items[o];if(strSig([n])===strSig([gml]))return n;
+  for(const it of il)for(const s of it.sets){const vf=s.bad||(it.k==='t'?'secs':'reps');if(!s.bad&&s[vf]>0)continue;
+    toast(s.bad?(vf==='secs'?'Skriv tida som 45 eller 1:30':'Skriv et tall'):vf==='secs'?'Skriv inn tida i sekunder':'Skriv inn antall reps');const el=$('xsB').querySelector(`[data-q="${fx.items.indexOf(it)}:${it.sets.indexOf(s)}:${vf}"]`);if(el)el.focus();return}
+  const foer=strHist().filter(x=>x.id!==m.id&&x.start<m.start),alt={},items=il.map(({o,...it})=>{
+    let t=m.start;const n={...it,sets:it.sets.map(s=>{t=s.t1||t+1;return {...s,kg:s.kg||0,t1:t}})},gml=done.items[o];if(strSig([n])===strSig([gml])){(alt[it.ex]=alt[it.ex]||[]).push(...n.sets);return n}
     /* rekordene i øvelsen vurderes på nytt mot øktene før denne */
-    const h=foer.flatMap(x=>x.items.filter(y=>y.ex===it.ex)).flatMap(y=>y.sets),alt=[];for(const s of n.sets){delete s.pr;if(h.length&&!s.w&&isPr(n,s,[...h,...alt]))s.pr=1;alt.push(s)}
+    const h=foer.flatMap(x=>x.items.filter(y=>y.ex===it.ex)).flatMap(y=>y.sets),p=alt[it.ex]=alt[it.ex]||[];for(const s of n.sets){delete s.pr;if(h.length&&!s.w&&isPr(n,s,[...h,...p]))s.pr=1;p.push(s)}
     return n});
-  Object.assign(m,{name:fx.name.trim()||m.name,rpe:fx.rpe,...strTal(items)});if(m.up&&m.up.state==='ok'&&m.up.icuId)m.up={...m.up,ed:Date.now()};
+  Object.assign(m,{name:fx.name.trim()||m.name,rpe:fx.rpe,...strTal(items)});if(m.up&&(m.up.state!=='no'||upBusy.has(m.id)))m.up={...m.up,ed:Date.now()};
   fxLukk();
   try{await DB.put('rides',m)}catch(e){log('Lagring: '+e.message);toast('Kunne ikke lagre i nettleseren');return}
   done={...m,samples:done.samples};showRide();renderPlans();toast('Økta er rettet');
@@ -4041,10 +4201,9 @@ async function pushEd(id){
   if(m.up.ed&&m.up.ed!==ed)await pushEd(id);          // rettet en gang til mens den første ble sendt
 }
 $('bRepeat').addEventListener('click',()=>{if(!done||done.sport!=='str')return;if(Q){toast('Du har allerede en styrkeøkt i gang');return}
-  strStart({name:done.name,tpl:done.tpl||null,items:done.items.map(it=>qItem(exOfItem(it),{sets:it.sets.filter(s=>!s.w).length||it.sets.length,v:tgV(it.tg),rest:it.rest}))})});
+  strStart({name:done.name,tpl:done.tpl||null,items:qItems(done.items.map(it=>[{...exOfItem(it),...(it.sd?{sd:true}:{})},{sets:it.pn||it.sets.filter(s=>!s.w).length||it.sets.length,v:tgV(it.tg),rest:it.rest}]))})});
 $('bMkTpl').addEventListener('click',()=>{if(!done||done.sport!=='str')return;
-  malNy({id:'t'+Date.now().toString(36),name:done.name,items:done.items.map(it=>({ex:it.ex,sets:it.sets.filter(s=>!s.w).length||it.sets.length,v:tgV(it.tg)||tgV(defTg(exOfItem(it))),rest:it.rest??defRest(exOfItem(it))}))});
-  toast('Lagret som mal: '+done.name)});
+  malLagre({id:'t'+Date.now().toString(36),name:done.name,items:done.items.map(it=>({ex:it.ex,sets:it.pn||it.sets.filter(s=>!s.w).length||it.sets.length,v:tgV(it.tg)||tgV(defTg(exOfItem(it))),rest:it.rest??defRest(exOfItem(it)),...(it.sd&&!exOfItem(it).sd?{tip:'per side'}:{})}))},'Lagret som mal: '+done.name)});
 
 /* ---------- faner ---------- */
 /* ruller fanene opp under topplinja, så innholdet i fanen er det du ser */

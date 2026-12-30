@@ -1,6 +1,6 @@
 # Neste versjon
 
-Samleliste for det som skal gjøres etter 1.1.8. Nye ting legges til under «Innboks» og flyttes når de er avklart.
+Samleliste for det som skal gjøres etter 1.1.9. Nye ting legges til under «Innboks» og flyttes når de er avklart.
 
 ## Skal gjøres
 
@@ -48,7 +48,6 @@ Må på plass før del 2 bygges:
 Ting som dukker opp underveis.
 
 - Lab (beta): finne lignende økter på intervals.icu og sammenligne dem, og senere følge utviklingen ved fast watt eller fart, med puls, VE og løpsøkonomi. Regelbasert, og sier fra når det er for få økter
-- Strekfigurer som viser øvelsene: prøve med tre øvelser først
 - Laktat per drag: intervals.icu kan ha egne felt på intervaller. Sjekke om verdiene kan ligge der
 
 ## Venter
@@ -59,6 +58,13 @@ Ting som dukker opp underveis.
 - Planer som tilpasser seg form, søvn og HRV
 - Innlogging og sikkerhetskopi
 - Ferie fra midt i en uke til midt i neste, i en plan som er lagt inn delvis: «Skyv alt» flytter bare ukedagene du går glipp av. Legger du inn resten av planen etterpå, kan to like økter havne på samme dag. Avventer: tilpassing dag for dag dekker det meste
+
+## Ferdig i 1.1.9
+
+- Strekfigurer i bevegelse for alle de 89 øvelsene, med et kort råd om utførelsen. Egne øvelser låner figuren til den de ligner på
+- Styrke er gått gjennom av flere: forslagene til neste gang, rekorder, retting av økter og maler på flere enheter er strammet opp
+- De vanlige måtene å skrive en øvelse på blir forstått, også i økter fra intervals.icu
+- Planlegging: skriv eller lim inn øvelser, varighet som følger øvelsene, like økter endres samlet, færre sett i lette uker, og varsel om tung beinstyrke på feil dag
 
 ## Ferdig i 1.1.8
 

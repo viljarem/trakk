@@ -36,7 +36,7 @@ module.exports=({open,ok,txt,settle,waitFor,decodeFit,saveDownload})=>({
     /* statistikk */
     ok(await p.evaluate(()=>document.getElementById('p-stat').classList.contains('act'))&&await txt(p,'toast')==='3 økter er lagt inn','statistikken åpnes når øktene er lagt inn',await txt(p,'toast'));
     const st=async n=>(await p.innerText('#stats button:has-text("'+n+'")')).replace(/\s+/g,' ').trim();
-    ok(await st('Knebøy')==='Knebøy 2 økter · sist 10. feb. 2023 96,5 kg'&&await st('Planke')==='Planke 2 økter · sist 10. feb. 2023 1:10'&&/ 6 reps$/.test(await st('Pull-ups')),'beste resultat per øvelse, uten oppvarming',[await st('Knebøy'),await st('Planke')].join(' | '));
+    ok(await st('Knebøy')==='Knebøy 2 økter · sist 10. feb. 2023 96,5 kg'&&await st('Planke')==='Planke 2 økter · sist 10. feb. 2023 1:10'&&/ 7\d kg$/.test(await st('Pull-ups')),'beste resultat per øvelse, uten oppvarming. Avlastning regnes mot kroppsvekten',[await st('Knebøy'),await st('Planke'),await st('Pull-ups')].join(' | '));
     await p.click('#stats button:has-text("Knebøy")');
     ok(await tx('#xsT')==='Knebøy'&&(await p.$$('#hSvg circle')).length===2&&/82,5 kg × 5, 4 \(med belte\)/.test(await p.innerText('#xsB'))&&/oppv\. 40 kg × 8; 80 kg × 5, 5/.test(await p.innerText('#xsB')),'et trykk viser graf og alle gangene',(await p.innerText('#xsB')).replace(/\s+/g,' '));
     await p.click('#xs [data-x=close]');
@@ -67,7 +67,7 @@ module.exports=({open,ok,txt,settle,waitFor,decodeFit,saveDownload})=>({
     await paste('Mal: Avlastet\nKnebøy: 1 × 5\nPull-ups med avlastning: 2 × 6\nMarkløft: 1 × 8\n\n1.3.2023 Avlastet\nMarkløft: 142,5 kg × 12\n\n'+dag+' Avlastet\nKnebøy: 80 kg × 5\nPull-ups med avlastning: −20 kg × 6, 6');await save();
     await p.click('.tabs [data-t=okter]');await p.click('#slist .card:has-text("Avlastet") [data-st]');
     ok(/Prøv 82,5 kg/.test(await tx('.qx[data-i="0"] .qsub'))&&/−20 kg × 6, 6 · Prøv mindre avlastning/.test(await tx('.qx[data-i="1"] .qsub')),'ny økt foreslår mer vekt, eller mindre avlastning',await tx('.qx[data-i="1"] .qsub'));
-    ok(await tx('.qx[data-i="2"] .qsub')==='Sist 1. mars 2023: 142,5 kg × 12'&&await p.getAttribute(row(2,0)+' [data-f=kg]','placeholder')==='142,5','er det over åtte uker siden sist, foreslås ingen økning',await tx('.qx[data-i="2"] .qsub'));
+    ok(await tx('.qx[data-i="2"] .qsub')==='Sist 1. mars 2023: 142,5 kg × 12 · Prøv 140 kg'&&await p.getAttribute(row(2,0)+' [data-f=kg]','placeholder')==='140','er det over åtte uker siden sist, begynner du ti prosent lettere, regnet om til antall reps nå',await tx('.qx[data-i="2"] .qsub'));
     ok(await tx('.qx[data-i="1"] .hd span:nth-child(3)')==='−kg'&&await p.getAttribute(row(1,0)+' [data-f=kg]','placeholder')==='20'&&await tx(row(1,0)+' .qp')==='−20 × 6','avlastningen skrives uten fortegn');
     const cut=[];for(const w of [360,375,390]){await p.setViewportSize({width:w,height:740});cut.push(...await p.$$eval('.qrow:not(.hd) .qp',a=>a.filter(e=>e.scrollWidth>e.clientWidth).map(e=>innerWidth+': '+e.textContent)))}
     await p.setViewportSize({width:1280,height:900});ok(!cut.length,'forrige sett får plass på vanlige telefoner',cut.join(' | '));

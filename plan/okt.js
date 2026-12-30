@@ -13,7 +13,7 @@ function open(o){
   C=o.ctx;H=o.host;const e=o.ev,txt=e.desc||'';
   B={o,e,sport:o.sport,type:e.type||K.SPORT[o.sport].type,date:o.noDate?null:e.date,name:e.name||'',named:false,items:[],rows:[],note:'',odd:[],pool:o.pool||25,poolY:false,txt,
     tag:null,tagOwn:false,carbs:e.carbs||null,indoor:!!e.indoor,sec:e.sec||0,dist:e.dist||0,secOwn:!!e.sec&&!o.fresh,sel:null,more:false,asText:false,q:'',undo:[],last:'',lastT:0,warn:''};
-  if(o.sport==='str')B.rows=K.strParse(txt,readEx);
+  if(o.sport==='str'){B.rows=K.strParse(txt,readEx);if(B.secOwn&&[strLen(),K.strSec(B.rows)].includes(B.sec))B.secOwn=false}        // en varighet som er regnet ut av øvelsene, følger dem
   else{read(txt);if(!K.hasSteps(B.items)&&txt.trim()&&!o.fresh)B.asText=true}
   if(!o.fresh){
     if(e.doc&&o.sport!=='str'&&K.hasSteps(B.items)){const d=K.docDiff(B.items,e.doc);
@@ -50,12 +50,12 @@ const th=()=>B.o.th,cfg=()=>B.o.cfg,css=()=>{const s=th().swim;return s&&s.s?100
 const text=()=>K.write({pool:B.sport==='swim'?B.pool:null,poolY:B.poolY,note:B.note,items:B.items},{sport:B.sport,css:css()});
 const desc=()=>B.sport==='str'?K.strWrite(B.rows):B.txt!=null?B.txt:text();
 const meas=()=>K.measure(B.items,B.sport,th(),cfg());
-const exs=()=>B.rows.filter(r=>r.txt==null);
+const exs=()=>B.rows.filter(r=>r.txt==null),strLen=()=>K.strSec(B.rows,r=>C.defRest(C.exById(r.ex)||{g:'s'}));
 const autoN=()=>B.sport==='str'?'Styrke':K.hasSteps(B.items)?K.autoName(B.items,B.sport,th(),cfg()):K.SPORT[B.sport].n;
 const autoT=()=>B.sport!=='str'&&K.hasSteps(B.items)?K.tagOf(meas().z):null;
 const tagNow=()=>B.tagOwn?B.tag:autoT();
 const nameNow=()=>B.named&&B.name.trim()?K.tidy(B.name,B.e.name):autoN();
-const lenNow=()=>B.sport==='str'?(B.secOwn?B.sec:K.strSec(B.rows)):K.hasSteps(B.items)?meas().sec:B.sec;
+const lenNow=()=>B.sport==='str'?(B.secOwn?B.sec:strLen()):K.hasSteps(B.items)?meas().sec:B.sec;
 /* steget på en plass: 'i' er rad i, 'i.j' er steg j i en gjentakelse */
 const at=p=>{const [i,j]=String(p).split('.').map(Number),x=B.items[i];return x&&!isNaN(j)?x.steps&&x.steps[j]:x};
 const edited=()=>{B.txt=null;B.odd=[]};                // radene er endret, så teksten skrives på nytt
@@ -165,8 +165,8 @@ function side(){
   ${B.sport==='swim'?`<div class="fr"><span>Basseng</span>${seg('pool',[['25','25 m'],['50','50 m'],...(B.pool!==25&&B.pool!==50?[[B.pool,B.pool+(B.poolY?' y':' m')]]:[])],B.pool,'Bassenglengde')}</div>`:''}
   ${B.sport==='ride'||B.sport==='run'?`<label class="fr chk"><span>${B.sport==='ride'?'Inne på rulla':'Inne på mølla'}</span><input type="checkbox" class="sw" data-f="indoor"${B.indoor?' checked':''}></label>`:''}
   <div class="fr"><span>Merke</span>${seg('tag',K.TAGS.map(x=>[x,cap(x)]),t||'','Merke')}</div>
-  <p class="hint">${B.tagOwn?(t?'Du har valgt merket selv.'+(autoT()&&autoT()!==t?` <button class="lnk" data-a="tag:auto">Bruk forslaget: ${autoT()}</button>`:''):'Ikke merket.'+(autoT()?` <button class="lnk" data-a="tag:auto">Bruk forslaget: ${autoT()}</button>`:'')):has?'Foreslått ut fra tiden i hver sone.':str?'Merk økta, så kommer den med i statistikken.':'Merket foreslås når økta har steg.'}</p>
-  ${str?`<div class="fr"><span>Varighet</span>${stp('sec',sec?K.hm(sec):'–','Varighet')}</div>`:''}
+  <p class="hint">${B.tagOwn?(t?'Du har valgt merket selv.'+(autoT()&&autoT()!==t?` <button class="lnk" data-a="tag:auto">Bruk forslaget: ${autoT()}</button>`:''):'Ikke merket.'+(autoT()?` <button class="lnk" data-a="tag:auto">Bruk forslaget: ${autoT()}</button>`:'')):has?'Foreslått ut fra tiden i hver sone.':str?'Merk økta, så kommer den med i statistikken. Styrke er ikke med i belastningen.':'Merket foreslås når økta har steg.'}</p>
+  ${str?`<div class="fr"><span>Varighet</span>${stp('sec',sec?K.hm(sec):'–','Varighet')}</div>${B.secOwn&&exs().length&&B.sec!==strLen()?`<p class="hint">Du har satt varigheten selv. <button class="lnk" data-a="sec:auto">Bruk forslaget: ${K.hm(strLen())}</button></p>`:''}`:''}
   ${long?`<div class="fr"><span>Karbohydrat</span>${stp('carbs',(B.carbs||0)+' g/t','Karbohydrat i timen')}</div><p class="hint">Over 90 minutter: 30–60 g i timen. Over to og en halv time: opp mot 90 g.</p>`:''}
   </div>
   ${str||B.asText?'':`<div class="card2"><label class="nt"><span>Notat</span><textarea data-f="note" rows="3" placeholder="Hva er målet med økta?">${esc(B.note)}</textarea></label></div>`}
@@ -175,16 +175,19 @@ function side(){
 
 /* ---------- styrke ---------- */
 function strHtml(){
-  const X=exs(),load=FG.cover(X.map(x=>({e:C.exById(x.ex)||{id:x.ex},sets:+x.sets||0}))),miss=['rygg','bryst','skulder','forlar','baklar','sete','mage'].filter(k=>!(load[k]>=1)),T=C.tpls();
+  const X=exs(),load=FG.cover(X.map(x=>({e:C.exById(x.ex)||{id:x.ex},sets:+x.sets||0})),C.muOf),miss=['rygg','bryst','skulder','forlar','baklar','sete','legg','mage'].filter(k=>!(load[k]>=1)),T=C.tpls();
   return `<div class="card2 obf">${FG.html({load})}<p class="fgt"><span><i class="l3"></i>2 sett eller mer</span><span><i class="l2"></i>1 sett</span><span><i class="l1"></i>Hjelper til</span></p>
   <p class="hint c">${X.length?(miss.length?'Ikke trent direkte: '+miss.map(k=>FG.MUS[k].toLowerCase()).join(', ')+'. Trykk på figuren for øvelser.':'Hele kroppen er med.'):'Trykk på en muskel, så får du øvelsene som trener den.'}</p></div>
-  <div class="stl">${B.rows.map((r,i)=>r.txt!=null?`<div class="st tx" data-i="${i}"><textarea data-f="rt:${i}" rows="1" aria-label="Tekst i økta">${esc(r.txt)}</textarea><button class="rb" data-a="rdel:${i}" aria-label="Fjern teksten">${I.x}</button></div>`:exRow(r,i)).join('')}</div>
+  <div class="stl">${B.rows.map((r,i)=>r.txt!=null?`<div class="st tx" data-i="${i}"><textarea data-f="rt:${i}" rows="1" aria-label="Tekst i økta">${esc(r.txt)}</textarea><button class="rb" data-a="rdel:${i}" aria-label="Fjern teksten">${I.x}</button></div>${likn(r.txt)?`<p class="hint warn">${I.warn}Tråkk kjenner ikke øvelsen, så linja blir stående som tekst. Bruk «+ Øvelse» for å legge den til.</p>`:''}`:exRow(r,i)).join('')}</div>
+  ${X.some(r=>r.kg==null&&(C.exById(r.ex)||{}).k==='w')?'<p class="hint">Lar du kg stå tomt, foreslår Tråkk vekta ut fra forrige gang.</p>':''}
   <div class="pal"><button data-a="exadd">${I.plus}Øvelse</button><button data-a="rtxt">${I.plus}Tekst</button>${T.map((t,i)=>`<button data-a="tpl:${i}">${I.plus}${esc(t.name)}</button>`).join('')}</div>`;
 }
+/* en linje med sett og reps, der øvelsen ikke finnes */
+const likn=t=>/[a-zæøå]{3}/i.test(t)&&/\d\s*(?:[x×*]\s*\d|sett\b)/i.test(t)&&!t.split('\n').some(l=>readEx(l));
 function exRow(r,i){
-  const e=C.exById(r.ex)||{},L=C.lastFor(r.ex),n=B.rows.length,f=(k,t,v,ph,im='numeric')=>`<label>${t}<input data-f="x:${i}:${k}" value="${v??''}" placeholder="${ph??''}" inputmode="${im}" autocomplete="off"></label>`;
-  return `<div class="st exr" data-i="${i}"><div class="exh"><button class="grip" data-grip="${i}" tabindex="-1" aria-hidden="true">${I.grip}</button><span><b>${esc(r.n)}</b>${L&&L.sets?`<small>Sist ${esc(C.setsTxt(L,L.sets.filter(s=>!s.w)))}</small>`:''}</span><button class="rb" data-a="rup:${i}"${i?'':' disabled'} aria-label="Flytt opp">${I.up}</button><button class="rb" data-a="rdown:${i}"${i<n-1?'':' disabled'} aria-label="Flytt ned">${I.down}</button><button class="rb" data-a="rdel:${i}" aria-label="Fjern ${esc(r.n)}">${I.x}</button></div>
-  <div class="exv">${f('sets','Sett',r.sets)}${f('v',r.time?'Sekunder':'Reps',r.v)}${f('kg',e.as?'Avlastning':'Kg',r.kg!=null?K.nf(r.kg,2):'','–','decimal')}${f('rest','Pause (s)',r.rest,C.defRest(e.g?e:{g:'s'}))}</div></div>`;
+  const e=C.exById(r.ex)||{},L=C.lastFor(r.ex),n=B.rows.length,f=(k,t,v,ph,im='numeric')=>`<label>${t}<input data-f="x:${i}:${k}" value="${v??''}" placeholder="${ph??''}" inputmode="${im}" autocomplete="off"></label>`,tip=r.tail?r.tail.replace(/^\(([^()]*)\)$/,'$1'):'';
+  return `<div class="st exr" data-i="${i}"><div class="exh"><button class="grip" data-grip="${i}" tabindex="-1" aria-hidden="true">${I.grip}</button><span><b>${esc(r.n)}${r.sd?' <small class="ps">per side</small>':''}</b>${L&&L.sets?`<small>Sist ${esc(C.setsTxt(L,L.sets.filter(s=>!s.w)))}</small>`:''}</span><button class="rb" data-a="rup:${i}"${i?'':' disabled'} aria-label="Flytt opp">${I.up}</button><button class="rb" data-a="rdown:${i}"${i<n-1?'':' disabled'} aria-label="Flytt ned">${I.down}</button><button class="rb" data-a="rdel:${i}" aria-label="Fjern ${esc(r.n)}">${I.x}</button></div>
+  <div class="exv">${f('sets','Sett',r.sets)}${f('v',r.time?'Sekunder':'Reps',r.v)}${f('kg',e.as?'Avlastning':'Kg',r.kg!=null?K.nf(r.kg,2):'','–','decimal')}${f('rest','Pause (s)',r.rest,C.defRest(e.g?e:{g:'s'}))}${tip?`<label class="tpl">Merknad<input data-f="x:${i}:tail" value="${esc(tip)}" autocomplete="off"></label>`:''}</div></div>`;
 }
 
 /* ---------- endringer ---------- */
@@ -253,6 +256,7 @@ function onClick(e){
   if(a==='exadd')return pick(null);
   if(a==='quick')return useQuick();
   mark(['inc','dec','aim'].includes(a)?b.dataset.a:'');
+  if(a==='sec'){B.secOwn=false;return paint()}
   if(a==='idea'){const x=B.o.ideas[+p];read(x.desc);B.txt=x.desc;B.sel=null;if(x.name!==autoN()){B.name=x.name;B.named=true}
     if(x.carbs)B.carbs=x.carbs;if(x.indoor)B.indoor=true;const tg=(x.tags||[]).find(t=>K.TAGS.includes(t));if(tg&&tg!==tagNow()){B.tag=tg;B.tagOwn=true}}
   else if(a==='add'){noMain();place(make(p),p)}
@@ -271,7 +275,7 @@ function onClick(e){
   else if(a==='rup'||a==='rdown')swap(B.rows,+p,a==='rup'?-1:1);
   else if(a==='rdel')B.rows.splice(+p,1);
   else if(a==='rtxt')B.rows.push({txt:''});
-  else if(a==='tpl'){const t=C.tpls()[+p];if(t.note)B.rows.push({txt:t.note});for(const x of t.items){const e=C.exOfItem(x);B.rows.push({ex:e.id,n:e.n,sets:x.sets,v:x.v,time:e.k==='t',sd:e.sd,kg:x.kg?Math.abs(x.kg):null,rest:x.rest===C.defRest(e)?null:x.rest,g:e.g,...(x.tip?{tail:'('+x.tip+')'}:{})})}if(!B.named&&B.o.fresh){B.name=t.name;B.named=true}}
+  else if(a==='tpl'){const t=C.tpls()[+p];if(t.note)B.rows.push({txt:t.note});for(const x of t.items){const e=C.exOfItem(x),s=!e.sd&&C.perSide(x);if(x.over)B.rows.push({txt:x.over});B.rows.push({ex:e.id,n:e.n,sets:x.sets,v:x.v,time:e.k==='t',sd:e.sd||s,kg:x.kg?Math.abs(x.kg):null,rest:x.rest===C.defRest(e)?null:x.rest,g:e.g,...(x.tip?{tail:s?x.tip:'('+x.tip+')'}:{})})}if(t.etter)B.rows.push({txt:t.etter});if(!B.named&&B.o.fresh){B.name=t.name;B.named=true}}
   paint();
   if(a==='add'){const r=H.querySelector('.st.on');if(r)r.scrollIntoView({block:'nearest',behavior:'smooth'})}
   if(a==='rtxt'){const r=[...H.querySelectorAll('.st.tx textarea')].pop();if(r)r.focus()}
@@ -304,7 +308,10 @@ function onInput(e){
 /* tall og valg brukes når du er ferdig med feltet */
 function onChange(e){
   if(!B)return;const el=e.target,f=el.dataset.f;if(!f)return;const [a,p,k]=f.split(':'),v=el.value;let bad='';
-  if(['q','name','note','text','t','rt','cue'].includes(a)){if(a==='name')paint();return}
+  if(['q','name','note','text','t','rt','cue'].includes(a)){
+    /* linjer med øvelser, skrevet eller limt inn som tekst, blir øvelser når du går ut av feltet */
+    if(a==='rt'&&B.rows[+p]){const R=K.strParse(v,readEx);if(R.some(r=>r.txt==null)){for(const r of R)delete r.raw;B.rows.splice(+p,1,...R);paint()}}
+    if(a==='name')paint();return}
   mark();
   if(a==='len'){const s=at(p),r=readLen(v,s.m!=null);if(r&&(r.sec>0||r.m>0))setLen(s,r);else bad='Skriv lengden som 8:00, 90 s eller 400 m'}
   else if(a==='n'){const n=parseInt(v,10);if(n>0&&n<100){B.items[+p].n=n;edited()}else bad='Skriv et tall fra 1 til 99'}
@@ -320,8 +327,9 @@ function onChange(e){
   else if(a==='cad'){const s=at(p),m=v.match(/^\s*(\d{2,3})(?:\s*[-–]\s*(\d{2,3}))?\s*$/);if(!v.trim())s.cad=null;else if(m){s.cad=[+m[1],+(m[2]||m[1])].sort((x,y)=>x-y);if(B.sport==='run')s.spm=true}else bad='Skriv kadensen som 90 eller 85–95';if(!bad)poke(s)}
   else if(a==='indoor')B.indoor=el.checked;
   else if(a==='date'){if(K.isDate(v))B.date=v;else bad='Velg en dato'}
-  else if(a==='x'){const r=B.rows[+p],n=v.trim()===''?null:parseFloat(v.replace(',','.'));
-    if(n==null&&(k==='kg'||k==='rest'))r[k]=null;else if(n>=0&&n<1000&&(k!=='sets'||n>=1)&&(k!=='v'||n>=1))r[k]=k==='kg'?Math.round(n*100)/100:Math.round(n);else bad='Skriv et tall';if(!bad)delete r.raw}
+  else if(a==='x'&&k==='tail'){const r=B.rows[+p],t=v.replace(/[()]/g,'').trim();if(t)r.tail='('+t+')';else delete r.tail;delete r.raw}
+  else if(a==='x'){const r=B.rows[+p],s=k==='rest'||k==='v'&&r.time,n=v.trim()===''?null:(s?C.ps:C.pn)(v)??NaN;
+    if(n==null&&(k==='kg'||k==='rest'))r[k]=null;else if(n>=0&&n<1000&&(k!=='sets'||n>=1)&&(k!=='v'||n>=1))r[k]=k==='kg'?Math.round(n*100)/100:Math.round(n);else bad=s?'Skriv tida som 45 eller 1:30':'Skriv ett tall, som 8';if(!bad)delete r.raw}
   /* en verdi som ikke godtas, endrer ingenting: økta settes tilbake, og feltet viser det som gjaldt */
   if(bad){const s=B.undo.pop();if(s)JSON.parse(s).forEach((v,i)=>B[KEEP[i]]=v);B.last='';B.bad=Date.now();C.toast(bad);if(el.tagName==='SELECT'){const o=[...el.options].find(q=>q.defaultSelected);if(o)o.selected=true}else el.value=el.defaultValue}
   else B.bad=0;                       // en endring som ble godtatt: da er det ikke noe å se over
@@ -370,7 +378,10 @@ function save(){
   if(!quickIn())return;
   /* en ny økt må ha innhold eller varighet. En som finnes fra før, kan alltid lagres, også når den bare har et navn */
   const r=result(),str=B.sport==='str';if(B.o.fresh&&!r.desc.trim()&&!(str?B.secOwn&&B.sec:B.sec))return C.toast(str?'Legg til minst én øvelse':'Legg til minst ett steg');
-  const o=B.o,same=!o.fresh&&!isDirty();close();if(same)o.cancel();else o.save(r);
+  const o=B.o,same=!o.fresh&&!isDirty(),ut=()=>{close();o.cancel()};if(same)return ut();
+  /* en mal: finnes navnet fra før, spørres det først. «Avbryt» går tilbake hit med alt på plass */
+  if(str&&o.mal&&C.malAv(r,o.mal===true?null:o.mal,ut))return;
+  close();o.save(r);
 }
 
 root.TraakkOkt={open,leave,isOpen:()=>!!B,isDirty,repaint:paint};

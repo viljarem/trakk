@@ -226,6 +226,7 @@ body.plan{padding-bottom:140px}
 .obfree{padding:4px 16px}
 .obf{padding:14px 12px 12px}.obf .c{text-align:center}
 .exr{padding:10px 12px 12px 4px}.exh{display:flex;align-items:center;gap:6px}.exh>span{flex:1}.exh b{display:block;font:600 16px/1.25 var(--font)}.exh small{font-size:13px;color:var(--ink2)}.exh .rb{width:32px;height:32px;background:none}
+.exh b .ps{font-weight:400}.exv .tpl{grid-column:1/-1}.exv .tpl input{text-align:left;padding:0 12px;font-weight:400!important}.wdl{display:flex;gap:18px;flex-wrap:wrap}
 .exv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:8px 0 0 30px}.exv label{font-size:12px;color:var(--ink2);display:grid;gap:4px}.exv input{width:100%;height:40px;border:0;border-radius:10px;background:var(--card2);text-align:center;font-weight:600!important}
 body #plO.drag{user-select:none;-webkit-user-select:none;cursor:grabbing}
 

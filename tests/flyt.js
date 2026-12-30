@@ -26,7 +26,7 @@ module.exports=({open,ok,txt,settle,waitFor})=>({
       await A.fill(row(n,0)+' [data-f=kg]','22,5');await A.fill(row(n,0)+' [data-f=reps]','12');await A.click(row(n,0)+' [data-a=ok]');await A.click(row(4,0)+' [data-a=ok]');
       const k=sky.akt.length;await A.click('#qEnd');await A.click('#xs [data-x="rpe:6"]');await A.click('#xs [data-x=save]');await waitFor(()=>sky.akt.length>k);await settle(A)};
     await logg('60',[8,8,8]);await A.clock.fastForward(3600e3);await settle(A);await logg('62,5',[8,1,7]);
-    const d0=sky.akt[0].description;ok(sky.akt.length===2&&/^Knebøy: 62,5 kg × 8, 1, 7\nPlanke: 45 s\nKabeldrag: smal: 22,5 kg × 12\n\nNye rekorder: Knebøy 62,5 × 8\n\n5 sett/.test(d0),'to økter er logget og lastet opp på den første enheten',d0.replace(/\n+/g,' | '));
+    const d0=sky.akt[0].description;ok(sky.akt.length===2&&/^Knebøy: 62,5 kg × 8, 1, 7\nPlanke: 45 s \(mål 3 × 45 s\)\nKabeldrag: smal: 22,5 kg × 12 \(mål 3 × 8\)\n\nNye rekorder: Knebøy 62,5 × 8\n\n5 sett/.test(d0),'to økter er logget og lastet opp på den første enheten',d0.replace(/\n+/g,' | '));
 
     /* noe annet som ligger der: fra klokka, en sykkeltur fra Tråkk og en tekst uten sett */
     legg({name:'Klokka',device_name:'Garmin',external_id:'77',description:'Knebøy: 200 kg × 5\n\n1 sett',start_date:'2026-12-20T10:00:00Z'});legg({name:'Tur',type:'VirtualRide',external_id:'trakk-1797760000001',description:'Knebøy: 200 kg × 5\n\n1 sett',start_date:'2026-12-20T11:00:00Z'});legg({name:'Uten sett',external_id:'trakk-1797760000002',description:'Søvn: 7',start_date:'2026-12-20T12:00:00Z'});
@@ -46,7 +46,7 @@ module.exports=({open,ok,txt,settle,waitFor})=>({
     await B.fill('#xs [data-q="0:1:reps"]','');await B.click('#xs [data-x=save]');ok(await B.isVisible('#xs')&&await txt(B,'toast')==='Skriv inn antall reps','et tomt felt lagres ikke',await txt(B,'toast'));
     await B.fill('#xs [data-q="0:1:reps"]','9');await B.click('#xs [data-x="n:2"]');await B.click('#xs [data-x="rpe:8"]');await B.click('#xs [data-x=save]');await settle(B);await waitFor(()=>sky.put.some(x=>x[1].kg_lifted));await settle(B);
     const a0=sky.akt.find(a=>/62,5/.test(a.description||'')),dB=a0.description;
-    ok(/^Knebøy: 62,5 kg × 8, 9, 7\nPlanke: 45 s\nKabeldrag: smal: 22,5 kg × 12, 12\n\nNye rekorder: Knebøy 62,5 × 8, Knebøy 62,5 × 9\n\n6 sett · 2.040 kg · RPE 8\n\nSøvn: 7\. Tungt i dag$/.test(dB)&&a0.icu_rpe===8&&a0.kg_lifted===2040,'rettelsen skrives på intervals.icu, og det du har skrevet der selv, blir stående',dB.replace(/\n+/g,' | '));
+    ok(/^Knebøy: 62,5 kg × 8, 9, 7 \(mål 3 × 8\)\nPlanke: 45 s \(mål 3 × 45 s\)\nKabeldrag: smal: 22,5 kg × 12, 12 \(mål 3 × 8\)\n\nNye rekorder: Knebøy 62,5 × 8, Knebøy 62,5 × 9\n\n6 sett · 2.040 kg · RPE 8\n\nSøvn: 7\. Tungt i dag$/.test(dB)&&a0.icu_rpe===8&&a0.kg_lifted===2040,'rettelsen skrives på intervals.icu, og det du har skrevet der selv, blir stående',dB.replace(/\n+/g,' | '));
     ok(/^Hentet fra/.test(await txt(B,'upStat'))&&/8, 9, 7/.test(await B.innerText('#doneLaps')),'og vises i oppsummeringen');
     await A.clock.fastForward(61000);const n0=sky.list.length;await A.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await waitFor(()=>sky.list.length>n0);await settle(A);await settle(A);
     const r2=(await rides(A))[0];ok(r2.items[0].sets.map(s=>s.reps).join()==='8,9,7'&&r2.items[0].sets[1].pr===1&&r2.rpe===8&&r2.nSets===6&&!r2.up.from&&r2.items.flatMap(it=>it.sets.map(s=>s.t1)).slice(0,5).join()===t1,'den første enheten får rettelsen når du kommer tilbake til den, og beholder klokkeslettene',JSON.stringify(r2.items[0].sets.map(s=>[s.reps,s.pr])));
@@ -77,7 +77,7 @@ module.exports=({open,ok,txt,settle,waitFor})=>({
     await B.click('#qEnd');await B.click('#xs [data-x=drop]');await settle(B);
     /* en linje Tråkk ikke kan bruke (knebøy på tid), blir stående når du retter resten */
     await inn(B,'ferdig');await B.click('#bFix');await B.fill('#xs [data-q="1:1:reps"]','15');await B.click('#xs [data-x=save]');await waitFor(()=>/12, 15/.test(sky.akt[0].description));await settle(B);
-    ok(sky.akt[0].description==='Planke: 50 s, 50 s, 50 s\nDead bug: 12, 15\nKnebøy: 30 s\n\n5 sett · RPE 3'&&(await rides(B))[0].items.length===2,'en linje Tråkk ikke kan bruke, blir ikke borte fra beskrivelsen',sky.akt[0].description.replace(/\n+/g,' | '));
+    ok(sky.akt[0].description==='Planke: 50 s, 50 s, 50 s\nDead bug: 12, 15 (mål 2 × 12)\nKnebøy: 30 s\n\n5 sett · RPE 3'&&(await rides(B))[0].items.length===2,'en linje Tråkk ikke kan bruke, blir ikke borte fra beskrivelsen',sky.akt[0].description.replace(/\n+/g,' | '));
     /* den samme økta limt inn som tekst */
     legg({name:'Kjerne',description:'Planke: 40 s\n\n1 sett',start_date:'2026-12-28T09:00:00Z'});await A.click('.tabs [data-t=ferdig]');await A.click('#bImp');await A.fill('#imT','28.12.2026 Kjerne\nPlanke: 40 s');await A.click('#xs [data-x=save]');await settle(A);const imp=(await rides(A)).filter(r=>r.imp).length;await igjen(A);
     const etter=(await rides(A)).filter(r=>r.items[0].sets[0].secs===40);ok(imp===1&&etter.length===1&&!etter[0].imp,'en økt du har limt inn som tekst før, blir ikke dobbel');

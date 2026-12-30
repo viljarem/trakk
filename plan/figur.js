@@ -58,14 +58,14 @@ const EX={
   row:'rygg|biceps skulder korsrygg trapes',dbrow:'rygg|biceps skulder',cablerow:'rygg|biceps trapes',pulldown:'rygg|biceps underarm',pullover:'rygg|triceps',pullup:'rygg|biceps underarm',apullup:'rygg|biceps underarm',chinup:'rygg biceps|underarm',
   curl:'biceps|underarm',inccurl:'biceps|underarm',preacher:'biceps|underarm',hammer:'biceps underarm|',revcurl:'underarm|biceps',wristcurl:'underarm|',farmer:'underarm|trapes mage skramage legg',
   pushdown:'triceps|',ohtri:'triceps|',skull:'triceps|',trikick:'triceps|',
-  plank:'mage|skramage korsrygg',planktap:'mage|skulder skramage',sideplank:'skramage|mage sete',revplank:'korsrygg sete|skulder',deadbug:'mage|skramage',birddog:'korsrygg|sete mage',rtwist:'skramage|mage',hlr:'mage|skramage underarm',legraise:'mage|',abwheel:'mage|skramage rygg',pallof:'skramage|mage',woodchop:'skramage|mage skulder',sidebend:'skramage|',superman:'korsrygg|sete',backext:'korsrygg|sete baklar',hollow:'mage|',situp:'mage|',crunch:'mage|',revcrunch:'mage|',bicycle:'mage skramage|',vup:'mage|',climber:'mage|skulder forlar'};
+  plank:'mage|skramage korsrygg',planktap:'mage|skulder skramage',sideplank:'skramage|mage sete',revplank:'korsrygg sete|baklar skulder',deadbug:'mage|skramage',birddog:'korsrygg|sete mage',rtwist:'skramage|mage',hlr:'mage|skramage underarm',legraise:'mage|',abwheel:'mage|skramage rygg',pallof:'skramage|mage',woodchop:'skramage|mage skulder',sidebend:'skramage|',superman:'korsrygg|sete',backext:'korsrygg|sete baklar',hollow:'mage|',situp:'mage|',crunch:'mage|',revcrunch:'mage|',bicycle:'mage skramage|',vup:'mage|',climber:'mage|skulder forlar'};
 /* musklene i en øvelse: {d: direkte, h: hjelper til}. Egne øvelser har musklene i mu */
 function of(e){
   const [d,h]=(EX[e.id]||'|').split('|').map(s=>s?s.split(' '):[]);return {d:e.mu&&e.mu.length?e.mu:d,h};
 }
-/* hvor mye en økt trener hver muskel: antall sett direkte, og .5 når den bare hjelper til. items: [{e, sets}] */
-function cover(items){
-  const r={};for(const {e,sets} of items){const m=of(e);for(const k of m.d)r[k]=Math.floor(r[k]||0)+sets;for(const k of m.h)if(!r[k])r[k]=.5}return r;
+/* hvor mye en økt trener hver muskel: antall sett direkte, og .5 når den bare hjelper til. items: [{e, sets}]. mu: finner musklene i en øvelse, også når de må hentes fra den den ligner på */
+function cover(items,mu=of){
+  const r={};for(const {e,sets} of items){const m=mu(e);for(const k of m.d)r[k]=Math.floor(r[k]||0)+sets;for(const k of m.h)if(!r[k])r[k]=.5}return r;
 }
 const level=v=>!v?0:v<1?1:v<2?2:3;
 /* figuren som HTML. sel: valgte muskler, load: fra cover(), still: bare til å se på */

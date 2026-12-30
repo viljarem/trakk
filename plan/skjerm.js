@@ -149,7 +149,7 @@ function library(){
 const pickLib=x=>({cat:'WORKOUT',type:x.type,name:x.name,desc:x.desc,sec:x.sec,dist:x.dist,load:x.load,tags:x.tags||[],indoor:!!x.indoor,target:x.target||'AUTO',carbs:x.carbs||null});
 /* biblioteket er felles, også når økta lagres fra en plan du holder på med */
 function addLib(p){
-  if(K.sportOf(p.type)==='str'&&C.malAv(p))return C.toast('Lagret som mal i Styrke'+(S.key?' og i biblioteket på intervals.icu':''));
+  if(K.sportOf(p.type)==='str'&&C.malAv(p))return;
   const k='l'+uid();edit(D=>{D.lib[k]={type:p.type,name:p.name,desc:p.desc,sec:p.sec,dist:p.dist,load:p.load,tags:p.tags,indoor:p.indoor,target:p.target,carbs:p.carbs}},'',st);setFav(k,true);C.toast(S.key?'Lagret i biblioteket. Den sendes til intervals.icu sammen med resten.':'Lagret i biblioteket')}
 
 /* ---------- skjermen ---------- */

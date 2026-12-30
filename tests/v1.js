@@ -112,7 +112,7 @@ module.exports=({open,ok,txt,settle,waitFor,dbGet})=>{
     ok(in1&&await p.isVisible('#home')&&p.url()===u0,'Tilbake i nettleseren går til forsiden, ikke ut av Tråkk',p.url());
     await p.click('#home [data-s=bike]');await p.click('#bHome');await settle(p);const hs=await p.evaluate(()=>history.state);
     ok(await p.isVisible('#home')&&!hs,'og forsideknappen rydder etter seg i historikken',JSON.stringify(hs));
-    ok(/^1\.1\.8( · |$)/.test(await txt(p,'ver')),'versjonen står under Innstillinger',await txt(p,'ver'));
+    ok(/^1\.1\.9( · |$)/.test(await txt(p,'ver')),'versjonen står under Innstillinger',await txt(p,'ver'));
     /* forsideknappen og rett inn igjen, uten å vente: du blir der du gikk inn, og Tilbake virker fortsatt */
     await p.evaluate(()=>{document.querySelector('#home [data-s=run]').click();document.getElementById('bHome').click();document.querySelector('#home [data-s=bike]').click()});await settle(p);await p.clock.runFor(300);await settle(p);
     const in2=!(await p.isVisible('#home')),st2=await p.evaluate(()=>history.state);await p.goBack();await settle(p);
@@ -310,7 +310,7 @@ module.exports=({open,ok,txt,settle,waitFor,dbGet})=>{
     /* forslagene i en mal: alle de planlagte settene må ha nådd målet før vekta går opp */
     await p.click('.tabs [data-t=okter]');
     await p.click('#slist [data-st="t1"]');
-    ok(/Prøv 65 kg/.test(await sub(1))&&/Hold 60 kg/.test(await sub(2))&&/Hold 70 kg/.test(await sub(0)),'vekta går opp når alle settene nådde målet sist, og ikke etter ett sett av tre',[await sub(0),await sub(1),await sub(2)].join(' | '));
+    ok(/Prøv 65 kg/.test(await sub(1))&&/Hold 60 kg/.test(await sub(2))&&/Prøv 62,5 kg/.test(await sub(0)),'vekta går opp når alle settene nådde målet sist, ikke etter ett sett av tre, og regnes om når malen har flere reps enn sist',[await sub(0),await sub(1),await sub(2)].join(' | '));
     ok(await ph(4,0,'secs')==='80','over åtte uker siden: tidsøvelsen foreslår det samme som sist',await ph(4,0,'secs'));
     await p.click('#qEnd');await p.click('#xs [data-x=drop]');await settle(p);
     ok(!(await p.evaluate(()=>document.body.classList.contains('live'))),'en økt uten sett kan forkastes med ett trykk');

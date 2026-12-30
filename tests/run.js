@@ -230,10 +230,11 @@ const PARTS={
     ok(ss.workoutRpe===70&&sm.recordMesgs.some(r=>r.heartRate===142),'RPE og puls er med i FIT-fila',ss.workoutRpe);
     ok(Math.abs(sm.recordMesgs.length-Math.round(ss.totalElapsedTime))<=1&&sm.recordMesgs.every((r,i,a)=>!i||r.timestamp-a[i-1].timestamp===1000),'ett datapunkt per sekund i FIT-fila',sm.recordMesgs.length+' punkter, '+Math.round(ss.totalElapsedTime)+' s');
     await p.click('#bMkTpl');
-    ok(/Lagret som mal/.test(await txt(p,'toast'))&&(await p.$$('#slist [data-st]')).length===5,'økta kan lagres som mal');
+    ok(/Erstatte malen/.test(await txt(p,'shT')),'finnes det en mal med samme navn, blir du spurt',await txt(p,'shT'));await p.click('#shAlt');
+    ok(/Lagret som/.test(await txt(p,'toast'))&&(await p.$$('#slist [data-st]')).length===5,'økta kan lagres som mal');
     await p.click('#bRepeat');
     ok(/Prøv 62,5 kg/.test(await tx('.qx[data-i="0"] .qsub'))&&await tx(row(0,0)+' .qp')==='60 × 8'&&await p.getAttribute(row(0,0)+' [data-f=kg]','placeholder')==='62,5','neste gang vises forrige økt, og vekta foreslås ett steg opp',await tx('.qx[data-i="0"] .qsub'));
-    ok(/Prøv 50 s/.test(await tx('.qx[data-i="1"] .qsub')),'tidsøvelser foreslås fem sekunder lengre',await tx('.qx[data-i="1"] .qsub'));
+    ok(/45 s$/.test(await tx('.qx[data-i="1"] .qsub')),'ett av tre planlagte sett: tida øker ikke',await tx('.qx[data-i="1"] .qsub'));
     await p.click('#qAdd');await p.click('#xs [data-x=new]');await p.fill('#neN','Kabelroing');await p.click('#xs [data-x=save]');
     ok((await p.$$('#qList .qx')).length===3&&/Kabelroing/.test(await p.innerText('#qList')),'egen øvelse kan lages og legges til');
     await p.click('#qEnd');await p.click('[data-x=drop]');await settle(p);
@@ -350,6 +351,7 @@ const PARTS={
   ...require('./importer')({open,ok,txt,settle,waitFor,decodeFit,saveDownload}),
   ...require('./flyt')({open,ok,txt,settle,waitFor}),
   ...require('./maler')({open,ok,txt,settle,waitFor}),
+  ...require('./styrke')({open,ok,txt,settle,waitFor}),
   ...require('./kjerne')({ok}),
   ...require('./planlegg')({ok}),
   ...require('./kryss').okt({open,ok,txt,settle,waitFor}),

@@ -23,7 +23,7 @@ function libItem(id){
     /* er en plan åpen, havner økta i planen, på dagen du velger der. Ellers i kalenderen */
     on:{put:()=>P.pickDay(st.ed?'Legg i planen':'Legg i kalenderen',esc('«'+x.name+'»'),st.ed?st.ed.mon:P.today(),d=>{if(!st.ed)st.tab='kal';P.show(d);P.edit(D=>P.put1(D,{...P.pickLib(x),date:d}),'Lagt til '+P.nm(d))},()=>libItem(id)),
       fav:()=>{P.setFav(id,!P.isFav(id));shut();P.paint()},copy:()=>P.newW(x.sport,null,P.pickLib(x),{lib:true}),
-      edit:()=>{shut();P.openB({ev:{...P.pickLib(x),date:null},sport:x.sport,fresh:false,noDate:true,lib:null,save:p=>{if(x.mal&&P.C.malAv(p,x.mal))return P.C.toast('Malen er lagret');P.edit(D=>{D.lib[id]={...(x.wid?{wid:x.wid}:{}),type:p.type,name:p.name,desc:p.desc,sec:p.sec,dist:p.dist,load:p.load,tags:p.tags,indoor:p.indoor,target:p.target,carbs:p.carbs}},'',st)}})},
+      edit:()=>{shut();P.openB({ev:{...P.pickLib(x),date:null},sport:x.sport,fresh:false,...(x.mal?{title:'Endre styrkemal',mal:x.mal}:{}),noDate:true,lib:null,save:p=>{P.edit(D=>{D.lib[id]={...(x.wid?{wid:x.wid}:{}),type:p.type,name:p.name,desc:p.desc,sec:p.sec,dist:p.dist,load:p.load,tags:p.tags,indoor:p.indoor,target:p.target,carbs:p.carbs}},'',st)}})},
       del:()=>{shut();if(x.mal)return P.C.malSlett(x.mal);P.edit(D=>{if(x.wid)D.lib[id]={del:true,wid:x.wid,name:x.name,type:x.type};else delete D.lib[id]},'Fjernet fra biblioteket',st)}}});
 }
 const newLib=()=>ark({id:'nl',title:'Ny økt i biblioteket',html:()=>`<div class="adg">${K.SPORTS.map(s=>`<button class="ad s-${s}" data-x="s:${s}"><span>${SI(s)}</span>${K.SPORT[s].n}</button>`).join('')}</div>`,on:{s:s=>P.newW(s,null,null,{lib:true})}});
@@ -144,7 +144,9 @@ function wzHours(w){
   w.avg=all;w.own=all-own>=.25?own:null;w.h0=L.length?K.clamp(K.round(own,.5),1.5,20):5;w.h1=K.round(w.h0*1.5,.5);return w;
 }
 const wzWeek=w=>w.week||K.WEEK[K.GOAL[w.goal].sp];
-const wzTpl=w=>P.C.tpls().filter(t=>w.tpl?w.tpl.includes(t.id):!t.opt).map(t=>{const e=P.tplEv(t);return {name:e.name,desc:e.desc,sec:e.sec}});
+/* malene planen bruker. Har du ikke valgt selv, er det like mange som du har styrkeøkter i uka, ovenfra: én økt i uka er da den samme hver gang */
+const wzIds=w=>w.tpl||P.C.tpls().filter(t=>!t.opt).slice(0,Math.max(1,wzWeek(w).flat().filter(x=>x[0]==='str').length)).map(t=>t.id);
+const wzTpl=w=>{const I=wzIds(w);return P.C.tpls().filter(t=>I.includes(t.id)).map(t=>{const e=P.tplEv(t);return {name:e.name,desc:e.desc,sec:e.sec,tags:e.tags}})};
 function wzPlan(w){
   const tri=K.GOAL[w.goal].sp==='tri',race=w.goal!=='none'&&K.isDate(w.race)?w.race:null;if(race&&race<w.start)return null;if(w.goal!=='none'&&!race)return null;
   if(race&&K.diffDays(race,w.start)>7*60)return null;
@@ -157,11 +159,12 @@ function wizard(){
   if(p){
     const E=K.placePlan(p,w.start,uid),W=Array.from({length:p.weeks},(_,i)=>K.weekSum(E,[],K.addDays(w.start,7*i))),v=Math.min(w.view,p.weeks-1),m=K.addDays(w.start,7*v),h=p.hours[v],L=E.filter(e=>K.isW(e)&&e.date>=m&&e.date<=K.addDays(m,6)),n=E.filter(K.isW).length,all=W.map(x=>x.sec/3600),hs=all.filter((_,i)=>!p.hours[i].easy&&p.hours[i].ph!=='taper'),top=Math.max(...(hs.length?hs:all)),lo=Math.min(...(hs.length?hs:all));
     /* høyst ett hint: for kort tid til å øke, øktene har nådd taket sitt, eller langturen er langt unna det målet trenger */
+    const end=wk.some(d=>d.some(x=>x[0]!=='str')),sm=wzTpl(w).reduce((a,t,_,L)=>a+t.sec/3600/L.length,0)*wk.flat().filter(x=>x[0]==='str').length;
     const slow=p.slow&&w.h1-p.peak>=.5,few=!slow&&hs.length&&w.h1-top>=.75,mx=s=>Math.max(0,...E.filter(e=>K.isW(e)&&K.sportOf(e.type)===s).map(e=>e.sec/60)),short=Object.entries(G.long).find(([s,m])=>mx(s)&&mx(s)<m*.6);
-    const hint=slow?(hs.length>1?`Timene øker høyst ti prosent i uka, og ikke når en ny periode begynner. Fra ${K.nf(w.h0,1)} timer rekker planen å komme opp i ${K.nf(p.peak,1)}, ikke ${K.nf(w.h1,1)}.`:`Det er for kort tid til å trappe opp. Planen går ut fra ${K.nf(w.h0,1)} timer i uka, og trapper ned mot konkurransen.`)
+    const hint=!wk.flat().length?'Uka er tom. Legg inn øktene under «En vanlig uke», eller åpne planen og legg dem rett inn i ukene.':!end?'':slow?(hs.length>1?`Timene øker høyst ti prosent i uka, og ikke når en ny periode begynner. Fra ${K.nf(w.h0,1)} timer rekker planen å komme opp i ${K.nf(p.peak,1)}, ikke ${K.nf(w.h1,1)}.`:`Det er for kort tid til å trappe opp. Planen går ut fra ${K.nf(w.h0,1)} timer i uka, og trapper ned mot konkurransen.`)
       :few?`Øktene blir ikke lengre enn det som er nyttig for målet. Vil du opp i ${K.nf(w.h1,1)} timer, legger du til en økt under «En vanlig uke».`
       :p.cut?`Timene rekker ikke til alle øktene. I ${p.cut===p.weeks?'ukene':plural(p.cut,'uke','uker')} er de rolige tatt ut, så langturen og intervallene får plass. Setter du uka sammen selv, blir alle med.`
-      :short&&hs.length>=4?`Den lengste ${short[0]==='ride'?'sykkelturen':short[0]==='run'?'løpeturen':'økta'} blir ${K.hm(mx(short[0])*60)}. Til ${G.n.toLowerCase()} er ${K.hm(short[1]*60)} vanlig. Øk timene, eller ta bort en rolig økt under «En vanlig uke».`:'';
+      :short&&hs.length>=4?`Den lengste ${short[0]==='ride'?'sykkelturen':short[0]==='run'?'løpeturen':'økta'} blir ${K.hm(mx(short[0])*60)}. Til ${G.n.toLowerCase()} er ${K.hm(short[1]*60)} vanlig. Øk timene, eller ta bort en rolig økt under «En vanlig uke».`:sm>w.h0*.4?`Styrken tar ${K.hm(K.round(sm*3600,300))} av de ${K.nf(w.h0,1)} timene i uka. Med kortere maler eller én økt mindre blir det mer tid til resten.`:'';
     prev=`<p class="xsum"><b>${plural(p.weeks,'uke','uker')}, ${plural(n,'økt','økter')}</b>, ${hs.length?(top-lo<.05?K.nf(top,1):'fra '+K.nf(lo,1)+' til '+K.nf(top,1)):'ned fra '+K.nf(top,1)+' til '+K.nf(lo,1)} timer i uka. ${p.blocks.map(b=>b.name+' '+plural(b.to-b.from+1,'uke','uker')).join(', ')}.</p>${hint?`<p class="hint">${hint}</p>`:''}
       ${P.strip(E,W.map(x=>x.mon),{plan:true,fit:P.fitDays(E,W.map(x=>x.mon),{base:w.start,start:w.start}),cur:m,n:1,act:'wv'})}<div class="wn sm"><button class="rb" data-a="wv:${K.addDays(m,-7)}"${v?'':' disabled'} aria-label="Uka før">${I.left}</button><div class="wt"><b>Uke ${v+1}</b><small>${p.blocks.find(b=>v+1>=b.from&&v+1<=b.to).name}${h.easy?', lett uke':''} · ${hc(W[v].sec)}</small></div><button class="rb" data-a="wv:${K.addDays(m,7)}"${v<p.weeks-1?'':' disabled'} aria-label="Uka etter">${I.right}</button></div>
       <ul class="wzl">${K.DAG2.map((d,i)=>{const x=L.filter(e=>K.wday(e.date)===i);return `<li><b>${d}</b><span>${x.map(e=>`<span class="s-${K.sportOf(e.type)}"><i class="ei">${SI(K.sportOf(e.type))}</i>${esc(e.name)}</span>`).join('')||'<em>fri</em>'}</span></li>`}).join('')}</ul>`;
@@ -172,8 +175,8 @@ function wizard(){
     <label class="fr"><span>Starter</span><select data-f="w:start">${mons.map(m=>`<option value="${m}"${m===w.start?' selected':''}>${m===K.monday(P.today())?'Denne uka':'Mandag '+(+m.slice(8))+'. '+K.MND[+m.slice(5,7)-1]}</option>`).join('')}</select></label>
     <div class="fr"><span>Timer i uka nå</span>${num('h0',K.nf(w.h0,1)+' t','Timer nå')}</div><div class="fr"><span>På det meste</span>${num('h1',K.nf(w.h1,1)+' t','Timer på det meste')}</div>
     ${w.avg?`<p class="hint">${w.own!=null?`De siste ukene har du ${G.sp==='run'?'løpt':G.sp==='ride'?'syklet':'svømt'} ${K.nf(w.own,1)} timer i uka, styrke medregnet, og trent ${K.nf(w.avg,1)} timer i alt. Planen går ut fra de ${K.nf(w.own,1)}.`:`De siste ukene har du trent ${K.nf(w.avg,1)} timer i snitt.`}</p>`:''}${tri?`<label class="fr chk"><span>Brick: kort løp rett etter langturen på sykkel</span><input type="checkbox" class="sw" data-f="w:brick"${w.brick?' checked':''}></label>`:''}</div>
-    <div class="card2"><h3>En vanlig uke</h3>${K.DAGER.map((d,i)=>{const L=wk[i],s=j=>{const v=L[j]?L[j].join(':'):'';return `<select data-f="wd:${i}:${j}" aria-label="${cap(d)}, økt ${j+1}">${OPTS.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('')}</select>`};return `<div class="wd"><b data-s="${K.DAG2[i]}">${cap(d)}</b><span>${s(0)}${L.length?s(1):''}</span></div>`}).join('')}${w.week?'<button class="lnk" data-a="wzstd">Bruk forslaget igjen</button>':''}</div>
-    ${str&&T.length?`<div class="card2"><h3>Styrkeøkter</h3>${T.map(t=>`<label class="fr chk"><span>${esc(t.name)}</span><input type="checkbox" class="sw" data-f="wt:${esc(t.id)}"${(w.tpl?w.tpl.includes(t.id):!t.opt)?' checked':''}></label>`).join('')}<p class="hint">Malene du har laget under Styrke, brukes på omgang.</p></div>`:str?'<p class="hint">Lag gjerne en mal under Styrke først, så fylles styrkeøktene med øvelser.</p>':''}
+    <div class="card2"><h3>En vanlig uke</h3>${K.DAGER.map((d,i)=>{const L=wk[i],s=j=>{const v=L[j]?L[j].join(':'):'';return `<select data-f="wd:${i}:${j}" aria-label="${cap(d)}, økt ${j+1}">${OPTS.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('')}</select>`};return `<div class="wd"><b data-s="${K.DAG2[i]}">${cap(d)}</b><span>${s(0)}${L.length?s(1):''}</span></div>`}).join('')}<div class="wdl">${w.week?'<button class="lnk" data-a="wzstd">Bruk forslaget igjen</button>':''}${wk.flat().length?'<button class="lnk" data-a="wztom">Tøm uka</button>':''}</div></div>
+    ${str&&T.length?`<div class="card2"><h3>Styrkeøkter</h3>${T.map(t=>`<label class="fr chk"><span>${esc(t.name)}</span><input type="checkbox" class="sw" data-f="wt:${esc(t.id)}"${wzIds(w).includes(t.id)?' checked':''}></label>`).join('')}<p class="hint">${wzIds(w).length>1?'Malene brukes på omgang. ':''}I lette uker og i nedtrappingen blir det færre sett.</p></div>`:str?'<p class="hint">Lag gjerne en mal under Styrke først, så fylles styrkeøktene med øvelser.</p>':''}
   </div><div class="obm"><div class="card2 wzp">${prev}</div></div></div>`;
 }
 
@@ -234,5 +237,5 @@ function cssSend(){
 }
 
 P.tabs({libTab,planTab,wizard,planEd,zoneTab});
-Object.assign(P,{copyName,setStart,libItem,newLib,openPlan,openOwn,openIcu,dupPlan,whole,chgTxt,draftTxt,outPlan,refold,loose,keepEd,closeSheet,savePlan,sig,edChg:chg,closeEd,toDraft,mons,monTxt,nextMon,wzNew,wzHours,wzPlan,wzWeek,icuZones,zUse,zSet,zBound,cssSend,cssNow});
+Object.assign(P,{copyName,setStart,libItem,newLib,openPlan,openOwn,openIcu,dupPlan,whole,chgTxt,draftTxt,outPlan,refold,loose,keepEd,closeSheet,savePlan,sig,edChg:chg,closeEd,toDraft,mons,monTxt,nextMon,wzNew,wzHours,wzPlan,wzWeek,wzIds,icuZones,zUse,zSet,zBound,cssSend,cssNow});
 })(self);

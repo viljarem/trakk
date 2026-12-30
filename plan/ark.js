@@ -29,19 +29,24 @@ const ideasFor=sport=>{const L=P.library().filter(x=>x.sport===sport&&x.desc&&K.
 function openB(o){O.open({ctx:P.C,host:P.edBox,th:P.th(),cfg:P.cfg(),pool:P.Z.pool,lib:p=>P.addLib(p),cancel:()=>{P.paint();if(o.back)o.back()},...o});P.paint();scrollTo(0,0)}
 function newW(sport,date,src,o={}){
   shut();const Z=P.Z,ev={cat:'WORKOUT',type:K.SPORT[sport].type,name:'',desc:'',sec:0,dist:0,load:null,tags:[],indoor:!!(Z.indoor&&Z.indoor[sport]),target:'AUTO',carbs:null,time:'00:00:00',date,end:date,...(src||{})};
-  openB({ev,sport,fresh:true,noDate:inPlan()||!date,ideas:sport==='str'?[]:ideasFor(sport),save:p=>{
+  openB({ev,sport,fresh:true,...(o.lib&&sport==='str'?{mal:true}:{}),noDate:inPlan()||!date,ideas:sport==='str'?[]:ideasFor(sport),save:p=>{
     if(sport==='ride'||sport==='run'){Z.indoor={...(Z.indoor||{}),[sport]:!!p.indoor};P.saveZ()}
     if(sport==='swim'){const m=p.desc.match(/^Pool length: (\d+)m/);if(m&&+m[1]!==Z.pool){Z.pool=+m[1];P.saveZ()}}
     if(o.lib)return P.addLib(p);
     const d=p.date||date;show(d);edit(D=>put1(D,{...p,cat:'WORKOUT',date:d,end:d}),'Lagt til '+nm(d))}});
 }
+/* like styrkeøkter senere: når du endrer den ene, kan de andre følge med */
+const twins=e=>K.sportOf(e.type)!=='str'?[]:evs().filter(x=>x.key!==e.key&&K.isW(x)&&!x.done&&!x.lock&&x.date>e.date&&x.type===e.type&&x.name===e.name&&(x.desc||'').trim()===(e.desc||'').trim());
 function editW(key){
   shut();const e=find(key);if(!e)return;const sport=K.sportOf(e.type);
   openB({ev:e,sport,fresh:false,noDate:inPlan(),save:p=>{if(p.date)show(p.date);
     if(!find(key)){const d=p.date||e.date;return edit(D=>put1(D,{...P.bare(e),...p,date:d,end:d}),'Økta var tatt bort i mellomtiden, så den er lagt inn på nytt')}
     /* den andre halvdelen av en koblingsøkt følger med når dagen endres, som når du flytter den i kalenderen */
-    const M=p.date&&p.date!==e.date&&(!p.tags||p.tags.includes('brick'))?P.mates(evs(),e):[];
-    edit((D,b)=>{K.change(D,b,key,p);for(const x of M)K.change(D,b,x.key,K.moveTo(x,p.date))},M.length?'«'+M[0].name+'» er flyttet med':undefined)}});
+    const T=twins(e),M=p.date&&p.date!==e.date&&(!p.tags||p.tags.includes('brick'))?P.mates(evs(),e):[];
+    edit((D,b)=>{K.change(D,b,key,p);for(const x of M)K.change(D,b,x.key,K.moveTo(x,p.date))},M.length?'«'+M[0].name+'» er flyttet med':undefined);
+    const same={},q=v=>JSON.stringify(v&&v.length!==0?v:null);for(const k of ['name','desc','sec','tags'])if(q(p[k])!==q(e[k]))same[k]=p[k];
+    if(T.length&&Object.keys(same).length)P.C.sheet({title:'Endre de neste også?',text:'«'+e.name+'» ligger likt '+plural(T.length,'gang','ganger')+' til etter denne.',ok:'Alle framover',no:'Bare denne',
+      onOk:()=>edit((D,b)=>{for(const x of T)if(find(x.key))K.change(D,b,x.key,same)},'Endret '+plural(T.length+1,'økt','økter'))})}});
 }
 /* starter økta i Tråkk. Er teksten den samme som på intervals.icu, brukes stegene derfra */
 function run(e){
@@ -49,12 +54,15 @@ function run(e){
 }
 
 /* ---------- se økta ---------- */
+const strL=e=>K.strParse(e.desc,P.C.planLine),strOk=e=>strL(e).some(r=>r.txt==null);
+/* styrkeøvelsen slik den er lest: «3 × 8 · 60 kg · pause 90 s» */
+const strRow=r=>r.txt!=null?[r.txt.replace(/^\s*-\s*/,''),'']:[r.e.n,[r.sets&&r.v?r.sets+' × '+r.v+(r.e.k==='t'?' s':'')+(r.e.sd?' per side':''):r.sets?r.sets+' sett':'',r.kg?(r.kg<0?'avlastning ':'')+K.nf(Math.abs(r.kg),2)+' kg':'',r.rest!=null?'pause '+r.rest+' s':'',r.tail.replace(/^\(([^()]*)\)$/,'$1').replace(/^per side ?/,'')].filter(Boolean).join(' · ')];
 const listHtml=L=>`<ol class="wl">${L.map(([a,b])=>`<li><b>${esc(cap(a))}</b>${b?`<span>${esc(b)}</span>`:''}</li>`).join('')}</ol>`;
 function details(e){
   const s=K.sportOf(e.type),items=P.stepsOf(e),has=K.hasSteps(items),t=K.evTag(e),tl=(v,n)=>`<div><b>${v}</b><span>${n}</span></div>`;
   const note=s==='str'?'':has?P.parsed(e).note:e.desc;
   return `${has?`<div class="evp">${U.mini(items,s,P.th(),P.cfg(),70)}</div>`:''}<div class="sums">${e.sec?tl(K.hm(K.round(e.sec,60)),'tid'):''}${e.dist?tl(K.kmTxt(K.round(e.dist,s==='swim'?25:100),s),'distanse'):''}${e.load?tl(e.load,'belastning'):''}${t?tl(tagI(t),t):''}</div>
-  ${note?`<p class="ntx">${esc(note)}</p>`:''}${has?listHtml(U.wordList(items,s,P.th(),P.cfg())):s==='str'&&e.desc?listHtml(K.strParse(e.desc,()=>null).filter(r=>r.txt.trim()).map(r=>{const m=r.txt.match(/^\s*-\s*(.+?)\s+(\d+\s*x.*)$/i);return m?[m[1],m[2].replace(/(\d) ?x ?(\d)/,'$1 × $2').replace(/(\d)s\b/,'$1 s').replace(/ (?=[\d,.]+ kg)/,' · ')]:[r.txt.replace(/^\s*-\s*/,''),'']})):''}${e.carbs?`<p class="xsum">Karbohydrat: ${e.carbs} g i timen</p>`:''}`;
+  ${note?`<p class="ntx">${esc(note)}</p>`:''}${has?listHtml(U.wordList(items,s,P.th(),P.cfg())):s==='str'&&e.desc?listHtml(strL(e).filter(r=>r.txt==null||r.txt.trim()).map(strRow)):''}${e.carbs?`<p class="xsum">Karbohydrat: ${e.carbs} g i timen</p>`:''}`;
 }
 function raceHtml(r,f){
   const R=K.race(r),F=f?K.fuel(r,f):null,LN={swim:'Svøm',ride:'Sykkel',run:'Løp'};
@@ -62,14 +70,14 @@ function raceHtml(r,f){
   ${F?`<p class="xsum"><b>${F.total} g karbohydrat</b> og <b>${K.nf(F.ml/1000,1)} l væske</b> fordelt på ${F.rows.map(x=>LN[x.sport].toLowerCase()).join(' og ')||'løpet'}.</p><ul class="fu">${F.rows.map(x=>`<li><b>${LN[x.sport]}</b> ${[x.bottles?plural(x.bottles,'flaske','flasker'):'',x.gels?plural(x.gels,'gel','gels')+` <small>ved ${x.at.map(K.mmss).join(', ').replace(/, ([^,]+)$/,' og $1')} fra start</small>`:'',x.sport==='run'&&x.ml?'drikke på stasjonene, ca. '+K.nf(x.ml/1000,1)+' l':''].filter(Boolean).join(', ')||'ikke noe nødvendig'}</li>`).join('')}</ul>`:''}`;
 }
 function evSheet(key){
-  const e=find(key);if(!e)return;const s=K.sportOf(e.type),w=K.isW(e),race=K.isRace(e),off=K.isOff(e),dn=e.done,mv=!e.lock,items=P.stepsOf(e),can=w&&!inPlan()&&!dn&&(s==='str'&&/^\s*-/m.test(e.desc)||(s==='ride'||s==='run')&&(K.hasSteps(items)||e.sec>=60));
+  const e=find(key);if(!e)return;const s=K.sportOf(e.type),w=K.isW(e),race=K.isRace(e),off=K.isOff(e),dn=e.done,mv=!e.lock,items=P.stepsOf(e),can=w&&!inPlan()&&!dn&&(s==='str'&&strOk(e)||(s==='ride'||s==='run')&&(K.hasSteps(items)||e.sec>=60));
   const R=race?K.raceRead(e.desc):null,grp=inPlan()||e.cal?null:P.groups().find(g=>g.list.some(x=>x.key===key)),D=!e.isNew&&P.V().D.mod[e.id],near=!grp&&!inPlan()&&!e.lock&&!race&&!off&&!dn&&e.date>=P.today()&&P.runAt(e.date);
   const pd=dn?`<table class="rt pd"><thead><tr><th></th><th>Planlagt</th><th>Gjort</th></tr></thead><tbody><tr><td>Tid</td><td>${e.sec?K.hm(K.round(e.sec,60)):'–'}</td><td>${dn.sec?K.hm(K.round(dn.sec,60)):'–'}</td></tr>${e.dist||dn.dist?`<tr><td>Distanse</td><td>${e.dist?K.kmTxt(K.round(e.dist,s==='swim'?25:100),s):'–'}</td><td>${dn.dist?K.kmTxt(K.round(dn.dist,s==='swim'?25:100),s):'–'}</td></tr>`:''}<tr><td>Belastning</td><td>${e.load||'–'}</td><td>${dn.load||'–'}</td></tr></tbody></table>`:'';
   ark({id:'ev',title:e.name||(w?K.SPORT[s].n:'Notat'),html:()=>`<p class="xsum">${e.week?P.wkLbl(K.monday(e.date))+', hele uka':inPlan()?cap(nm(e.date)):cap(K.dLong(e.date))+(e.end>e.date?' til '+K.dLong(e.end):'')}${w&&!race?' · '+K.SPORT[s].n.toLowerCase():''}${e.indoor?' · inne':''}${race?' · konkurranse '+(e.cat.slice(-1)):''}</p>
     ${e.isNew||e.mod?`<p class="hint">${P.S.key?'Ikke sendt til intervals.icu ennå.':''}${D?' Endret: '+Object.keys(D).filter(k=>k!=='end').map(k=>({date:'dato',name:'navn',desc:'innhold',sec:'varighet',dist:'distanse',tags:'merke',load:'belastning'}[k]||'')).filter(Boolean).join(', ')+'.':''}</p>`:''}
     ${(e.err||[]).map(x=>`<p class="hint warn">${I.warn}${esc((x.s?x.s.charAt(0)+x.s.slice(1).toLowerCase().replace(/_/g,' ')+': ':'')+x.m)}</p>`).join('')}
     ${pd}${race&&R?(R.note?`<p class="ntx">${esc(R.note)}</p>`:'')+raceHtml(R.r,R.f):w?details(e):e.desc?`<p class="ntx">${esc(e.desc)}</p>`:''}
-    ${e.lock?`<p class="hint">${I.lock}${e.fix?'Dette endrer du på intervals.icu.':e.cal?'Fra en kalender du abonnerer på. Den endres der den kommer fra.':'Låst på intervals.icu, så den kan ikke endres herfra.'}</p>`:`<div class="mis">${mi('move',dn?'Flytt den planlagte økta til …':'Flytt til …')}${w||race?mi('copy','Kopier til …'):''}${w?mi('lib','Lagre i biblioteket'):''}${grp?mi('plan','Åpne planen'):near?mi('join','Ta med i «'+esc(near.name)+'»'):''}${mi('del',off||!w&&!race?'Fjern':race?'Fjern konkurransen':dn?'Fjern den planlagte økta':'Fjern økta','red')}${grp?mi('out','Ta ut hele planen','red'):''}</div>`}`,
+    ${e.lock?`<p class="hint">${I.lock}${e.fix?'Dette endrer du på intervals.icu.':e.cal?'Fra en kalender du abonnerer på. Den endres der den kommer fra.':'Låst på intervals.icu, så den kan ikke endres herfra.'}</p>`:`<div class="mis">${mi('move',dn?'Flytt den planlagte økta til …':'Flytt til …')}${w||race?mi('copy','Kopier til …'):''}${w?mi('lib',s==='str'&&strOk(e)?'Lagre som mal':'Lagre i biblioteket'):''}${grp?mi('plan','Åpne planen'):near?mi('join','Ta med i «'+esc(near.name)+'»'):''}${mi('del',off||!w&&!race?'Fjern':race?'Fjern konkurransen':dn?'Fjern den planlagte økta':'Fjern økta','red')}${grp?mi('out','Ta ut hele planen','red'):''}</div>`}`,
     foot:()=>`${can?`<button class="btn" data-x="run">${s==='str'?'Start nå':'Åpne økta'}</button>`:''}${mv?`<button class="btn sec" data-x="edit">Rediger</button>`:''}`,
     on:{run:()=>run(e),edit:()=>race?raceForm(e.date,e):off?offForm(e.date,e):w?editW(key):noteForm(e.date,e),move:()=>moveSheet(key,'move'),copy:()=>moveSheet(key,'copy'),lib:()=>{P.addLib(e);shut()},
       del:()=>{shut();P.del(key)},out:()=>P.outSheet(grp.id),plan:()=>{shut();P.openRun(grp.id)},join:()=>{shut();P.joinRun(key,near.id)}}});

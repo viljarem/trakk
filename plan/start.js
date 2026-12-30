@@ -23,7 +23,7 @@ const ACT={
   plus:d=>P.plusSheet(d),ev:k=>P.evSheet(k),lib:id=>P.libItem(id),sp:k=>{st.sp=k;P.paint()},undo:()=>P.undo(),review:()=>P.review(),newlib:()=>P.newLib(),
   open:k=>{const d=k.startsWith('b:')&&/^b:(Favoritter|Mine økter|Styrkemaler|Standardøkter)$/.test(k);st.open[k]=!(st.open[k]??d);P.paint()},
   popen:id=>{const f=(st.fold||[]).find(x=>String(x.id)===id);if(f){P.openIcu(f);plans()}},pdup:()=>P.dupPlan(P.outPlan(),P.memoKey()),pcopy:id=>{const f=(st.fold||[]).find(x=>String(x.id)===id);if(f)P.dupPlan(K.planFromIcu(f),f.own?'o:'+f.id:'s:k'+f.id)},pdraft:k=>{const p=st.D.plans[k];if(p)draftSheet(k,p)},
-  wiz:()=>{st.wz=P.wzNew();P.paint();scrollTo(0,0)},wzx:()=>{st.wz=null;P.paint()},wzok:()=>{const w=st.wz,p=P.wzPlan(w);if(p){P.C.store.set('mal',w.goal);P.openPlan(p,{start:w.start})}},wzstd:()=>{st.wz.week=null;P.paint()},
+  wiz:()=>{st.wz=P.wzNew();P.paint();scrollTo(0,0)},wzx:()=>{st.wz=null;P.paint()},wzok:()=>{const w=st.wz,p=P.wzPlan(w);if(p){P.C.store.set('mal',w.goal);P.openPlan(p,{start:w.start})}},wzstd:()=>{st.wz.week=null;P.paint()},wztom:()=>{st.wz.week=K.DAGER.map(()=>[]);P.paint()},
   wn:v=>{const [f,d]=v.split(':'),w=st.wz;if(f==='weeks')w.weeks=K.clamp(w.weeks+ +d,2,52);else{w[f]=K.clamp(w[f]+d*.5,1,30);w.set=true;if(w.h1<w.h0)w[f==='h0'?'h1':'h0']=w[f]}P.paint()},
   wv:m=>{st.wz.view=Math.max(0,Math.round(K.diffDays(m,st.wz.start)/7));P.paint()},
   prun:id=>P.openRun(id).then(plans),pout:id=>P.outSheet(id),psync:()=>P.syncSheet(),memo:()=>P.memoOpen(),medit:()=>P.memoEdit(),mck:i=>P.memoTick(i),pclose:()=>P.closeSheet(),psave:()=>P.savePlan(),pplace:()=>P.placeSheet(),addwk:()=>P.edit(D=>{st.ed.p.weeks++},'La til en uke på slutten'),
@@ -43,7 +43,7 @@ function onChange(e){
   const el=e.target,f=el.dataset.f||'',[a,b,c,d]=f.split(':'),w=st.wz;let bad='';
   if(a==='w'){if(b==='brick')w.brick=el.checked;else{w[b]=el.value;if(b==='goal'){w.week=null;w.view=0;if(!w.set)P.wzHours(w)}}P.paint()}   // nytt mål: timene regnes på nytt, hvis du ikke har satt dem selv
   else if(a==='wd'){const W=JSON.parse(JSON.stringify(P.wzWeek(w))),L=W[+b];if(el.value)L[+c]=el.value.split(':');else L.splice(+c,1);w.week=W;P.paint()}
-  else if(a==='wt'){const all=P.C.tpls().filter(t=>!t.opt).map(t=>t.id),cur=w.tpl||all,x=f.slice(3);w.tpl=el.checked?[...cur,x]:cur.filter(t=>t!==x);P.paint()}
+  else if(a==='wt'){const cur=P.wzIds(w),x=f.slice(3);w.tpl=el.checked?[...cur,x]:cur.filter(t=>t!==x);P.paint()}
   else if(a==='z')bad=P.zSet(b,el.value);
   else if(a==='b')bad=P.zBound(b,c,d,el.value);
   if(bad){P.C.toast(bad);el.value=el.defaultValue}
