@@ -23,7 +23,7 @@ function libItem(id){
     /* er en plan åpen, havner økta i planen, på dagen du velger der. Ellers i kalenderen */
     on:{put:()=>P.pickDay(st.ed?'Legg i planen':'Legg i kalenderen',esc('«'+x.name+'»'),st.ed?st.ed.mon:P.today(),d=>{if(!st.ed)st.tab='kal';P.show(d);P.edit(D=>P.put1(D,{...P.pickLib(x),date:d}),'Lagt til '+P.nm(d))},()=>libItem(id)),
       fav:()=>{P.setFav(id,!P.isFav(id));shut();P.paint()},copy:()=>P.newW(x.sport,null,P.pickLib(x),{lib:true}),
-      edit:()=>{shut();P.openB({ev:{...P.pickLib(x),date:null},sport:x.sport,fresh:false,...(x.mal?{title:'Endre styrkemal',mal:x.mal}:{}),noDate:true,lib:null,save:p=>{P.edit(D=>{D.lib[id]={...(x.wid?{wid:x.wid}:{}),type:p.type,name:p.name,desc:p.desc,sec:p.sec,dist:p.dist,load:p.load,tags:p.tags,indoor:p.indoor,target:p.target,carbs:p.carbs}},'',st)}})},
+      edit:()=>{shut();P.openB({ev:{...P.pickLib(x),date:null},sport:x.sport,fresh:false,...(x.mal?{title:'Endre styrkemal',mal:x.mal}:{}),noDate:true,lib:null,save:p=>{P.edit(D=>{D.lib[id]={...(x.wid?{wid:x.wid}:{}),...(x.prv?{prv:x.prv}:{}),type:p.type,name:p.name,desc:p.desc,sec:p.sec,dist:p.dist,load:p.load,tags:p.tags,indoor:p.indoor,target:p.target,carbs:p.carbs}},'',st)}})},
       del:()=>{shut();if(x.mal)return P.C.malSlett(x.mal);P.edit(D=>{if(x.wid)D.lib[id]={del:true,wid:x.wid,name:x.name,type:x.type};else delete D.lib[id]},'Fjernet fra biblioteket',st)}}});
 }
 const newLib=()=>ark({id:'nl',title:'Ny økt i biblioteket',html:()=>`<div class="adg">${K.SPORTS.map(s=>`<button class="ad s-${s}" data-x="s:${s}"><span>${SI(s)}</span>${K.SPORT[s].n}</button>`).join('')}</div>`,on:{s:s=>P.newW(s,null,null,{lib:true})}});
@@ -64,7 +64,7 @@ function begin({run,...e}){
 /* o.tag: øktene merkes ut fra tiden i sonene, når de ikke har et merke */
 function openPlan(p,{tag,...o}={}){
   const D=K.EMPTY();for(const e of place0(p)){delete e.grp;const t=tag&&P.tagFor(e);if(t)e.tags=K.withTag(e.tags,t);D.add[e.key]=e}
-  begin({p:{id:p.id,name:p.name,note:p.note||'',weeks:p.weeks,race:p.race||null},D,...o});
+  begin({p:{id:p.id,name:p.name,note:p.note||'',weeks:p.weeks,race:p.race?{...p.race}:null},D,...o});
 }
 const openOwn=(p,draft,o={})=>begin({...o,start:p.start,p:{id:'k'+p.on,name:p.name,note:p.note,weeks:p.weeks,race:null},on:p.on,was:p.was,base:p.base,D:{...K.EMPTY(),...JSON.parse(JSON.stringify(p.D))},draft:draft||null});
 function openIcu(f,o){
@@ -77,7 +77,7 @@ const keepEd=()=>{const e=st.ed,DB=P.C.DB;if(!e){const id=st.edId;if(id)DB.get('
 const sig=e=>{let h=5381;for(const c of JSON.stringify([e.p.name,e.p.weeks,e.D.add,...(e.on?[e.D.mod,e.D.del]:[])]))h=(Math.imul(h,33)^c.charCodeAt(0))>>>0;return h},chg=e=>sig(e)!==e.sig;
 /* endrer du en delt plan uten å duplisere den først, blir den en kopi av seg selv, med sitt eget navn */
 const edName=e=>e.src&&e.by!=null&&!e.named&&chg(e)?copyName(e.src):e.p.name;
-const outPlan=()=>{const e=st.ed;return K.toPlan(K.view(e.base,e.D),BASE,{name:edName(e).trim()||'Plan',note:e.p.note,weeks:e.p.weeks,race:e.p.race})};
+const outPlan=()=>{const e=st.ed;return K.toPlan(K.view(e.base,e.D),BASE,{name:edName(e).trim()||'Plan',note:e.p.note,weeks:e.p.weeks,race:e.p.race?{...e.p.race}:null})};
 const closeEd=()=>{st.ed=null;keepEd()};
 /* egen kopi, som ligger blant planene dine med en gang. Du fortsetter i den */
 function dupPlan(p,from){const k='p'+uid();P.memoCopy(from||'','d:'+k);openPlan({...p,id:k,name:copyName(p.name)},{tag:true,draft:k});P.edit(D=>{D.plans[k]=outPlan()},'Kopien er din. Bygg videre på den',st)}
@@ -104,7 +104,7 @@ function closeSheet(){
 function toDraft(e){
   /* er utkastet sendt eller slettet fra et annet vindu mens du endret det, blir det du har, en egen kopi. Ellers ville samme plan ligge der to ganger */
   const ute=e.draft&&!e.on&&!(st.D.plans||{})[e.draft],k=!ute&&e.draft||'p'+uid(),p=e.on?{on:e.on,was:e.was,name:e.p.name.trim()||e.was.name,note:e.p.note,weeks:e.p.weeks,base:e.base,D:e.D}:outPlan();p.start=e.start;if(ute){p.name=copyName(p.name,p.name);setTimeout(()=>P.C.toast('Planen ble sendt fra et annet vindu. Det du har her, er lagret som «'+p.name+'»'),0)}
-  const put=D=>{if(p.on&&!K.planN(p))delete D.plans[k];else{const o=D.plans[k];if(o&&!p.on){if(o.fid)p.fid=o.fid;if(o.sent)p.sent=o.sent}D.plans[k]=p}};   // en plan som er delvis sendt, husker mappa si, så den ikke lages to ganger
+  const put=D=>{if(p.on&&!K.planN(p))delete D.plans[k];else{const o=D.plans[k];if(o&&!p.on)for(const q of ['fid','sent','tried','tn'])if(o[q])p[q]=o[q];D.plans[k]=p}};   // en plan som er delvis sendt, husker mappa si, så den ikke lages to ganger
   put.k=k;return put;
 }
 function savePlan(){

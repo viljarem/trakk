@@ -78,7 +78,7 @@ function itemErr(s,b){
 /* p = side eller kontekst i Playwright */
 async function mount(p,s){
   await p.route('https://intervals.icu/**',async r=>{
-    const q=r.request(),u=new URL(q.url()),m=q.method(),path=u.pathname.replace(/^\/api\/v1\/athlete\/[^/]+/,''),B=q.postData()?JSON.parse(q.postData()):null;
+    const q=r.request(),u=new URL(q.url()),m=q.method(),path=u.pathname.replace(/^\/api\/v1\/athlete\/[^/]+/,''),fil=m==='POST'&&path==='/activities',B=!fil&&q.postData()?JSON.parse(q.postData()):null;
     const ok=(b,st=200)=>r.fulfill({status:st,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:b===undefined?'':JSON.stringify(b)}),no=(st,error)=>{s.bad.push(m+' '+path+': '+error);return ok({error},st)};
     if(m!=='GET')s.log.push({m,path,q:u.search,b:B});
     if(!q.headers().authorization)return no(401,'mangler nøkkel');if(B&&!/json/.test(q.headers()['content-type']||''))return no(415,'feil innholdstype');
@@ -87,6 +87,8 @@ async function mount(p,s){
     const cut=['workout_doc','id','icu_training_load'];if(B)for(const x of [].concat(B))for(const k of cut)if(!/bulk-delete|sport-settings/.test(path)&&k in x&&!(k==='icu_training_load'&&x.type!=='NOTE'&&!doc(x.description).length))s.bad.push('sendte '+k);   // belastning skal bare med når teksten ikke har steg
     if(m==='GET'&&path==='/events'){const a=u.searchParams.get('oldest'),b=u.searchParams.get('newest');return ok(s.ev.filter(e=>(e.end_date_local||e.start_date_local).slice(0,10)>=a&&e.start_date_local.slice(0,10)<=b))}
     if(m==='GET'&&path==='/activities')return ok(s.act);
+    if(fil){const g=k=>u.searchParams.get(k),e=s.ev.find(e=>String(e.id)===g('paired_event_id')),a={id:'i'+(++s.id),name:g('name'),paired_event_id:e?e.id:null};if(g('paired_event_id')&&!e)return no(422,'ukjent planlagt økt');(s.opp=s.opp||[]).push(a);return end(a,201)}
+    if(/^\/api\/v1\/activity\//.test(path))return ok({tags:[]});
     if(m==='GET'&&path==='/wellness'){const a=u.searchParams.get('oldest'),b=u.searchParams.get('newest'),o=[];if(u.searchParams.get('fields')!=='id,ctl,atl')return no(400,'ber om for mye');for(let d=a;d<=b&&d<=s.today;d=add(d,1))o.push(s.well(d));return ok(o.filter(Boolean))}
     if(m==='GET'&&path==='/folders')return ok(s.fold);
     if(m==='GET'&&path==='/sport-settings'){if(s.hold)await s.hold;return ok(s.sport)}                              // s.hold: svaret kommer når testen vil

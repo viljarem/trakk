@@ -72,7 +72,7 @@ function aimTxt(s,sport,th,cfg){
   if(!s.t)return s.kind==='r'?'':s.free||sport==='ride'?'uten mål':'';
   const l=K.live({...s.t,ramp:s.ramp},sport,th),z=s.t.m==='s'&&s.t.u==='abs'&&!((th&&th[sport])||{}).s?0:zone(s,sport,th,cfg);return [s.ramp?'rampe':z?'I'+z:'',l].filter(Boolean).join(' · ');
 }
-const KIND={w:{ride:'oppvarming',run:'oppvarming',swim:'innsvømming'},c:{ride:'nedtrapping',run:'nedjogg',swim:'utsvømming'},r:{ride:'pause',run:'pause',swim:'hvile'}};
+const KIND={w:{ride:'oppvarming',run:'oppvarming',swim:'innsvømming'},c:{ride:'nedkjøling',run:'nedjogg',swim:'utsvømming'},r:{ride:'pause',run:'pause',swim:'hvile'}};
 const kindTxt=(k,sport)=>k?(KIND[k][sport]||KIND[k].ride):'';
 /* én rad: [hovedtekst, detaljer] */
 function rowTxt(x,sport,th,cfg){

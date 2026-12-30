@@ -63,14 +63,14 @@ const poke=s=>{K.touch(s);edited()};
 /* oppføringen som skal lagres. Tid, distanse og belastning røres ikke når innholdet er det samme */
 function result(){
   const e=B.e,d=desc(),same=d===(e.desc||'')&&!B.o.fresh,o={type:B.type,name:nameNow(),desc:d,tags:tagNow()===K.evTag(e)?e.tags||[]:K.withTag(e.tags,tagNow()),indoor:B.indoor,carbs:B.carbs||null,...(B.date&&(B.o.fresh||B.date!==e.date)?K.moveTo(e,B.date):{})};
-  if(B.sport==='str'||!K.hasSteps(B.items))return {...o,sec:lenNow(),dist:B.sport==='str'?0:B.dist,load:same||B.sport==='str'||!K.hasSteps(K.parse(e.desc||'').items)?e.load??null:null};     // belastning satt for hånd blir stående
+  if(B.sport==='str'||!K.hasSteps(B.items))return {...o,sec:same&&!B.secOwn&&B.sec===(e.sec||0)?B.sec:lenNow(),dist:B.sport==='str'?0:B.dist,load:same||B.sport==='str'||!K.hasSteps(K.parse(e.desc||'').items)?e.load??null:null};     // belastning satt for hånd blir stående
   if(same)return {...o,sec:e.sec,dist:e.dist,load:e.load,target:e.target};
   const s=K.session(B.items,B.sport,{th:th(),cfg:cfg(),pool:B.pool},{type:B.type}),main={p:'POWER',h:'HR',s:'PACE'}[K.MAIN[B.sport]];
   return {...o,sec:s.sec,dist:s.dist,load:s.load,target:!B.o.fresh&&(e.target||'AUTO')==='AUTO'&&s.target===main?'AUTO':s.target};
 }
 
 /* ---------- skjermen ---------- */
-const PAL={ride:[['w','Oppvarming'],['i','Intervaller'],['e','Jevn'],['d','Drag'],['r','Pause'],['c','Nedtrapping']],run:[['w','Oppvarming'],['i','Intervaller'],['e','Jevn'],['d','Drag'],['r','Pause'],['c','Nedjogg']],
+const PAL={ride:[['w','Oppvarming'],['i','Intervaller'],['e','Jevn'],['d','Drag'],['r','Pause'],['c','Nedkjøling']],run:[['w','Oppvarming'],['i','Intervaller'],['e','Jevn'],['d','Drag'],['r','Pause'],['c','Nedjogg']],
   swim:[['w','Innsvømming'],['i','Serie'],['e','Sammenhengende'],['r','Hvile'],['c','Utsvømming']],other:[['e','Jevn'],['r','Pause']]};
 const EKS={ride:'15 min I1, 4 x 8 min I3 p 2 min, 10 min I1',run:'15 min rolig, 6 x 1000 m 4:20 p 1 min, 10 min rolig',swim:'400 m rolig, 10 x 100 m I3 p 20 s, 200 m rolig',other:'30 min I2'};
 const paint=()=>{if(!B)return;put(H,html());grips()};
@@ -256,7 +256,7 @@ function onClick(e){
   if(a==='exadd')return pick(null);
   if(a==='quick')return useQuick();
   mark(['inc','dec','aim'].includes(a)?b.dataset.a:'');
-  if(a==='sec'){B.secOwn=false;return paint()}
+  if(a==='sec'){B.secOwn=false;B.sec=strLen();return paint()}
   if(a==='idea'){const x=B.o.ideas[+p];read(x.desc);B.txt=x.desc;B.sel=null;if(x.name!==autoN()){B.name=x.name;B.named=true}
     if(x.carbs)B.carbs=x.carbs;if(x.indoor)B.indoor=true;const tg=(x.tags||[]).find(t=>K.TAGS.includes(t));if(tg&&tg!==tagNow()){B.tag=tg;B.tagOwn=true}}
   else if(a==='add'){noMain();place(make(p),p)}

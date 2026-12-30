@@ -355,6 +355,7 @@ const PARTS={
   ...require('./kjerne')({ok}),
   ...require('./planlegg')({ok}),
   ...require('./kryss').okt({open,ok,txt,settle,waitFor}),
+  ...require('./ettersyn').okt({open,ok,txt,settle,waitFor,dbGet}),
 };
 
 async function runHere(names){

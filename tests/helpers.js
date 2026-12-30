@@ -35,7 +35,7 @@ function mockDevices(){
     if(D.pending)D.overlap++;
     if(D.ctl==='mute')return;
     D.pending=true;let code=1;
-    if(b[0]===0){if(D.ctl==='deny')code=5;else D.owned=true}else if(!D.owned)code=5;else if(D.refuse===b[0])code=2;
+    if(b[0]===0){if(D.ctl==='deny')code=5;else D.owned=true}else if(!D.owned)code=5;else if(D.refuse===b[0])code=2;else if(D.bratt&&b[0]===0x11&&Math.abs((b[3]|b[4]<<8)<<16>>16)>D.bratt*100)code=3;
     if(code===1&&b[0]===0x05)D.watts=b[1]|b[2]<<8;if(code===1&&b[0]===1)D.owned=false;
     const n=D.link;setTimeout(()=>{if(D.link!==n)return;D.pending=false;c.fire(by([0x80,b[0],code]))},D.ackMs)};
   /* Click: svarer med «RideOn» og to byte på kanal 4 */

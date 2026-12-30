@@ -173,7 +173,7 @@ function write(w,o={}){
   const B=[];let cur=null,sec='';                     // B = avsnitt, og det er en tom linje mellom dem
   const para=l=>{cur=[l];B.push(cur)};
   if(w.pool)para('Pool length: '+w.pool+(w.poolY?'y':'m'));
-  if(w.note&&w.note.trim())B.push([w.note.trim()]);
+  if(w.note&&w.note.trim())B.push([w.note.trim().split('\n').map(l=>{const m=l.match(STEP);return m&&parseStep(m[1])?'• '+m[1]:l}).join('\n')]);      // «- 5m pause hvis tungt» i notatet ville blitt et steg på klokka
   cur=null;
   const items=w.items||[];
   items.forEach((x,i)=>{
@@ -362,7 +362,7 @@ function qCad(t,sport){
 /* målet i teksten. dist = stegets lengde i meter når det er gitt som distanse: «400 m på 1:30» og «400 m 90 s» er tida på distansen, ikke fart per kilometer */
 function qAim(t,sport,th,cfg,dist){
   const M=MAIN[sport]||'p',mk=(z,m=M)=>{const [a,b]=aim(sport,m,z,cfg);return {m,u:'%',a,b}};let m;
-  if(m=t.match(/(?:^|\s)(\d{2,3})\s*(?:[-–]\s*(\d{2,3}))?\s*%/)){const a=+m[1],b=+(m[2]||m[1]);return {m:/puls/i.test(t)?'h':M,u:'%',a:Math.min(a,b),b:Math.max(a,b)}}
+  if(m=t.match(/(?:^|\s)(\d{2,3})\s*(?:[-–]\s*(\d{2,3}))?\s*%/)){const a=+m[1],b=+(m[2]||m[1]);const h=/puls|(?:^|[^a-zæøå])(?:lt)?h[fr]/i.test(t);return {m:h?'h':M,u:h&&/ma(?:ks|x)/i.test(t)?'max':'%',a:Math.min(a,b),b:Math.max(a,b)}}
   if(m=t.match(/(?:^|\s)(\d{2,4})\s*(?:[-–]\s*(\d{2,4}))?\s*w(?:att)?\b/i))return {m:'p',u:'abs',a:+m[1],b:+(m[2]||m[1])};
   if(m=t.match(/(?:^|\s)(\d{2,3})\s*(?:[-–]\s*(\d{2,3}))?\s*(?:bpm|slag|i puls)/i)||t.match(/puls\s*(\d{2,3})(?:\s*[-–]\s*(\d{2,3}))?/i))return {m:'h',u:'abs',a:+m[1],b:+(m[2]||m[1])};
   if(sport!=='ride'){
@@ -390,13 +390,17 @@ const qLone=(t,sport,rep)=>!new RegExp('^\\d+(?:[.,]\\d+)?\\s*(?:'+Q_U+')(?![a-z
 const Q_SETS=/(?:^|\s)(?:\d{1,2}|to|tre|fire|fem|seks)\s*(?:sett|sets?|serier?|runder?|omgang(?:er)?|gang(?:er)?|[x×*])(?![a-zæøå])/i;
 /* avgang hvert annet minutt, og noe som er en del av det foran («2 t, siste 30 min I3»), kan heller ikke skrives kjapt */
 const Q_AVG=/avgang|(?:^|\s)hver(?:t|\.)?\s*\d|start\s*(?:på\s*)?\d/i,Q_DEL_AV=/(?:^|\s)(?:siste|første|herav|hvorav|derav|inkl\w*|underveis)(?![a-zæøå])/i;
-const qTwo=t=>/(?:^|[^a-zæøå])(?:opp|ned)?ramp/i.test(t)||new Set([...t.matchAll(/(?:^|[^a-zæøå])(?:i|z|sone\s*)([1-5](?:_[1-5])?)\b/gi)].map(m=>m[1])).size>1;
+/* det gjelder også to mål i prosent eller watt, «10 % stigning» og «90 % av maks» uten at det står maks av hva */
+const qTwo=t=>/(?:^|[^a-zæøå])(?:opp|ned)?ramp/i.test(t)||(t.match(/\d\s*%/g)||[]).length>1||(t.match(/\d\s*w(?:att)?(?![a-zæøå])/gi)||[]).length>1||/(?:^|\D)[12]?\d\s*%/.test(t)||/%\s*(?:av\s+)?ma(?:ks|x)(?![a-zæøå]*puls)/i.test(t)&&!/puls|(?:^|[^a-zæøå])(?:lt)?h[fr]/i.test(t)||new Set([...t.matchAll(/(?:^|[^a-zæøå])(?:i|z|sone\s*)([1-5](?:_[1-5])?)\b/gi)].map(m=>m[1])).size>1;
 /* skrivemåter som betyr det samme: «1½ t» er 1.5 t, «@4:05» er «@ 4:05», og nabosonene «I1–I2» og «sone 2-3» er ett spenn, skrevet i1_2 mens linja leses */
 const Q_DEL={'½':.5,'¼':.25,'¾':.75,'1/2':.5,'1/4':.25,'3/4':.75};
 const Q_TALL={to:2,tre:3,fire:4,fem:5,seks:6,sju:7,syv:7,'åtte':8,ni:9,ti:10};
 const qNorm=t=>String(t||'')
   /* «4 x (8 min I3 + 2 min I1)»: to deler er drag og pause. Flere deler kan ikke skrives kjapt */
-  .replace(/([x×*]\s*)\(([^()]*)\)/gi,(x,a,b)=>{const d=b.split(/\s*(?:[+,;\/]|\sog\s)\s*(?=\d)/i);return d.length===1?x:a+(d.length===2&&/[a-zæøå]/i.test(d[0])?d.join(' pause '):d.join(' & '))})
+  .replace(/([x×*]\s*)\(([^()]*)\)/gi,(x,a,b)=>{const d=b.split(/\s*(?:[+,;\/]|\sog\s)\s*(?=\d)/i);return d.length===1?x:a+(d.length===2&&/[a-zæøå]/i.test(d[0])&&!(Q_SW.some(([,r])=>r.test(d[1]))&&!/rolig|lett|lugn|pause|hvile|(?:i|z|sone\s*)1(?!\d)/i.test(d[1]))?d.join(' pause '):d.join(' & '))})
+  /* «150w-200w», «50 % til 75 %» og «4:30/km-4:45/km» er ett spenn. «fra 50 % til 75 %» er en rampe, og den kan ikke skrives kjapt */
+  .replace(/(^|[^\d:.,])(\d{2,4})\s*(%|w(?:att)?|bpm|slag)?\s*(-|–|til)\s*(\d{2,4})(\s*)(%|w(?:att)?|bpm|slag)(?![a-zæøå])/gi,(x,p,a,u,s,b,m,v,i,t)=>(u?u[0].toLowerCase()!==v[0].toLowerCase():s!=='til'||/[x×*]\s*$/.test(t.slice(0,i+p.length)))||/(?:^|\s)fra\s*$/i.test(t.slice(0,i+p.length))?x:p+a+'-'+b+m+v)
+  .replace(/(\d{1,2}[:.]\d\d)\s*(?:\/\s*(?:km|100\s*m?)\s*(?:-|–|til)|til)\s*(\d{1,2}[:.]\d\d)(?=\s*(?:min)?\s*\/)/gi,'$1-$2')
   .replace(/[()]/g,' ').replace(/(^|\s)(p|pause|hvile)\.\s*(?=\d)/gi,'$1$2 ')
   .replace(/(^|[^a-zæøå\d])(\d{1,2}|to|tre|fire|fem|seks|sju|syv|åtte|ni|ti)\s+(?:ganger|repetisjoner|reps?|drag|intervall(?:er)?)\s*(?:(?:på|à|av|x|med)\s*)?(?=\d)/gi,(x,p,n)=>p+(Q_TALL[n.toLowerCase()]||n)+' x ')
   .replace(/(^|[^a-zæøå])(?:i|z|sone\s*)([1-5])\s+(?:og|eller)\s+(?:i|z|sone\s*)?([1-5])(?!\d|[:.,]\d|\s*(?:[x×*%]|[a-zæøå"']))/gi,(x,p,a,b)=>Math.abs(a-b)===1?p+'i'+Math.min(a,b)+'_'+Math.max(a,b):x)
@@ -437,8 +441,10 @@ function quick(text,sport,th,cfg){
       if(!w||qLone(wt,sport,true)||sport==='swim'&&/start/i.test(rest)){bad.push(p);continue}
       const work={k:'s',sec:short?+wt.trim():w.sec??null,m:short?null:w.m??null,kind:'',txt:''};
       /* «1 min I5 / 1 min I1» og «8/2 min I3/I1»: sonen til pausen er ikke dragets */
-      const zs=/(?:^|[^a-zæøå])(?:i|z|sone\s*)[1-5]/i;let egetM=wt.slice(short?wt.length:w.n),pauseM=pm===sl&&q?q.replace(UNIT,''):'';
-      if(pauseM){const d=pauseM.split('/');if(zs.test(egetM)&&zs.test(pauseM)){if(!/(?:i|z|sone\s*)[12](?!\d)/i.test(pauseM)){bad.push(p);continue}pauseM=''}else if(d.length===2&&zs.test(d[0])&&/(?:i|z|sone\s*)[12](?!\d)|rolig|lett/i.test(d[1]))pauseM=d[0]}
+      const zs=/(?:^|[^a-zæøå])(?:i|z|sone\s*)[1-5]/i;let slT=null,egetM=wt.slice(short?wt.length:w.n),pauseM=pm===sl&&q?q.replace(UNIT,''):'';
+      if(pauseM){const d=pauseM.split('/');if(zs.test(egetM)&&zs.test(pauseM)){if(!/(?:i|z|sone\s*)[12](?!\d)/i.test(pauseM)){bad.push(p);continue}pauseM=''}else if(d.length===2&&zs.test(d[0])&&/(?:i|z|sone\s*)[12](?!\d)|rolig|lett/i.test(d[1]))pauseM=d[0];
+        /* «8 min 250 W / 2 min 120 W»: pausen har sitt eget mål */
+        const ta=/\d\s*(?:%|w)/i.test(egetM)&&/\d\s*(?:%|w)/i.test(pauseM)&&qAim(pauseM,sport,th,cfg);if(ta){if((e=>(e[0]+e[1])/2)(effort({k:'s',sec:60,m:null,t:ta},sport,th,cfg))>70){bad.push(p);continue}slT=ta;pauseM=''}}
       let aimTxt=egetM+' '+pauseM;if(pt&&!egen&&!qAim(aimTxt,sport,th,cfg,work.m)&&qAim(pt,sport,th,cfg,work.m)&&!/\d/.test(qLeft(pt)))aimTxt+=' '+pt;const cad=qCad(aimTxt,sport);if(cad)Object.assign(work,cad);
       const wa=qAim(aimTxt,sport,th,cfg,work.m);if(odd(aimTxt,wa,work.m)||qTwo(aimTxt)){bad.push(p);continue}if(sport==='swim')work.txt=qSwim(p);
       const dur=short?work.sec:w.sec??(sport==='run'&&w.m?w.m/thr(sport,th):null);
@@ -452,7 +458,7 @@ function quick(text,sport,th,cfg){
         const bart=!sw&&!short&&pm!==sl&&q.match(/^(\d+)(?![\d:.,])\s*(\S*)/);if(bart&&+bart[1]>10&&!(sport==='run'&&+bart[1]>=100)&&!new RegExp('^(?:'+Q_U+')(?![a-zæøå])','i').test(bart[2])){if(+bart[1]<=20&&work.sec>=600){bad.push(p);continue}q=q.replace(/^\d+/,x=>x+' s')}
         const r=short?{sec:parseInt(q,10),n:q.match(/^\d*/)[0].length}:swM?{m:+sw[1],n:sw[1].length}:uten?{sec:+sw[1],n:sw[1].length}:qLen(q,sport,true);
         /* det som står etter pausen: målet for draget når det ikke står foran, som i «6x3 min p 2 min I3». «rolig jogg» hører til pausen. Kan det ikke leses, sier Tråkk fra */
-        const hale=r&&pm!==sl?q.slice(r.n).trim():'';let pt2=null;      // «p 2 min 100 W»: et lavt mål hører til pausen
+        const hale=r&&pm!==sl?q.slice(r.n).trim():'';let pt2=slT;      // «p 2 min 100 W»: et lavt mål hører til pausen
         if(hale){const ta=qAim(hale,sport,th,cfg,work.m),tc=qCad(hale,sport);if(odd(hale,ta,work.m)||qTwo(hale)){bad.push(p);continue}if(tc&&!cad)Object.assign(work,tc);if(ta&&!/rolig|lett|lugn|jogg|gange|aktiv|(?:i|z|sone\s*)1\b/i.test(hale)){const lav=(e=>(e[0]+e[1])/2)(effort({k:'s',sec:60,m:null,t:ta},sport,th,cfg))<=70;if(wa&&lav)pt2=ta;else if(!wa||ta.u==='abs')work.t=ta;else if(!/(?:i|z|sone\s*)2(?!\d)/i.test(hale)){bad.push(p);continue}}}
         if(r&&(r.sec||r.m)){const sec=r.sec??null;st.push(sec!=null?{...mkS.rest(sec),...(pt2?{t:pt2}:{})}:{k:'s',sec:null,m:r.m,kind:'r',txt:'',t:easy(sport,cfg)})}
         else{bad.push(p);continue}}
@@ -506,7 +512,9 @@ function toDoc(items,sport,th){
 
 /* ---------- styrke ----------
    Én linje per øvelse, slik styrkedelen i Tråkk leser den: «- Knebøy 3x8 60 kg» eller «- Planke 3x40s» */
-const strLine=x=>'- '+x.n+' '+x.sets+'x'+x.v+(x.time?'s':'')+(x.kg?' '+String(x.kg).replace('.',',')+' kg':'')+(x.rest!=null?' pause '+x.rest+' s':'')+(x.tail?' '+x.tail:'');   // tail: det som ellers sto på linja, f.eks. «(tempo 3-1-1)»
+/* merknaden står i parentes, ellers blir tallene i den («10, 8, 6 reps») lest som sett og vekt neste gang */
+const strTail=t=>{if(!t)return '';const p=/^per side(?![a-zæøå])\s*/i.exec(t),r=p?t.slice(p[0].length):t;return (p?' per side':'')+(!r?'':/^\([^()]*\)$/.test(r)?' '+r:' ('+r.replace(/\)\s*$/,'').replace(/\s*\(/g,', ').replace(/\)/g,'').replace(/^,\s*/,'')+')')};
+const strLine=x=>'- '+x.n+' '+x.sets+'x'+x.v+(x.time?'s':'')+(x.kg?' '+String(x.kg).replace('.',',')+' kg':'')+(x.rest!=null?' pause '+x.rest+' s':'')+strTail(x.tail);   // tail: det som ellers sto på linja, f.eks. «(tempo 3-1-1)»
 /* read(linje) → {ex, n, sets, v, time, sd, kg, rest} eller null. Linjer som ikke er øvelser, beholdes som tekst der de står */
 const strParse=(desc,read)=>{const L=String(desc||'').split('\n').map(l=>{const x=l.trim()?read(l):null;return x?{...x,raw:l}:{txt:l}});
   while(L.length&&L[0].txt!=null&&!L[0].txt.trim())L.shift();while(L.length&&L[L.length-1].txt!=null&&!L[L.length-1].txt.trim())L.pop();return L};

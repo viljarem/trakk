@@ -1,6 +1,6 @@
 # Neste versjon
 
-Samleliste for det som skal gjøres etter 1.1.9. Nye ting legges til under «Innboks» og flyttes når de er avklart.
+Samleliste for det som skal gjøres etter 1.1.10. Nye ting legges til under «Innboks» og flyttes når de er avklart.
 
 ## Skal gjøres
 
@@ -18,7 +18,7 @@ Prøves på ekte rulle, med Zwift Click eller Shimano Di2.
 
 Testes av brukeren. Rettes når svaret er kommet.
 
-### Se over i 1.1.8 og 1.1.9
+### Se over i 1.1.8 til 1.1.10
 
 - [ ] Teknikken i strekfigurene: si fra om noe ser feil ut
 - [ ] En mal laget på én enhet kommer fram på en annen
@@ -67,6 +67,20 @@ Ting som dukker opp underveis.
 - Planer som tilpasser seg form, søvn og HRV
 - Innlogging og sikkerhetskopi
 - Ferie fra midt i en uke til midt i neste, i en plan som er lagt inn delvis: «Skyv alt» flytter bare ukedagene du går glipp av. Legger du inn resten av planen etterpå, kan to like økter havne på samme dag. Avventer: tilpassing dag for dag dekker det meste
+
+## Ferdig i 1.1.10
+
+Hele appen er gått gjennom av flere en gang til. De viktigste rettingene:
+
+- Opplastingen gir seg aldri når intervals.icu er nede eller du er uten nett, og går videre av seg selv når en nøkkel er rettet
+- Er det ikke plass på enheten, blir økta likevel med i lista og lastet opp
+- Står Tråkk åpen i flere faner, skriver de ikke over hverandres innstillinger, ruter og importerte økter
+- En plan eller en økt som ble halvt sendt, og så endret, blir på intervals.icu nøyaktig den du ser
+- En økt du starter før kalenderen er sendt, kobles til planen og står som gjort
+- Kjappskriving: prosent av makspuls, og spenn som «150w-200w» og «50 % til 75 %»
+- Styrke: tida på et sett går videre når du krysser av et annet, og flere måter å skrive en øvelse på blir forstått
+- Sier rulla nei til en bratt stigning, får den den bratteste den tar imot
+- Øvelsesnavnene i Statistikk vises helt på telefonen, og kalenderen står der du var når en økt er bygd
 
 ## Ferdig i 1.1.9
 

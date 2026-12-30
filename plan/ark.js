@@ -26,7 +26,7 @@ function show(d){const v=P.V(),m=K.monday(d),n=P.wide()?4:1;if(m<v.mon||m>K.addD
 
 /* ---------- bygg og endre økter ---------- */
 const ideasFor=sport=>{const L=P.library().filter(x=>x.sport===sport&&x.desc&&K.hasSteps(P.parsed(x).items));return [...L.filter(x=>x.fav),...L.filter(x=>!x.fav&&x.src==='std')].slice(0,6)};
-function openB(o){O.open({ctx:P.C,host:P.edBox,th:P.th(),cfg:P.cfg(),pool:P.Z.pool,lib:p=>P.addLib(p),cancel:()=>{P.paint();if(o.back)o.back()},...o});P.paint();scrollTo(0,0)}
+function openB(o){O.open({ctx:P.C,host:P.edBox,th:P.th(),cfg:P.cfg(),pool:P.Z.pool,lib:p=>P.addLib(p),cancel:()=>{P.paint();if(o.back)o.back()},...o});P.st.rull=scrollY;P.paint();scrollTo(0,0)}
 function newW(sport,date,src,o={}){
   shut();const Z=P.Z,ev={cat:'WORKOUT',type:K.SPORT[sport].type,name:'',desc:'',sec:0,dist:0,load:null,tags:[],indoor:!!(Z.indoor&&Z.indoor[sport]),target:'AUTO',carbs:null,time:'00:00:00',date,end:date,...(src||{})};
   openB({ev,sport,fresh:true,...(o.lib&&sport==='str'?{mal:true}:{}),noDate:inPlan()||!date,ideas:sport==='str'?[]:ideasFor(sport),save:p=>{
@@ -50,7 +50,7 @@ function editW(key){
 }
 /* starter økta i Tråkk. Er teksten den samme som på intervals.icu, brukes stegene derfra */
 function run(e){
-  const sport=K.sportOf(e.type),D=st.D.mod[e.id],steps=e.doc&&!(D&&'desc' in D)?e.doc.steps:K.toDoc(P.stepsOf(e),sport,P.th());shut();P.C.run({id:e.id||null,name:e.name,type:e.type,desc:e.desc,date:e.date,steps,sec:e.sec||0});
+  const sport=K.sportOf(e.type),D=st.D.mod[e.id],steps=e.doc&&!(D&&'desc' in D)?e.doc.steps:K.toDoc(P.stepsOf(e),sport,P.th());shut();P.C.run({id:e.id||null,uid:e.uid||null,name:e.name,type:e.type,desc:e.desc,date:e.date,steps,sec:e.sec||0});
 }
 
 /* ---------- se økta ---------- */

@@ -34,7 +34,7 @@ function html(){
   return `${S&&S.err?`<div class="tip in w"><p><b>${esc(S.err)}</b>${done()?` ${done()} av ${S.of} ble sendt.`:''} ${S.no.length?'Rett opp eller ta bort det som er avvist, og prøv igjen.':'Resten ligger klart her, og sendes ikke dobbelt når du prøver igjen.'}</p>${S.no.length?`<ul class="rvl">${S.no.map(b=>`<li class="rv"><span class="et"><b>${esc(b.n)}</b><small class="cl">${I.warn}${esc(b.t)}</small></span></li>`).join('')}</ul>`:''}</div>`:''}${st.note?`<div class="tip in w"><p>${esc(st.note)}</p></div>`:''}
   <p class="xsum">${P.S.key?'Dette endres på intervals.icu når du sender. Alt annet i kalenderen din blir som det er.':'Endringene ligger bare på denne enheten. Legg inn API-nøkkelen, så kan de sendes til intervals.icu og videre til klokka.'}</p>${listHtml()}`;
 }
-const foot=()=>S&&S.done?'<button class="btn" data-x="ok">Ferdig</button>':S&&!S.err?'':!K.count(st.D)?'<button class="btn sec" data-x="ok">Lukk</button>':P.S.key?`<button class="btn" data-x="send">${S&&S.err?'Prøv igjen':'Send til intervals.icu'}</button>`:'<button class="btn" data-x="key">Legg inn nøkkel</button>';
+const foot=()=>S&&S.done?'<button class="btn" data-x="ok">Ferdig</button>':S&&!S.err?'':!K.count(st.D)?'<button class="btn sec" data-x="ok">Lukk</button>':P.S.key?(S&&/API-nøkkelen/.test(S.err||'')?'<button class="btn sec" data-x="key">Legg inn nøkkel</button>':'')+`<button class="btn" data-x="send">${S&&S.err?'Prøv igjen':'Send til intervals.icu'}</button>`:'<button class="btn" data-x="key">Legg inn nøkkel</button>';
 function review(){
   if(S&&(S.done||S.err))S=null;
   const busy=()=>S&&!S.done&&!S.err;
@@ -93,7 +93,7 @@ async function sendEvents(){
     for(const id of L){st.base=st.base.filter(e=>String(e.id)!==id);delete D.del[id];delete D.was[id];delete D.clash[id]}P.cache();P.keep();tick(L.length);
   }
 }
-const wkey=x=>[x.day??'',x.name||'',(x.description||'').trim()].join('|');
+const wkey=x=>[x.day??'',x.name||'',(x.description||'').trim()].join('|'),wsum=x=>P.hash8(wkey(x));
 /* legger økter i en mappe. Etter et brudd sjekkes det først hva som alt ligger der, for her finnes det ingen uid. Gir tilbake de som ble avvist */
 async function addTo(fid,L,again){
   const out=[];if(again){const had=(await req('/folders/'+fid+'/workouts')||[]).map(wkey);L=L.filter(x=>{const i=had.indexOf(wkey(x));if(i>=0)had.splice(i,1);return i<0})}
@@ -101,20 +101,26 @@ async function addTo(fid,L,again){
   return out;
 }
 async function sendLib(){
-  const D=st.D,E=Object.entries(D.lib||{}),add=E.filter(([,x])=>!x.wid&&!x.del);
+  const D=st.D;
+  /* kom en ny økt fram uten svar, og er den endret siden, er det den som ligger der, som skal endres */
+  if(D.libTry&&Object.values(D.lib||{}).some(x=>x.prv&&!x.wid)){
+    await folders();const f=P.homeF(),had=f?await req('/folders/'+f.id+'/workouts')||[]:[];
+    for(const x of Object.values(D.lib))if(x.prv&&!x.wid&&wsum(K.toWorkout({cat:'WORKOUT',...x},f&&f.id))!==x.prv){const i=had.findIndex(w=>wsum(w)===x.prv);if(i>=0)x.wid=had.splice(i,1)[0].id}P.keep();
+  }
+  const E=Object.entries(D.lib||{}),add=E.filter(([,x])=>!x.wid&&!x.del);
   for(const [k,x] of E)if(x.wid){
     const b=x.del?undefined:K.workoutMod({cat:'WORKOUT'},x);
     try{await req('/workouts/'+x.wid,{method:b?'PUT':'DELETE',body:b})}catch(e){if(!refused(e))throw e;if(b||e.status!==404){no(x.name,e);continue}}
-    delete D.lib[k];P.keep();tick(1);
+    if(b&&P.isFav(k)){P.setFav(k,false);P.setFav('w'+x.wid,true)}delete D.lib[k];P.keep();tick(1);
   }
   if(add.length){
     await folders();
     let f=P.homeF();if(!f)f=await req('/folders',{method:'POST',body:{type:'FOLDER',name:P.HOME,description:'Økter lagret fra Tråkk'}});
     if(!f||!f.id)throw new Error('intervals.icu lagde ikke mappa til øktene');
-    const again=D.libTry,W=add.map(([,x])=>K.toWorkout({cat:'WORKOUT',...x},f.id));D.libTry=true;P.keep();const out=await addTo(f.id,W,again),ok=add.filter((x,i)=>!out.includes(W[i]));
+    const again=D.libTry,W=add.map(([,x])=>K.toWorkout({cat:'WORKOUT',...x},f.id));D.libTry=true;add.forEach(([,x],i)=>{x.prv=wsum(W[i])});P.keep();const out=await addTo(f.id,W,again),ok=add.filter((x,i)=>!out.includes(W[i]));
     const stars=ok.filter(([k])=>P.isFav(k)).map(([,x])=>({name:x.name,type:x.type||'Workout'}));if(stars.length)P.C.store.set('favNy',[...P.C.store.get('favNy',[]),...stars].slice(-40));
     for(const [k] of ok){P.setFav(k,false);delete D.lib[k]}delete D.libTry;P.keep();tick(ok.length);
-  }
+  }else delete D.libTry;
 }
 /* en plan du har på intervals.icu: bare det som er endret i den, sendes. Det som er framme, tas ut av utkastet underveis */
 async function sendOwn(k){
@@ -136,13 +142,18 @@ async function sendOwn(k){
   }
   if(!K.planN(p)){delete st.D.plans[k];P.keep()}
 }
+/* en plan som ble avbrutt i sendingen, kan være endret siden. Mappa får det navnet og de ukene planen har nå, og økter Tråkk la der sist, og som ikke er i planen lenger, tas ut. Det du selv har lagt i mappa, blir stående */
+async function tidy(fid,p,W){
+  await req('/folders/'+fid,{method:'PUT',body:{name:p.name,description:p.note||'',duration_weeks:p.weeks}});const old=new Set(p.tried||[]),want=W.map(wkey);
+  for(const x of await req('/folders/'+fid+'/workouts')||[]){const i=want.indexOf(wkey(x));if(i>=0)want.splice(i,1);else if(old.has(wsum(x)))try{await req('/workouts/'+x.id,{method:'DELETE'})}catch(e){if(!refused(e)||e.status!==404)throw e}}
+}
 async function sendPlans(){
   const D=st.D;
   for(const k of Object.keys(D.plans||{}))try{
     const p=D.plans[k],again=!!p.sent;let fid=p.fid;if(p.on){await sendOwn(k);continue}
-    if(!fid&&again){await folders();const f=(st.fold||[]).find(f=>f.type==='PLAN'&&f.own&&f.name===p.name&&!f.children.length);if(f)fid=f.id}
-    if(!fid){p.sent=true;P.keep();const f=await req('/folders',{method:'POST',body:{type:'PLAN',name:p.name,description:p.note||'',duration_weeks:p.weeks}});if(!f||!f.id)throw new Error('intervals.icu lagde ikke planen');fid=f.id}
-    p.fid=fid;P.keep();if((await addTo(fid,p.items.map(x=>K.toWorkout(x,fid)),again)).length)continue;delete D.plans[k];P.moveRef('d:'+k,'o:'+fid);P.keep();tick(1);
+    if(!fid&&again){await folders();const f=(st.fold||[]).find(f=>f.type==='PLAN'&&f.own&&(f.name===p.name||f.name===p.tn)&&!f.children.length);if(f)fid=f.id}
+    if(!fid){p.sent=true;p.tn=p.name;P.keep();const f=await req('/folders',{method:'POST',body:{type:'PLAN',name:p.name,description:p.note||'',duration_weeks:p.weeks}});if(!f||!f.id)throw new Error('intervals.icu lagde ikke planen');fid=f.id}
+    const W=p.items.map(x=>K.toWorkout(x,fid));p.fid=fid;P.keep();if(again)await tidy(fid,p,W);p.tried=[...new Set([...(p.tried||[]),...W.map(wsum)])];P.keep();if((await addTo(fid,W,again)).length)continue;delete D.plans[k];P.moveRef('d:'+k,'o:'+fid);P.keep();tick(1);
   }catch(e){if(!refused(e))throw e;no(D.plans[k].name,e)}
 }
 async function send(){

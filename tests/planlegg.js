@@ -41,6 +41,7 @@ module.exports=({ok})=>{
   ...require('./malplan')({ok,start}),
   ...require('./gang')({ok,start}),
   ...require('./kryss').plan({ok,start}),
+  ...require('./ettersyn').plan({ok,start}),
   async planlegg({browser,srv}){
     console.log('15. Planlegg: kalender og enkeltøkter');
     const h=await start(browser,srv.url,{open:false}),{p,s,w}=h;await w(250);
@@ -440,7 +441,7 @@ module.exports=({ok})=>{
     await h.se(D,'Styrke med notater');await h.x('edit');await p.waitForSelector('#plan .ob');
     await p.fill('[data-f="x:1:v"]','6');await p.keyboard.press('Tab');await p.fill('[data-f="x:2:sets"]','4');await p.keyboard.press('Tab');await w(80);await h.save();
     const d1=await desc();
-    ok(d1==='Varm opp godt\n- Knebøy 3x6 60 kg (tempo 3-1-1, stopp to før du må)\n- Planke 4x40s med vektskive\n- Pull-ups 3x6','styrke: det som ellers står på linja, følger med når sett og reps endres',J(d1));
+    ok(d1==='Varm opp godt\n- Knebøy 3x6 60 kg (tempo 3-1-1, stopp to før du må)\n- Planke 4x40s (med vektskive)\n- Pull-ups 3x6','styrke: det som ellers står på linja, følger med når sett og reps endres',J(d1));
 
     /* fart skrevet raskest først holder seg som et spenn */
     await h.ny(E,'run');await h.a('astext');await p.fill('[data-f="text"]','4x\n- 1km 4:20-4:30/km Pace\n- 2m 60% Pace intensity=rest');await w(100);await h.a('astext');await h.a('sel:0');await w(60);

@@ -23,7 +23,7 @@ function groups(){
   const X=links(),own=new Map(),names={...P.C.store.get('planNavn',{})};for(const g in X){names[g]=X[g].name;for(const u of [...X[g].items.map(x=>x.u),...(X[g].x||[])])if(u)own.set(u,g)}
   const G=K.planGroups(cal(),all,names,own);for(const g in X)if(!G.some(q=>q.id===g))G.push({id:g,name:X[g].name,list:[]});
   const g=G.map(q=>{const L=link(q.id),m=L?null:K.planOf(q.list,all,q.name);return {...q,name:q.name==='Plan'&&m?m.p.name:q.name,L,m,rest:q.list.filter(e=>!e.done&&e.date>=T&&!K.isRace(e)),cut:q.list.filter(e=>e.cat==='NOTE'&&e.date<T&&e.end>=T)}})
-    .filter(q=>q.rest.length||(q.list.length||P.S.key&&!st.at)&&from(q)&&K.addDays(from(q).s,7*from(q).n-1)>=T&&(q.L||(l=>l.items.every(x=>x.u||!K.isW(x)||l.to&&x.day>=7*l.to))(K.planLink(q.m.p,q.m.start,q.list))));
+    .filter(q=>q.rest.length||(q.L||!(st.D.ute||{})[q.id])&&(q.list.length||P.S.key&&!st.at)&&from(q)&&K.addDays(from(q).s,7*from(q).n-1)>=T&&(q.L||(l=>l.items.every(x=>x.u||!K.isW(x)||l.to&&x.day>=7*l.to))(K.planLink(q.m.p,q.m.start,q.list))));
   gm={b:st.base,f:st.fold,a:st.acts,r:st.rev,t:T,g};return g;
 }
 /* datoen en dag i planen har i kalenderen, når planen starter s, og tilbake. Er noen av ukene skjøvet, følger datoene med */
@@ -82,8 +82,8 @@ const ready=()=>{if(!P.S.key||st.at)return true;P.C.toast(st.err||'Kalenderen er
 function apply(D,b,L,n){for(const a of L){if(a.k==='add')D.add[a.ev.key]=a.ev;else{if(a.k==='mod')K.change(D,b,a.key,a.patch);else K.remove(D,a.key,b);const w=!D.add[a.key]&&D.was[a.key.slice(1)];if(w)w._g=n}}}
 /* husker planen slik den nå ligger i kalenderen. Planer som var ferdige for et halvt år siden, glemmes */
 function remember(D,g,p,r,o){
-  const X=D.links=D.links||{},T=P.today();for(const k in X)if(K.addDays(X[k].start,7*X[k].weeks+180)<T)delete X[k];
-  X[g]={name:p.name,note:p.note||'',start:o.start,weeks:p.weeks,to:o.to&&o.to<p.weeks?o.to:0,race:p.race||null,ref:o.ref,items:r.items,x:o.x||[]};
+  const X=D.links=D.links||{},T=P.today();for(const k in X)if(K.addDays(X[k].start,7*X[k].weeks+180)<T)delete X[k];for(const k in D.ute||{})if(K.addDays(D.ute[k],400)<T)delete D.ute[k];
+  X[g]={name:p.name,note:p.note||'',start:o.start,weeks:p.weeks,to:o.to&&o.to<p.weeks?o.to:0,race:p.race?{...p.race}:null,ref:o.ref,items:r.items,x:o.x||[]};
 }
 /* hvor planen ligger etterpå. Er den endret uten at endringene lagres, har kalenderen sin egen utgave */
 const refOf=(e,un,put)=>e.on?un&&!put?'':'o:'+e.on:put?'d:'+put.k:e.draft&&!un?'d:'+e.draft:'';
@@ -154,7 +154,7 @@ function outSheet(id){
   ark({id:'out',title:'Ta ut av kalenderen?',html:()=>`<p class="xsum"><b>${esc(g.name)}</b><br>${restTxt(g)}</p><p class="hint">${old?'Det som er gjort, eller ligger før i dag, blir stående. ':''}${lone?'':'Planen din under Planer blir ikke rørt.'}${sent&&P.S.key?' Kalenderen på intervals.icu endres først når du har sett over og sendt.':''}</p>${lone?`<label class="mrow"><span>Behold planen under Planer</span><input type="checkbox" class="sw" data-f="keep"${q.keep?' checked':''}></label>`:''}`,
     foot:()=>'<button class="btn red" data-x="ok">Ta ut planen</button>',input:el=>{if(el.dataset.f==='keep')q.keep=el.checked},
     on:{ok:()=>{shut();const k='p'+uid();P.edit((D,b)=>{for(const e of g.cut)K.change(D,b,e.key,{end:K.addDays(P.today(),-1)});for(const e of g.rest){K.remove(D,e.key,b);if(e.id&&D.was[e.id])D.was[e.id]._g=g.name}
-      if(D.links)delete D.links[id];if(lone&&q.keep)D.plans[k]={name:L.name,note:L.note,weeks:L.weeks,race:L.race,items:L.items.map(clean),start:null}},plural(n,'økt','økter')+' er tatt ut'+(sent&&P.S.key?'. Se over og send når du er klar':''),st);if(lone&&q.keep)P.memoMove('g:'+id,'d:'+k)}}});
+      if(D.links)delete D.links[id];(D.ute=D.ute||{})[id]=P.today();if(lone&&q.keep)D.plans[k]={name:L.name,note:L.note,weeks:L.weeks,race:L.race,items:L.items.map(clean),start:null}},plural(n,'økt','økter')+' er tatt ut'+(sent&&P.S.key?'. Se over og send når du er klar':''),st);if(lone&&q.keep)P.memoMove('g:'+id,'d:'+k)}}});
 }
 
 /* ---------- økter du legger til underveis ---------- */
@@ -170,5 +170,5 @@ function moveRef(a,b){for(const L of Object.values(links()))if(L.ref===a)L.ref=b
 /* ny nøkkel: bare planer som ennå ikke er sendt, ligger fortsatt i kalenderen */
 function dropLinks(){const X=links(),left=new Set(Object.values(st.D.add).map(e=>e.uid));for(const g in X)if(!X[g].items.some(x=>left.has(x.u)))delete X[g];if(st.ed&&st.ed.g&&!X[st.ed.g]){delete st.ed.g;delete st.ed.L}}
 
-Object.assign(P,{dayAt,dayOf,links,groups,runRow,runOf,linked,openRun,doneIn,runTxt,syncSheet,placeSheet,outSheet,runAt,joinRun,moveRef,dropLinks,calE:cal});
+Object.assign(P,{hash8,dayAt,dayOf,links,groups,runRow,runOf,linked,openRun,doneIn,runTxt,syncSheet,placeSheet,outSheet,runAt,joinRun,moveRef,dropLinks,calE:cal});
 })(self);

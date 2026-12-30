@@ -29,8 +29,8 @@ async function req(path,o={}){
   if(!r.ok)throw Object.assign(new Error(r.status===401||r.status===403&&!o.method?'intervals.icu godtok ikke API-nøkkelen':r.status===403?'intervals.icu tillater ikke endringen':'intervals.icu svarte '+r.status+(j&&j.error?': '+String(j.error).slice(0,140):'')),{status:r.status});
   return j;
 }
-/* kalenderen: åtte uker tilbake og ett år fram */
-const span=()=>({from:K.monday(K.addDays(today(),-56)),to:K.addDays(K.monday(today()),370)});
+/* kalenderen: åtte uker tilbake og ett år fram, eller så langt den lengste planen går */
+const span=()=>{let to=K.addDays(K.monday(today()),370);for(const L of Object.values(st.D.links||{})){const e=K.addDays(L.start,7*L.weeks+28);if(e>to)to=e}for(const e of st.base)if(e.date>to)to=e.date;return {from:K.monday(K.addDays(today(),-56)),to}};
 const getEvents=async()=>{const {from,to}=span();return (await req('/events?oldest='+from+'&newest='+to)||[]).filter(x=>x&&x.start_date_local).map(K.fromIcu)};
 const ACT=x=>({id:x.id,date:String(x.start_date_local||'').slice(0,10),time:String(x.start_date_local||'').slice(11,19),type:x.type,name:x.name||'',sec:x.moving_time||0,dist:x.distance||0,load:x.icu_training_load||0,ev:x.paired_event_id||null});
 const getActs=async()=>(await req('/activities?oldest='+span().from+'&newest='+today()+'&fields=id,start_date_local,type,name,moving_time,distance,icu_training_load,paired_event_id')||[]).filter(x=>x&&x.type).map(ACT);
@@ -78,7 +78,7 @@ function flett(D,old,ny){
     if(k==='libTry'){if(J(old[k])!==J(ny[k])&&J(D[k])===J(old[k])){if(ny[k]===undefined)delete D[k];else D[k]=ny[k]}continue}
     const a=map(old[k]),b=map(ny[k]);
     for(const i of Object.keys(a))if(b[i]!==undefined&&map(D[k])[i]===undefined&&J(a[i])!==J(b[i])){
-      if(k==='add'||k==='mod'||k==='plans'&&b[i].on){D[k][i]=b[i];n++}else if(k==='plans'){D[k][i+'x']={...b[i],fid:undefined,sent:undefined,name:P0().copyName(b[i].name)};n++}}
+      if(k==='add'||k==='mod'||k==='plans'&&b[i].on){D[k][i]=b[i];n++}else if(k==='plans'){D[k][i+'x']={...b[i],fid:undefined,sent:undefined,tried:undefined,tn:undefined,name:P0().copyName(b[i].name)};n++}}
     for(const i of new Set([...Object.keys(a),...Object.keys(b)]))if(J(a[i])!==J(b[i])&&J(map(D[k])[i])===J(a[i])){if(b[i]===undefined)delete D[k][i];else(D[k]=D[k]||{})[i]=b[i];n++}}
   return n;
 }
@@ -156,11 +156,12 @@ function addLib(p){
 const TABS=[['kal','Kalender'],['bib','Bibliotek'],['plan','Planer'],['soner','Soner']];
 function paint(){
   if(!el)return;
-  const over=O.isOpen();edBox.hidden=!over;body.hidden=over;
+  const over=O.isOpen(),bort=body.hidden;edBox.hidden=!over;body.hidden=over;
   if(!over)put(body,st.ed?planEd():st.wz?wizard():`<div class="plh"><div class="plt"><h2>Planlegg</h2>${st.tab==='kal'?root.TraakkPlanDel.memoBtn():''}<button class="tb" data-a="claude">${I.chat}<span>Spør Claude</span></button></div><div class="segc tabs2" role="tablist">${TABS.map(([k,t])=>`<button role="tab" data-a="tab:${k}" aria-selected="${st.tab===k}"${st.tab===k?' class="act"':''}>${t}</button>`).join('')}</div></div>${st.tab==='kal'?calendar():st.tab==='bib'?libTab():st.tab==='plan'?planTab():zoneTab()}`);
+  if(!over&&bort&&st.rull!=null){const y=st.rull;st.rull=null;scrollTo(0,y)}      // tilbake fra byggeren: kalenderen står der du var
   const n=st.ed?0:K.count(st.D),v=V(),show=!over&&!st.wz&&(st.ed?v.undo.length>0:n>0||v.undo.length>0&&(st.tab==='kal'||st.tab===st.ut));
   bar.hidden=!show;
-  if(show)put(bar,`<button class="ub" data-a="undo"${v.undo.length?'':' disabled'}>${I.undo}<span>Angre</span></button>${st.ed||!n?'':`<span class="bn"><b>${plural(n,'endring','endringer')}</b><small>${S.key?'ikke sendt':'bare på denne enheten'}</small></span><button class="btn" data-a="review">Se over${S.key?'<span> og send</span>':''}</button>`}`);
+  if(show)put(bar,`<button class="ub" data-a="undo" aria-label="Angre"${v.undo.length?'':' disabled'}>${I.undo}<span>Angre</span></button>${st.ed||!n?'':`<span class="bn"><b>${plural(n,'endring','endringer')}</b><small>${S.key?'ikke sendt':'bare på denne enheten'}</small></span><button class="btn" data-a="review">Se over${S.key?'<span> og send</span>':''}</button>`}`);
 }
 
 /* ---------- kalenderen ---------- */
@@ -202,7 +203,7 @@ function calendar(){
   const from=st.ed?v.mon:v.mon<today()?today():v.mon,warn=from<=last?K.warnings(E,from,last,st.ed?[]:st.acts):[],used=new Set(E.map(e=>e.done).filter(Boolean)),free=st.ed?[]:st.acts.filter(a=>!used.has(a));
   const s0=sumOf(E,v.mon),nav=`<div class="wn"><button class="rb" data-a="wk:-1" data-nav="-1" aria-label="Uka før">${I.left}</button><div class="wt"><b>${W?(st.ed?wkLbl(v.mon)+(weeks.length>1?'–'+(K.diffDays(weeks[weeks.length-1],BASE)/7+1):''):cap(K.MND[+K.addDays(v.mon,3).slice(5,7)-1])+' '+K.addDays(v.mon,3).slice(0,4)):wkLbl(v.mon)}</b><small>${st.ed?'av '+st.ed.p.weeks+(!W&&real(v.mon)?' · '+rng(real(v.mon)):''):W?'':rng(v.mon)}</small></div><button class="rb" data-a="wk:1" data-nav="1" aria-label="Uka etter">${I.right}</button>
     ${!st.ed&&v.mon!==now?'<button class="lnk" data-a="now">I dag</button>':''}<span class="sp1"></span>${W&&mq(1080)?`<button class="tb${st.side?' on':''}" data-a="side" aria-pressed="${st.side}">${I.book}<span>Bibliotek</span></button>`:''}${st.ed||!S.key?'':`<button class="rb${st.busy?' spin':''}" data-a="load" aria-label="Hent på nytt fra intervals.icu">${I.sync}</button>`}${W?'':`<button class="rb" data-a="wm:${v.mon}" aria-label="Valg for uka">${I.more}</button>`}</div>`;
-  const info=st.ed?'':!S.key?`<div class="card2 tip"><p><b>Kalenderen ligger bare på denne enheten.</b> Legg inn API-nøkkelen fra intervals.icu, så hentes planen din, og øktene du lager, kan sendes videre til klokka.</p><button class="btn sec" data-a="key">Legg inn nøkkel</button></div>`:st.err?`<p class="hint warn">${I.warn}${esc(st.err)}.${st.at?' Viser kalenderen fra '+new Date(st.at).toLocaleString('no',{weekday:'short',hour:'2-digit',minute:'2-digit'})+'.':''}</p>`:st.busy&&!st.at?'<p class="hint">Henter kalenderen …</p>':'';
+  const info=st.ed?'':!S.key?`<div class="card2 tip"><p><b>Kalenderen ligger bare på denne enheten.</b> Legg inn API-nøkkelen fra intervals.icu, så hentes planen din, og øktene du lager, kan sendes videre til klokka.</p><button class="btn sec" data-a="key">Legg inn nøkkel</button></div>`:st.err?`<p class="hint warn">${I.warn}${esc(st.err)}.${st.at?' Viser kalenderen fra '+new Date(st.at).toLocaleString('no',{weekday:'short',hour:'2-digit',minute:'2-digit'})+'.':''}</p>${/API-nøkkelen/.test(st.err)?'<button class="btn sec" data-a="key" style="justify-self:start;margin:2px 0 12px;background:var(--card)">Legg inn nøkkel</button>':''}`:st.busy&&!st.at?'<p class="hint">Henter kalenderen …</p>':'';
   const main=W?grid(E,weeks,warn,free):week(E,s0,warn,free);
   const by=W&&mq(1080)&&!O.isOpen()?st.pad?root.TraakkPlanDel.memoPane():st.side?sidePane():'':'';
   return info+strip(E,M)+nav+(by?`<div class="cal2"><div>${main}</div>${by}</div>`:main);
