@@ -18,6 +18,15 @@ Prøves på ekte rulle, med Zwift Click eller Shimano Di2.
 
 Testes av brukeren. Rettes når svaret er kommet.
 
+### Se over i 1.1.8 og 1.1.9
+
+- [ ] Teknikken i strekfigurene: si fra om noe ser feil ut
+- [ ] En mal laget på én enhet kommer fram på en annen
+- [ ] «Rett økta» på en ekte økt: rettelsen kommer fram på intervals.icu
+- [ ] Egne figurer til øvelser som ikke ligner på noen av de 89: lages når det kommer en beskrivelse eller en video
+
+Testes av brukeren. Rettes når svaret er kommet.
+
 ## Større oppdatering, senere
 
 ### Laktat og laktatprofil
