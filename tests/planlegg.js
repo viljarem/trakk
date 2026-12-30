@@ -38,6 +38,7 @@ module.exports=({ok})=>{
   ...require('./ape')({ok,start}),
   ...require('./claude')({ok,start}),
   ...require('./planer')({ok,start}),
+  ...require('./malplan')({ok,start}),
   ...require('./gang')({ok,start}),
   ...require('./kryss').plan({ok,start}),
   async planlegg({browser,srv}){

@@ -170,7 +170,7 @@ function side(){
   ${long?`<div class="fr"><span>Karbohydrat</span>${stp('carbs',(B.carbs||0)+' g/t','Karbohydrat i timen')}</div><p class="hint">Over 90 minutter: 30–60 g i timen. Over to og en halv time: opp mot 90 g.</p>`:''}
   </div>
   ${str||B.asText?'':`<div class="card2"><label class="nt"><span>Notat</span><textarea data-f="note" rows="3" placeholder="Hva er målet med økta?">${esc(B.note)}</textarea></label></div>`}
-  <div class="obx2">${str?`<button class="lnk" data-a="mktpl"${exs().length?'':' disabled'}>Lagre som mal</button>`:`<button class="lnk" data-a="astext">${B.asText?'Vis som steg':'Vis som tekst'}</button>`}${B.o.lib?`<button class="lnk" data-a="lib"${(str?exs().length:has)?'':' disabled'}>Lagre i biblioteket</button>`:''}</div>`;
+  <div class="obx2">${str?B.o.lib?`<button class="lnk" data-a="lib"${exs().length?'':' disabled'}>Lagre som mal</button>`:'':`<button class="lnk" data-a="astext">${B.asText?'Vis som steg':'Vis som tekst'}</button>${B.o.lib?`<button class="lnk" data-a="lib"${has?'':' disabled'}>Lagre i biblioteket</button>`:''}`}</div>`;
 }
 
 /* ---------- styrke ---------- */
@@ -251,7 +251,6 @@ function onClick(e){
   if(a==='astext'){B.asText=!B.asText;B.warn='';B.sel=null;return paint()}
   if(a==='lib')return quickIn()&&B.o.lib(result());
   if(a==='exadd')return pick(null);
-  if(a==='mktpl'){const X=exs();C.addTpl({id:'t'+Date.now().toString(36),name:nameNow(),items:X.map(x=>({ex:x.ex,sets:+x.sets||3,v:+x.v||8,rest:x.rest??C.defRest(C.exById(x.ex)||{g:'s'})}))});C.toast('Lagret som mal under Styrke');return}
   if(a==='quick')return useQuick();
   mark(['inc','dec','aim'].includes(a)?b.dataset.a:'');
   if(a==='idea'){const x=B.o.ideas[+p];read(x.desc);B.txt=x.desc;B.sel=null;if(x.name!==autoN()){B.name=x.name;B.named=true}
@@ -272,7 +271,7 @@ function onClick(e){
   else if(a==='rup'||a==='rdown')swap(B.rows,+p,a==='rup'?-1:1);
   else if(a==='rdel')B.rows.splice(+p,1);
   else if(a==='rtxt')B.rows.push({txt:''});
-  else if(a==='tpl'){const t=C.tpls()[+p];if(t.note)B.rows.push({txt:t.note});for(const x of t.items){const e=C.exOfItem(x);B.rows.push({ex:e.id,n:e.n,sets:x.sets,v:x.v,time:e.k==='t',sd:e.sd,kg:null,rest:x.rest===C.defRest(e)?null:x.rest,g:e.g,...(x.tip?{tail:'('+x.tip+')'}:{})})}if(!B.named&&B.o.fresh){B.name=t.name;B.named=true}}
+  else if(a==='tpl'){const t=C.tpls()[+p];if(t.note)B.rows.push({txt:t.note});for(const x of t.items){const e=C.exOfItem(x);B.rows.push({ex:e.id,n:e.n,sets:x.sets,v:x.v,time:e.k==='t',sd:e.sd,kg:x.kg?Math.abs(x.kg):null,rest:x.rest===C.defRest(e)?null:x.rest,g:e.g,...(x.tip?{tail:'('+x.tip+')'}:{})})}if(!B.named&&B.o.fresh){B.name=t.name;B.named=true}}
   paint();
   if(a==='add'){const r=H.querySelector('.st.on');if(r)r.scrollIntoView({block:'nearest',behavior:'smooth'})}
   if(a==='rtxt'){const r=[...H.querySelectorAll('.st.tx textarea')].pop();if(r)r.focus()}

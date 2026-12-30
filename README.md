@@ -186,12 +186,22 @@ Med API-nøkkelen lagt inn hentes styrkeøktene Tråkk har lastet opp, tilbake f
 - **Rett økta** i oppsummeringen endrer navn, sett, oppvarming og RPE, også lenge etterpå. Rettelsen skrives i beskrivelsen på intervals.icu, og kommer fram på de andre enhetene. Er du uten nett, sendes den senere. Settene i FIT-fila på intervals.icu blir stående slik de ble logget.
 - Tråkk leser linjene over «15 sett · RPE 3» i beskrivelsen. Retter du dem på intervals.icu, gjelder det også i Tråkk. Det du skriver under, blir stående.
 - Slettes økta på intervals.icu, blir den borte der den er hentet. På enheten den ble logget på, ligger den igjen, men teller ikke i statistikken. Sletter du den i Tråkk, gjelder det bare den enheten.
-- Egne øvelser følger med navn og sett, men ikke musklene du har valgt. Maler, økta som pågår, og økter du har importert fra tekst, blir på enheten.
+- Økta som pågår, og økter du har importert fra tekst, blir på enheten.
 - Styrkeøkter fra klokka eller andre apper blir ikke hentet.
+
+### Malene dine i biblioteket på intervals.icu
+
+Malene du lager eller endrer, lagres som styrkeøkter i mappa «Tråkk» i biblioteket på intervals.icu, og finnes derfor i Styrke på alle enhetene. De tre som følger med, sendes bare hvis du endrer dem. Malene er de samme i Styrke og under «Bibliotek» i Planlegg, og kan endres og slettes begge steder.
+
+- Hver øvelse står på sin egen linje: `- Knebøy 3x8 60 kg pause 120 s (rolig ned)`. Retter du økta på intervals.icu, følger malen etter. Linjer som ikke er øvelser, vises som merknad øverst i økta.
+- Sletter du en mal, spør Tråkk om den skal bort overalt eller bare på denne enheten. Slettes økta på intervals.icu, blir malen borte på alle.
+- Uten nett lagres malen på enheten og sendes senere. Er den endret på to enheter, gjelder det som ble gjort sist.
+- Egne øvelser følger med, med type og muskler. De står i beskrivelsen av mappa.
+- Styrkeøkter i de andre mappene dine vises også i Styrke når Tråkk forstår alle linjene i dem. De endres ikke herfra. Økter som andre har delt, vises bare i Planlegg.
 
 ### Importere tidligere økter
 
-Velg «Importer økter» under Historikk, og lim inn teksten eller velg en tekstfil. Tråkk viser hva den har forstått, og hvilke linjer som ikke er med, før noe lagres. Teksten tolkes på enheten og sendes ingen steder.
+Velg «Importer økter» under Historikk, og lim inn teksten eller velg en tekstfil. Tråkk viser hva den har forstått, og hvilke linjer som ikke er med, før noe lagres. Teksten tolkes på enheten, og øktene sendes ingen steder. En mal i teksten lagres som de andre malene dine.
 
 ```
 Mal: Styrke A
@@ -229,7 +239,7 @@ Tråkk har ingen egen server, ingen innlogging og ingen sporing. Alt lagres bare
 
 Data sendes bare hit:
 
-- **intervals.icu**, når Tråkk henter kalenderen, planene, tersklene, styrkeøktene og CTL og ATL, laster opp en økt, merker den eller retter den, eller når du sender noe fra Planlegg eller Tyme-soner. Da sendes API-nøkkelen og det du sender. Uten API-nøkkel kontakter Tråkk ikke intervals.icu, og fjerner eller bytter du nøkkelen, slettes øktene, kalenderen og planene som er hentet derfra. Økter du har logget på enheten, blir. Tersklene blir stående.
+- **intervals.icu**, når Tråkk henter kalenderen, planene, tersklene, styrkeøktene, styrkemalene og CTL og ATL, laster opp en økt, merker den eller retter den, når du lager, endrer eller sletter en styrkemal, og når du sender noe fra Planlegg eller Tyme-soner. Da sendes API-nøkkelen og det du sender. Uten API-nøkkel kontakter Tråkk ikke intervals.icu, og fjerner eller bytter du nøkkelen, slettes øktene, kalenderen og planene som er hentet derfra. Økter du har logget på enheten, blir. Tersklene blir stående.
 - **OpenStreetMap, FOSSGIS og Kartverket**, når du bruker Ruter. OpenStreetMap får kartutsnittet, FOSSGIS får punktene du setter, og Kartverket får punkter langs ruten for å finne høydene. De ser også hvilket nettsted kallet kommer fra. OpenStreetMap og FOSSGIS krever det.
 
 «Spør Claude» åpner claude.ai med teksten du ser i arket. Tråkk legger ikke ved økter, tall eller nøkkel.
@@ -246,7 +256,7 @@ npm test                       # alt, tre deler om gangen
 npm test -- tilkobling rulle   # bare noen deler
 ```
 
-Delene er `sykkel`, `ruter`, `kjente`, `runder`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `soner`, `tyme`, `terskler`, `oktsoner`, `tilkobling`, `rulle`, `knapper`, `clickhjelp`, `import`, `flyt`, `kjerne`, `ape`, `claude`, `planlegg`, `bygger`, `plansending`, `planer`, `planretting`, `dupliser`, `egenplan`, `kalenderplan`, `pagaende`, `utkastplan`, `notatctl`, `planmobil`, `uttover`, `ramme`, `toenheter`, `ferieplan`, `tovinduer`, `vinduplan`, `dagensokt`, `styrkekryss`, `knappekryss`, `faner`, `motor`, `maskin` og `logg`.
+Delene er `sykkel`, `ruter`, `kjente`, `runder`, `hoyder`, `lop`, `styrke`, `iphone`, `nettbrett`, `soner`, `tyme`, `terskler`, `oktsoner`, `tilkobling`, `rulle`, `knapper`, `clickhjelp`, `import`, `flyt`, `maler`, `malplan`, `kjerne`, `ape`, `claude`, `planlegg`, `bygger`, `plansending`, `planer`, `planretting`, `dupliser`, `egenplan`, `kalenderplan`, `pagaende`, `utkastplan`, `notatctl`, `planmobil`, `uttover`, `ramme`, `toenheter`, `ferieplan`, `tovinduer`, `vinduplan`, `dagensokt`, `styrkekryss`, `knappekryss`, `faner`, `motor`, `maskin` og `logg`.
 
 Testene kjører appen i Chromium (Playwright) med simulerte Bluetooth-enheter. Enhetene oppfører seg som i Chrome: de kan falle ut, henge, svare feil eller tregt, og rulla svarer på hver kommando. Testene kontrollerer at Tråkk kobler til igjen, at ingen gamle verdier blir stående, og at rulla får riktig mål. De kontrollerer også klokke, automatisk lagring, historikk, henting av planlagte økter, opplasting, styrkeøkter fra første sett til opplasting, import og statistikk, og at FIT-filene kan leses av Garmins offisielle leser. I tillegg kontrollerer de øktvisningen på nettbrett, stående og liggende: at alt får plass uten rulling, stegpanelet og teksten fra økta.
 

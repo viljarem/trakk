@@ -147,6 +147,8 @@ root.TraakkPlan={start(ctx){
   /* du kommer tilbake til Tråkk: er kalenderen mer enn noen minutter gammel, hentes den på nytt, og planene med, så det du har gjort på en annen enhet, er med */
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&inited&&isShown()&&P.S.key&&!st.busy&&!g&&!O.isOpen()&&document.getElementById('xs').hidden){if(Date.now()-st.at>4*60000)P.load();plans()}});
   let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(isShown()&&!O.isOpen())P.paint()},120)});
-  return {show,zones:()=>zones(true),leave(cb){if(P.sending()){ctx.toast('Vent til alt er sendt');return false}if(O.isOpen()){if(O.isDirty()){O.leave(cb);return false}O.leave(()=>{})}return true}};
+  /* malene i Styrke er hentet eller endret */
+  const mal=()=>{if(inited&&isShown()&&!O.isOpen()&&!g&&(st.tab==='bib'||st.wz))P.paint()};
+  return {show,mal,zones:()=>zones(true),leave(cb){if(P.sending()){ctx.toast('Vent til alt er sendt');return false}if(O.isOpen()){if(O.isDirty()){O.leave(cb);return false}O.leave(()=>{})}return true}};
 }};
 })(self);

@@ -18,13 +18,13 @@ function libTab(){
 }
 function libItem(id){
   const x=P.library().find(q=>q.id===id);if(!x)return;
-  ark({id:'libi',title:x.name,html:()=>`<p class="xsum">${K.SPORT[x.sport].n}${x.folder?' · '+esc(x.folder):x.src==='std'?' · standardøkt':x.src==='mal'?' · mal fra Styrke':''}${x.fresh&&P.S.key?' · ikke sendt':''}</p>${P.details(x)}<div class="mis">${mi('fav',P.isFav(id)?'Ta bort som favoritt':'Gjør til favoritt')}${mi('copy','Lag en ny økt av denne')}${x.src==='mine'?mi('edit','Endre økta')+mi('del','Fjern fra biblioteket','red'):''}</div>`,
+  ark({id:'libi',title:x.name,html:()=>`<p class="xsum">${K.SPORT[x.sport].n}${x.folder?' · '+esc(x.folder):x.src==='std'?' · standardøkt':x.src==='mal'?' · mal i Styrke':''}${x.fresh&&P.S.key?' · ikke sendt':''}</p>${P.details(x)}<div class="mis">${mi('fav',P.isFav(id)?'Ta bort som favoritt':'Gjør til favoritt')}${mi('copy','Lag en ny økt av denne')}${x.mal?mi('edit','Endre malen')+mi('del','Slett malen','red'):x.src==='mine'?mi('edit','Endre økta')+mi('del','Fjern fra biblioteket','red'):''}</div>`,
     foot:()=>`<button class="btn" data-x="put">${st.ed?'Legg i planen':'Legg i kalenderen'}</button>`,
     /* er en plan åpen, havner økta i planen, på dagen du velger der. Ellers i kalenderen */
     on:{put:()=>P.pickDay(st.ed?'Legg i planen':'Legg i kalenderen',esc('«'+x.name+'»'),st.ed?st.ed.mon:P.today(),d=>{if(!st.ed)st.tab='kal';P.show(d);P.edit(D=>P.put1(D,{...P.pickLib(x),date:d}),'Lagt til '+P.nm(d))},()=>libItem(id)),
       fav:()=>{P.setFav(id,!P.isFav(id));shut();P.paint()},copy:()=>P.newW(x.sport,null,P.pickLib(x),{lib:true}),
-      edit:()=>{shut();P.openB({ev:{...P.pickLib(x),date:null},sport:x.sport,fresh:false,noDate:true,lib:null,save:p=>{P.edit(D=>{D.lib[id]={...(x.wid?{wid:x.wid}:{}),type:p.type,name:p.name,desc:p.desc,sec:p.sec,dist:p.dist,load:p.load,tags:p.tags,indoor:p.indoor,target:p.target,carbs:p.carbs}},'',st)}})},
-      del:()=>{shut();P.edit(D=>{if(x.wid)D.lib[id]={del:true,wid:x.wid,name:x.name,type:x.type};else delete D.lib[id]},'Fjernet fra biblioteket',st)}}});
+      edit:()=>{shut();P.openB({ev:{...P.pickLib(x),date:null},sport:x.sport,fresh:false,noDate:true,lib:null,save:p=>{if(x.mal&&P.C.malAv(p,x.mal))return P.C.toast('Malen er lagret');P.edit(D=>{D.lib[id]={...(x.wid?{wid:x.wid}:{}),type:p.type,name:p.name,desc:p.desc,sec:p.sec,dist:p.dist,load:p.load,tags:p.tags,indoor:p.indoor,target:p.target,carbs:p.carbs}},'',st)}})},
+      del:()=>{shut();if(x.mal)return P.C.malSlett(x.mal);P.edit(D=>{if(x.wid)D.lib[id]={del:true,wid:x.wid,name:x.name,type:x.type};else delete D.lib[id]},'Fjernet fra biblioteket',st)}}});
 }
 const newLib=()=>ark({id:'nl',title:'Ny økt i biblioteket',html:()=>`<div class="adg">${K.SPORTS.map(s=>`<button class="ad s-${s}" data-x="s:${s}"><span>${SI(s)}</span>${K.SPORT[s].n}</button>`).join('')}</div>`,on:{s:s=>P.newW(s,null,null,{lib:true})}});
 

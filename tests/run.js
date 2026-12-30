@@ -246,7 +246,7 @@ const PARTS={
     await p.click(row(0,0)+' [data-a=ok]');await p.click(row(1,0)+' [data-a=ok]');await p.click(row(1,1)+' [data-a=ok]');   // to planker krysset av med en gang, som når settene legges inn etterpå
     await p.click('#qEnd');await p.click('[data-x=save]');await settle(p);
     await until(()=>p.icu.filter(x=>x.method==='POST').length>=2);
-    const post2=p.icu.filter(x=>x.method==='POST')[1];
+    const post2=p.icu.filter(x=>x.method==='POST'&&/\/activities\?/.test(x.url))[1];
     ok(post2&&/paired_event_id=55/.test(post2.url)&&p.icu.filter(x=>x.method==='PUT'&&/icu_rpe/.test(x.body.toString())).length===1,'planlagt økt kobles til planen, og uten RPE sendes ingen RPE',post2&&post2.url.split('?')[1].split('&').filter(x=>/paired|name/.test(x)).join('&'));
     const pm=(await decodeFit((await saveDownload(p,'#bFit')).file)).messages,pa=(pm.setMesgs||[]).filter(s=>s.setType==='active'),pt=pm.sessionMesgs[0].totalElapsedTime;
     const inOrder=pa.every((s,i)=>!i||s.startTime.getTime()>=pa[i-1].startTime.getTime()+pa[i-1].duration*1000-1000);
@@ -349,6 +349,7 @@ const PARTS={
   ...require('./v1')({open,ok,txt,settle,waitFor,dbGet}),
   ...require('./importer')({open,ok,txt,settle,waitFor,decodeFit,saveDownload}),
   ...require('./flyt')({open,ok,txt,settle,waitFor}),
+  ...require('./maler')({open,ok,txt,settle,waitFor}),
   ...require('./kjerne')({ok}),
   ...require('./planlegg')({ok}),
   ...require('./kryss').okt({open,ok,txt,settle,waitFor}),

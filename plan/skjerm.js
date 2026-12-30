@@ -58,7 +58,7 @@ function loadFolders(force,quiet){                      // quiet: den som ber om
   if(st.fBusy)return st.fNext=st.fNext||st.fBusy.then(()=>{st.fNext=null;return loadFolders(true,quiet)});      // det som er på vei, kan være eldre enn det som nettopp ble sendt
   st.fBusy=(async()=>{
     let r=null;
-    try{st.fold=(await req('/folders')||[]).filter(f=>f&&f.id).map(slim);st.fAt=Date.now();st.fErr='';st.fBad=0;
+    try{const t0=Date.now(),raw=(await req('/folders')||[]).filter(f=>f&&f.id);st.fold=raw.map(slim);C.malInn(raw,t0);st.fAt=Date.now();st.fErr='';st.fBad=0;
       const fn=C.store.get('favNy',[]),hf=fn.length&&homeF();if(hf){for(const q of fn){const c=[...hf.children].reverse().find(c=>c.name===q.name&&(c.type||'Workout')===q.type);if(c)setFav('w'+c.id,true)}C.store.set('favNy',[])}     // stjerna følger økta når den har fått nummer på intervals.icu
      C.DB.put('kv',{fold:st.fold,at:st.fAt,ath:S.ath},'planFold').catch(()=>{});r=P.refold()}
     catch(e){st.fErr=e.message;st.fBad=Date.now()}
@@ -129,7 +129,7 @@ const stepsOf=e=>{const s=K.sportOf(e.type);return K.isW(e)&&s!=='str'?parsed(e)
 /* merket en økt uten merke ville fått, ut fra stegene. null når den er merket, eller ikke har steg */
 const tagFor=e=>{if(!K.isW(e)||K.evTag(e))return null;const s=K.sportOf(e.type),L=stepsOf(e);return K.hasSteps(L)?K.tagOf(K.measure(L,s,th(),cfg()).z):null};
 const stdLib=()=>K.standard(cfg()).map(x=>({id:x.id,src:'std',name:x.name,sport:x.sport,...K.session(x.items,x.sport,{th:th(),cfg:cfg(),pool:Z.pool},{name:x.name,carbs:x.carbs||null})}));
-const tplEv=t=>{const R=t.items.map(x=>{const e=C.exOfItem(x);return {ex:e.id,n:e.n,sets:x.sets,v:x.v,time:e.k==='t',sd:e.sd,kg:null,rest:x.rest===C.defRest(e)?null:x.rest,...(x.tip?{tail:'('+x.tip+')'}:{})}});return {cat:'WORKOUT',type:'WeightTraining',name:t.name,desc:(t.note?t.note+'\n':'')+K.strWrite(R),sec:K.strSec(R),dist:0,load:null,tags:[]}};
+const tplEv=t=>({cat:'WORKOUT',type:'WeightTraining',name:t.name,desc:C.malTxt(t,true),sec:t.sec||C.malSek(t),dist:0,load:null,tags:t.tags||[]});
 const favs=()=>C.store.get('fav',[]),isFav=id=>favs().includes(id);
 function setFav(id,on){const L=favs().filter(x=>x!==id);if(on)L.push(id);C.store.set('fav',L)}
 const HOME='Tråkk';                                    // mappa på intervals.icu der egne økter lagres, så de finnes på alle enhetene dine
@@ -138,16 +138,19 @@ const homeF=()=>(st.fold||[]).find(f=>f.type==='FOLDER'&&f.name===HOME&&f.own);
 const wId=(c,f)=>f.own?'w'+c.id:'w'+f.id+'-'+c.id;
 const fromW=(c,f)=>({cat:'WORKOUT',type:c.type||'Workout',name:c.name||'Økt',desc:c.description||'',sec:c.moving_time||0,dist:c.distance||0,load:c.icu_training_load??null,tags:c.tags||[],indoor:!!c.indoor,target:c.target||'AUTO',carbs:c.carbs_per_hour||null,id:wId(c,f),wid:c.id,src:f===homeF()?'mine':'icu',folder:f.name,sport:K.sportOf(c.type)});
 function library(){
-  const D=st.D.lib||{},o=[];
+  /* styrkemalene kommer fra Styrke, også de som ligger i mappa vår. Er en av dem endret her før og ikke sendt, vises den slik den ble */
+  const D=st.D.lib||{},o=[],mal=C.tpls().filter(t=>!(t.wid&&D['w'+t.wid])),nr=new Set(mal.map(t=>t.wid).filter(Boolean));
   for(const k in D)if(!D[k].del&&!D[k].wid)o.push({...D[k],id:k,src:'mine',fresh:true,sport:K.sportOf(D[k].type)});
-  for(const f of st.fold||[])if(f.type==='FOLDER')for(const c of f.children)if(!K.isNote(c)){const x=fromW(c,f),d=D[x.id];if(d&&d.del)continue;
+  for(const f of st.fold||[])if(f.type==='FOLDER')for(const c of f.children)if(!K.isNote(c)&&!(f.own&&(nr.has(String(c.id))||C.malVekk(String(c.id))))){const x=fromW(c,f),d=D[x.id];if(d&&d.del)continue;
     o.push(d?{...x,...d,id:x.id,wid:x.wid,src:x.src,folder:x.folder,sport:K.sportOf(d.type||x.type),fresh:true}:x)}        // det du har endret, men ikke sendt, vises som det er nå
-  for(const t of C.tpls())o.push({...tplEv(t),id:'m-'+t.id,src:'mal',sport:'str'});
+  for(const t of mal)o.push({...tplEv(t),id:t.wid?'w'+t.wid:'m-'+t.id,src:'mal',mal:t.id,wid:t.wid,sport:'str'});
   return [...o,...stdLib()].map(x=>({...x,fav:isFav(x.id)}));
 }
 const pickLib=x=>({cat:'WORKOUT',type:x.type,name:x.name,desc:x.desc,sec:x.sec,dist:x.dist,load:x.load,tags:x.tags||[],indoor:!!x.indoor,target:x.target||'AUTO',carbs:x.carbs||null});
 /* biblioteket er felles, også når økta lagres fra en plan du holder på med */
-function addLib(p){const k='l'+uid();edit(D=>{D.lib[k]={type:p.type,name:p.name,desc:p.desc,sec:p.sec,dist:p.dist,load:p.load,tags:p.tags,indoor:p.indoor,target:p.target,carbs:p.carbs}},'',st);setFav(k,true);C.toast(S.key?'Lagret i biblioteket. Den sendes til intervals.icu sammen med resten.':'Lagret i biblioteket')}
+function addLib(p){
+  if(K.sportOf(p.type)==='str'&&C.malAv(p))return C.toast('Lagret som mal i Styrke'+(S.key?' og i biblioteket på intervals.icu':''));
+  const k='l'+uid();edit(D=>{D.lib[k]={type:p.type,name:p.name,desc:p.desc,sec:p.sec,dist:p.dist,load:p.load,tags:p.tags,indoor:p.indoor,target:p.target,carbs:p.carbs}},'',st);setFav(k,true);C.toast(S.key?'Lagret i biblioteket. Den sendes til intervals.icu sammen med resten.':'Lagret i biblioteket')}
 
 /* ---------- skjermen ---------- */
 const TABS=[['kal','Kalender'],['bib','Bibliotek'],['plan','Planer'],['soner','Soner']];

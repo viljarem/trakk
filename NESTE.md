@@ -1,6 +1,6 @@
 # Neste versjon
 
-Samleliste for det som skal gjøres etter 1.1.7. Nye ting legges til under «Innboks» og flyttes når de er avklart.
+Samleliste for det som skal gjøres etter 1.1.8. Nye ting legges til under «Innboks» og flyttes når de er avklart.
 
 ## Skal gjøres
 
@@ -59,6 +59,12 @@ Ting som dukker opp underveis.
 - Planer som tilpasser seg form, søvn og HRV
 - Innlogging og sikkerhetskopi
 - Ferie fra midt i en uke til midt i neste, i en plan som er lagt inn delvis: «Skyv alt» flytter bare ukedagene du går glipp av. Legger du inn resten av planen etterpå, kan to like økter havne på samme dag. Avventer: tilpassing dag for dag dekker det meste
+
+## Ferdig i 1.1.8
+
+- Styrkemalene du lager eller endrer, ligger i mappa «Tråkk» i biblioteket på intervals.icu, og er de samme på alle enhetene. Det gjelder også egne øvelser, med type og muskler
+- Malene kan endres og slettes i biblioteket i Planlegg, og en styrkeøkt derfra lagres som mal med ett trykk
+- Styrkeøkter i de andre mappene dine vises i Styrke når alle linjene er forstått
 
 ## Ferdig i 1.1.7
 

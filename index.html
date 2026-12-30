@@ -828,7 +828,7 @@ let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('s
 /* ---------- filer som hentes først når de trengs ----------
    Tallet etter fila er en kontrollsum (SHA-256) av innholdet, så nettleseren aldri blander gammelt og nytt: en fil med annet innhold enn det siden er laget for, kjøres ikke.
    Det skjer når siden har stått åpen mens Tråkk ble oppdatert. Da får du beskjed om å laste siden på nytt. «npm run sum» oppdaterer summene, og npm test sjekker at de stemmer. */
-const FILES={'plan/stil.css':'d26519917b414000f848690093a852110219d459edbbe79d5eb3c45e46b31423','plan/figur.js':'bc61d53de745fa58a8cc08937c79acf6718f4b8535c03f329772e336fa789776','plan/kjerne.js':'962215c0ee77fc4406d00f35197f9d0110a95e235e026058d695a75175594ffd','plan/felles.js':'a997098cce56c6695c8114f8f41feecce15fab52093f1a3a23f6ebf89eb9ce80','plan/okt.js':'a735720d571595639f717a8694709539623a5676a9cba8e214d9a0b661cd0823','plan/skjerm.js':'fc9645c5d7f3737d660cbf046c8014159b42278cda159108ef93371cce1aa8b0','plan/ark.js':'e4ea5766170f333f0a8e6742d5966720f86d278d1cb1965c786d79e4f464057b','plan/planer.js':'d998cdfb92d8610cb2442d46080a065a6833c26591fcc777fc95c5e465ce2772','plan/ctl.js':'f2350afee8a38aa4a12af21b76ae089d5ed81d0a59c34c649daa44e22dc8380b','plan/gang.js':'6d75ed46d12186b9740febb5c810c30a2f3faba9d51c3cb2557aebe6bd505d51','plan/notat.js':'cfa8a7100d95a3d500e6300fc8c28ed6079465be038e5e15fe1d69a544380c2f','plan/send.js':'5c4818800d4ecb9528e1768be0a6de04f64a1bb76f4cf7d0cc8c3d2ee6a2ab06','plan/claude.js':'a97af1302ceb53df5a0baac09f0bbac22c3009ce1b84a7d9c80dfcb45b23126f','plan/start.js':'2537ccca8f1f3ce56b17f3017bd7f0423d7555fb7b8e88d00933eaca7baf6912','plan/ruter.js':'0817895419e1f70e58f223abb58b2bdcc1a9a6f02edeb0f2c480425775f48063','plan/tyme.js':'3661362396dfbbbdb09041ced2f3e2adbac5ba325125508819909826bb1a12b1'};
+const FILES={'plan/stil.css':'d26519917b414000f848690093a852110219d459edbbe79d5eb3c45e46b31423','plan/figur.js':'bc61d53de745fa58a8cc08937c79acf6718f4b8535c03f329772e336fa789776','plan/kjerne.js':'962215c0ee77fc4406d00f35197f9d0110a95e235e026058d695a75175594ffd','plan/felles.js':'a997098cce56c6695c8114f8f41feecce15fab52093f1a3a23f6ebf89eb9ce80','plan/okt.js':'ad9e278cb9b5581fddba8a03d8bfa98f0a5bcd55d056c8fcd7178142d0fc140d','plan/skjerm.js':'b078c517f155934773481f41f7b01227b9d0914d837bf9c587424ac30864e599','plan/ark.js':'e4ea5766170f333f0a8e6742d5966720f86d278d1cb1965c786d79e4f464057b','plan/planer.js':'65a0b4db6780130e250c19cfa475d9aa4b9c31cd2683454ea8ba2f89c371acde','plan/ctl.js':'f2350afee8a38aa4a12af21b76ae089d5ed81d0a59c34c649daa44e22dc8380b','plan/gang.js':'6d75ed46d12186b9740febb5c810c30a2f3faba9d51c3cb2557aebe6bd505d51','plan/notat.js':'cfa8a7100d95a3d500e6300fc8c28ed6079465be038e5e15fe1d69a544380c2f','plan/send.js':'5c4818800d4ecb9528e1768be0a6de04f64a1bb76f4cf7d0cc8c3d2ee6a2ab06','plan/claude.js':'a97af1302ceb53df5a0baac09f0bbac22c3009ce1b84a7d9c80dfcb45b23126f','plan/start.js':'0732bcd6fe0736ad199b68dc22d387ddf0a57918a0b2eac4793a80ec0c193586','plan/ruter.js':'0817895419e1f70e58f223abb58b2bdcc1a9a6f02edeb0f2c480425775f48063','plan/tyme.js':'3661362396dfbbbdb09041ced2f3e2adbac5ba325125508819909826bb1a12b1'};
 const got={};
 const hent=f=>got[f]||(got[f]=new Promise((res,rej)=>{
   const css=f.endsWith('.css'),e=document.createElement(css?'link':'script'),h=FILES[f],u=f+'?v='+h.slice(0,10);
@@ -1421,7 +1421,7 @@ const VALHALLA='https://valhalla1.openstreetmap.de/',KARTVERKET='https://ws.geon
 /* satt sammen her, så den ikke står klar til bruk for dem som samler adresser fra åpen kode */
 document.querySelectorAll('.mail').forEach(a=>{const m=['viljarersland','gmail.com'].join('@');a.textContent=m;a.href='mailto:'+m});
 /* versjonen, og når denne utgaven av siden ble lagt ut */
-const VER='1.1.7';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
+const VER='1.1.8';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
 const GONE=new Error('Trengs ikke lenger'),calcHint='Beregner rute … Du kan tegne videre.',calcNote=t=>{const h=$('rHint');if(h.textContent===calcHint)h.textContent=t};
 let vQ=Promise.resolve(),vT=0,vNow=null;
 const vRest=()=>vT+1100-Date.now(),vWait=(ms,alive)=>new Promise(r=>{if(ms<=0)return r();const t=setTimeout(r,ms);if(alive)vNow={alive,stop:()=>{clearTimeout(t);r()}}});
@@ -1908,7 +1908,7 @@ async function icu(path,opt={}){
   if(!S.key)throw new Error('Legg inn API-nøkkel under Innstillinger');
   const r=await fetch('https://intervals.icu/api/v1/athlete/'+encodeURIComponent(S.ath||'0')+path,{...opt,headers:{...auth(),...(opt.headers||{})}});
   if(!r.ok)throw Object.assign(new Error(r.status===401||r.status===403?'intervals.icu godtok ikke API-nøkkelen':'intervals.icu svarte '+r.status),{status:r.status});
-  return r.json();
+  return opt.method?r.json().catch(()=>null):r.json();            // noen endringer svarer uten innhold
 }
 /* planlagte økter: hentes av seg selv når API-nøkkelen er lagt inn (i dag og sju dager fram), og huskes på enheten,
    så de finnes også uten nett. Økter du har gjort i Tråkk, kjennes igjen på koblingen til planen. */
@@ -1943,7 +1943,7 @@ const keyAns=err=>{if(!keyAsk)return;
   if(!err){keyAsk=false;return keyPut('ok','Nøkkelen virker. Planlagte økter, terskler og styrkeøkter hentes av seg selv.')}
   if(err.status)keyAsk=false;
   keyPut('bad',err.status===401||err.status===403?'intervals.icu godtok ikke nøkkelen. Kopier den på nytt fra Settings → Developer på intervals.icu.':err.status===404?'intervals.icu kjenner ikke atlet-ID-en. La feltet stå tomt for din egen konto.':err.status?err.message:'Fikk ikke kontakt med intervals.icu. Nøkkelen sjekkes når du er på nett igjen.')};
-function newIcu(){strGlem();plansGen++;thGen++;plansAt=thAt=0;S.th={};saveS();localStorage.removeItem('trakk.plans');setPlans([]);
+function newIcu(){strGlem();malGlem();plansGen++;thGen++;plansAt=thAt=0;S.th={};saveS();localStorage.removeItem('trakk.plans');setPlans([]);
   keyAsk=!!S.key;keyPut('',!S.key?'':R.started||Q?'Nøkkelen sjekkes når økta er ferdig.':'Sjekker nøkkelen …');pullIcu()}
 async function fetchPlans(quiet){
   if(!S.key){if(!quiet)toast('Legg inn API-nøkkel under Innstillinger');return}
@@ -1961,8 +1961,8 @@ async function fetchPlans(quiet){
 }
 /* det som hentes av seg selv: når appen åpnes, og når du kommer tilbake til den eller til forsiden, men høyst hvert 15. sekund og aldri mens en økt pågår */
 const stale=at=>!!S.key&&Date.now()-at>15000&&!R.started&&!Q;
-function pullIcu(){if(stale(plansAt))fetchPlans(true);if(stale(thAt))pullTh();if(stale(strAt+45000))pullStr()}
-$('bFetch').addEventListener('click',()=>{fetchPlans(false);if(S.key){pullTh();if(STR())pullStr()}});
+function pullIcu(){if(stale(plansAt))fetchPlans(true);if(stale(thAt))pullTh();if(stale(strAt+45000))pullStr();if(STR()&&stale(0))pullMal()}
+$('bFetch').addEventListener('click',()=>{fetchPlans(false);if(S.key){pullTh();if(STR()){pullStr();pullMal(true)}}});
 $('woDesc').addEventListener('click',()=>{if(R.wo&&R.wo.desc)sheet({title:R.wo.name,text:R.wo.desc,ok:'Lukk'})});
 /* ---------- terskler ----------
    Med API-nøkkel følger tersklene det som står på intervals.icu, så de er like på alle enhetene dine. S.th er det som sto der sist: bare tall
@@ -2210,6 +2210,7 @@ function setSport(sp,init,quiet){
   $('okH').textContent=STR()?'Styrke':RUN()?'Løp':'Sykkel';
   R.mode='erg';for(const x of $('modeSeg').children)x.classList.toggle('act',x.dataset.m==='erg');
   thForm();renderList();renderStrHome();paintLive();paintTarget();draw();
+  if(STR()&&stale(0))pullMal();
   if(!init){lastSent=null;applyTrainer(true);if(!quiet)toast(STR()?'Styrkemodus':RUN()?'Løpemodus':'Sykkelmodus')}
 }
 
@@ -2254,7 +2255,7 @@ async function openPlan(){
   if(R.started||Q||!isHome())return;                    // filene kom sent, og du har gått videre imens
   if(!PL)PL=TraakkPlan.start({root:$('plan'),S,saveS,store,DB,laas,toast,log,sheet,xsOpen,xsClose,xsBody:$('xsB'),pickEx,exById,exAll,exOfItem,defTg,defRest,tgV,planLine,lastFor,setsTxt,auth,
     tpls:()=>tpls,hist:()=>hist,run:runEvent,
-    addTpl(t){tpls.unshift(t);saveTpls();renderStrHome()},
+    malTxt,malSek,malAv,malSlett,malVekk:w=>malVekk.has(w),malInn:(F,t0)=>pullMal(true,F,t0),
     refresh(){fetchPlans(true)},
     setKey(k){$('sKey').value=k;$('sKey').dispatchEvent(new Event('change'))},
     synced:thNew});
@@ -2782,7 +2783,7 @@ $('bDel').addEventListener('click',()=>{
 });
 $('bWipe').addEventListener('click',()=>{
   if(R.started||Q){toast('Avslutt økta først');return}
-  sheet({title:'Slette alle data?',text:'Innstillinger, API-nøkkel, ruter, økter, maler, notater og endringer du ikke har sendt, fjernes fra denne nettleseren. Økter som er lastet opp til intervals.icu, blir liggende der.',ok:'Slett alt',red:'ok',no:'Avbryt',onOk:async()=>{
+  sheet({title:'Slette alle data?',text:'Innstillinger, API-nøkkel, ruter, økter, maler, notater og endringer du ikke har sendt, fjernes fra denne nettleseren. Økter og maler som ligger på intervals.icu, blir liggende der.',ok:'Slett alt',red:'ok',no:'Avbryt',onOk:async()=>{
     strGen++;S.key='';plansGen++;thGen++;for(const k of Object.keys(localStorage))if(k.startsWith('trakk.'))localStorage.removeItem(k);
     await DB.wipe();location.reload()}});
 });
@@ -2982,7 +2983,7 @@ async function tagUp(id,fresh){
   }catch(e){log('Merket «'+TAG+'»: '+e.message);if(ms<9000)await keep({tag:e.status===404?null:false,tagN:(m.up.tagN||0)+1});return}
 }
 async function retryPending(){
-  if(!S.key||navigator.onLine===false)return;
+  if(!S.key||navigator.onLine===false)return;if(malVent())pullMal(true);
   for(const m of hist.filter(x=>x.up&&x.up.state==='ok'&&x.up.tag===false&&!upBusy.has(x.id)&&(x.up.tagN||0)<8))await tagUp(m.id);
   for(const m of hist.filter(x=>x.up&&x.up.ed&&(x.up.edN||0)<20))await pushEd(m.id);
   if(!S.auto)return;
@@ -3173,10 +3174,10 @@ if(store.get('strTpl',null)&&!store.get('strTpl3',false)){tpls.push(tplOf(TPL0[2
 let plannedStr=[];
 function renderStrHome(){
   if(!STR())return;
-  const sist=t=>{const m=strHist().find(x=>x.tpl===t.id);return m?' · sist '+dShort(m.start):''};
-  const est=t=>Math.max(5,Math.round(t.items.reduce((a,x)=>{const e=exById(x.ex);return a+x.sets*((e&&e.k==='t'?x.v:x.v*4)*(e&&e.sd?2:1)+x.rest)},300)/300)*5);
+  const sist=t=>{const m=strHist().find(x=>x.tpl===t.id||likt(x.name||'',t.name));return m?' · sist '+dShort(m.start):''},est=t=>Math.max(5,Math.round((t.sec||malSek(t))/60));
+  const kort=(t,src,knapp)=>`<div class="card"><div class="src${src?' icu':''}">${src||'Mal'}${sist(t)}${malFeil&&S.key&&!src&&malUsendt(t)?' · ikke lagret på intervals.icu ennå':''}</div><h3>${esc(t.name)}</h3><div class="meta"><span>${t.items.length} ${t.items.length===1?'øvelse':'øvelser'}</span><span>${t.items.reduce((a,x)=>a+(+x.sets||0),0)} sett</span><span>≈ ${est(t)} min</span></div><div class="exl">${esc(t.items.map(x=>exOfItem(x).n).join(' · '))}</div><div class="row"><button class="btn" data-st="${esc(t.id)}">Start</button>${knapp}</div></div>`;
   $('slist').innerHTML=byDone(plannedStr).map(p=>`<div class="card"><div class="src icu">intervals.icu · ${esc(dayLbl(p.day))}${isDone(p)?' · gjort':''}</div><h3>${esc(p.name)}</h3>${p.desc?`<div class="exl">${esc(p.desc.split('\n').map(l=>l.replace(/^\s*[-*•]\s*/,'').trim()).filter(Boolean).slice(0,4).join(' · '))}</div>`:''}<div class="row"><button class="btn" data-sp="${esc(p.id)}">Start</button></div></div>`).join('')
-    +tpls.map(t=>`<div class="card"><div class="src">Mal${sist(t)}</div><h3>${esc(t.name)}</h3><div class="meta"><span>${t.items.length} øvelser</span><span>${t.items.reduce((a,x)=>a+(+x.sets||0),0)} sett</span><span>≈ ${est(t)} min</span></div><div class="exl">${esc(t.items.map(x=>exOfItem(x).n).join(' · '))}</div><div class="row"><button class="btn" data-st="${esc(t.id)}">Start</button><button class="btn sec" data-se="${esc(t.id)}">Endre</button></div></div>`).join('')
+    +tpls.map(t=>kort(t,'',`<button class="btn sec" data-se="${esc(t.id)}">Endre</button>`)).join('')+andre.map(t=>kort(t,'intervals.icu · '+esc(t.mappe),'')).join('')
     +'<div class="card"><div class="src">Tom økt</div><h3>Fri styrkeøkt</h3><div class="exl">Velg øvelsene underveis.</div><div class="row"><button class="btn" data-st="">Start</button></div></div>';
 }
 $('slist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -3184,8 +3185,8 @@ $('slist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(b.dataset.st!=null){if(b.dataset.st)startTpl(b.dataset.st);else strStart({name:'Styrkeøkt'})}
   else if(b.dataset.se)editTpl(b.dataset.se)});
 $('bNewTpl').addEventListener('click',()=>editTpl(null));
-function startTpl(id){const t=tpls.find(x=>x.id===id);if(!t)return;
-  strStart({name:t.name,tpl:t.id,note:t.note||'',items:t.items.map(x=>{const e=exById(x.ex);if(!e)return null;const it=qItem(e,{sets:+x.sets||3,v:+x.v||null,rest:+x.rest});if(x.tip)it.tip=x.tip;return it}).filter(Boolean)})}
+function startTpl(id){const t=tpls.find(x=>x.id===id)||andre.find(x=>x.id===id);if(!t)return;
+  strStart({name:t.name,tpl:t.id,note:t.note||'',items:t.items.map(x=>{const e=exById(x.ex);if(!e)return null;const it=qItem(e,{sets:+x.sets||3,v:+x.v||null,rest:+x.rest,...(x.kg?{kg:x.kg,plan:true}:{})});if(x.tip)it.tip=x.tip;return it}).filter(Boolean)})}
 /* økt planlagt på intervals.icu: øvelser som står på egen linje, som «Knebøy 3x5 @ 70 kg», legges inn med en gang */
 const exNames=()=>[...myEx,...exAll().filter(e=>!e.c)].flatMap(e=>[e.n.toLowerCase(),...e.a.split('|').filter(Boolean)].map(n=>[n,e])).sort((a,b)=>b[0].length-a[0].length);
 /* én linje, som «- Knebøy 3x5 70 kg pause 120 s» → {e, sets, v, kg, rest} eller null */
@@ -3469,7 +3470,7 @@ function newEx(onPick,onBack,name,mu){
       if(key==='mu'){st.mu=togMu(st.mu,v);show();return}
       if(x==='save'){const n=st.n.trim();if(!n)return toast('Gi øvelsen et navn');
         if(exAll().some(e=>e.n.toLowerCase()===n.toLowerCase()))return toast('Det finnes allerede en øvelse med det navnet');
-        const e={id:'c'+Date.now().toString(36),n,k:st.k,g:st.g,sd:st.sd,wt:false,f:[st.g==='c'?5:65534,null],a:'',c:1,...(st.mu.length?{mu:st.mu}:{})};
+        const e={id:'c'+Date.now().toString(36),n,k:st.k,g:st.g,sd:st.sd,wt:false,f:[st.g==='c'?5:65534,null],a:'',c:1,...(st.mu.length?{mu:st.mu}:{}),ny:Date.now()};
         myEx.push(e);store.set('strEx',myEx);toast('Øvelsen er lagret');onPick(e)}},
     onBack,el=>{if(el.id==='neN')st.n=el.value;else if(el.id==='neS')st.sd=el.checked},false,()=>JSON.stringify(st)!==st0);
   show();
@@ -3479,7 +3480,7 @@ async function exMuscles(id,onDone){
   try{await hent('plan/figur.js')}catch(e){return toast(e.message)}
   const e=myEx.find(x=>x.id===id);if(!e)return;let sel=[...muOf(e).d];
   const show=()=>xsOpen(e.n,`<p class="xsum">Trykk på musklene øvelsen trener: <b>${muTxt(sel)}</b></p>${FIGR().html({sel})}`,'<button class="btn" data-x="save">Lagre</button>',
-    x=>{if(x.startsWith('mu:')){sel=togMu(sel,x.slice(3));show()}else if(x==='save'){e.mu=sel;store.set('strEx',myEx);toast('Lagret');onDone()}},onDone);
+    x=>{if(x.startsWith('mu:')){sel=togMu(sel,x.slice(3));show()}else if(x==='save'){e.mu=sel;e.ny=Date.now();store.set('strEx',myEx);toast('Lagret');onDone()}},onDone);
   show();
 }
 function itemMenu(i){
@@ -3542,23 +3543,22 @@ function histChart(pts,unit,lbl){
 }
 /* maler: navn, øvelser, sett, reps eller sekunder, og pause */
 let ed=null,ed0='';
-function editTpl(id){const t=id?tpls.find(x=>x.id===id):null;ed={id:t?t.id:'t'+Date.now().toString(36),name:t?t.name:'',...(t&&t.note?{note:t.note}:{}),...(t&&t.opt?{opt:true}:{}),items:t?t.items.map(x=>({...x})):[],old:!!t};ed0=JSON.stringify(ed);renderEd()}
+function editTpl(id){const t=id?tpls.find(x=>x.id===id):null;ed={id:t?t.id:'t'+Date.now().toString(36),name:t?t.name:'',...(t&&t.note?{note:t.note}:{}),...(t&&t.opt?{opt:true}:{}),...(t&&t.tags?{tags:t.tags}:{}),items:t?t.items.map(x=>({...x})):[],old:!!t};ed0=JSON.stringify(ed);renderEd()}
 function renderEd(){
   const rows=ed.items.map((x,k)=>{const e=exOfItem(x),t=e.k==='t';return `<div class="ted" data-k="${k}"><div class="tn"><b>${esc(e.n)}</b><button data-x="eu:${k}" aria-label="Flytt opp"${k?'':' disabled'}>↑</button><button data-x="ed:${k}" aria-label="Flytt ned"${k<ed.items.length-1?'':' disabled'}>↓</button><button data-x="er:${k}" aria-label="Fjern ${esc(e.n)}">✕</button></div>`
-    +`<div class="tv"><label>Sett <input data-t="sets" inputmode="numeric" value="${x.sets}"></label><label>${t?'Sekunder':'Reps'} <input data-t="v" inputmode="numeric" value="${x.v}"></label><label>Pause <input data-t="rest" inputmode="numeric" value="${x.rest}"> s</label></div></div>`}).join('');
+    +`<div class="tv"><label>Sett <input data-t="sets" inputmode="numeric" value="${x.sets}"></label><label>${t?'Sekunder':'Reps'} <input data-t="v" inputmode="numeric" value="${x.v}"></label>${x.kg!=null?`<label>Vekt <input data-t="kg" inputmode="decimal" value="${x.kg?nf(Math.abs(x.kg)):''}"> kg</label>`:''}<label>Pause <input data-t="rest" inputmode="numeric" value="${x.rest}"> s</label></div></div>`}).join('');
   xsOpen(ed.old?'Endre mal':'Ny mal',`<label class="fl">Navn<input id="edN" autocomplete="off" value="${esc(ed.name)}" placeholder="For eksempel Styrke A"></label>${rows}<button class="btn sec" data-x="add" style="margin-top:12px">+ Legg til øvelse</button>`,
     `<button class="btn" data-x="save">Lagre malen</button>${ed.old?'<button class="btn del" data-x="del">Slett</button>':''}`,
-    (x,b)=>{const [a,k]=x.split(':'),n=+k;
+    x=>{const [a,k]=x.split(':'),n=+k;
       if(a==='eu'||a==='ed'){const m=n+(a==='eu'?-1:1);[ed.items[n],ed.items[m]]=[ed.items[m],ed.items[n]];renderEd()}
       else if(a==='er'){ed.items.splice(n,1);renderEd()}
       else if(x==='add')pickEx(e=>{ed.items.push({ex:e.id,sets:3,v:tgV(defTg(e)),rest:defRest(e)});renderEd()},'Legg til øvelse',renderEd,ed.items.map(x=>({e:exOfItem(x),sets:+x.sets||0})));
       else if(x==='save'){if(!ed.items.length)return toast('Legg til minst én øvelse');
-        const t={id:ed.id,name:ed.name.trim()||'Min mal',...(ed.note?{note:ed.note}:{}),...(ed.opt?{opt:true}:{}),items:ed.items.map(x=>({ex:x.ex,...(x.tip?{tip:x.tip}:{}),sets:Math.max(1,Math.min(12,+x.sets||3)),v:Math.max(1,+x.v||tgV(defTg(exOfItem(x)))||8),rest:Math.max(0,Math.min(600,+x.rest||0))}))};
-        const i=tpls.findIndex(y=>y.id===t.id);if(i>=0)tpls[i]=t;else tpls.unshift(t);saveTpls();ed=null;xsClose();renderStrHome();toast('Malen er lagret')}
-      else if(x==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Trykk igjen for å slette';return}
-        tpls=tpls.filter(y=>y.id!==ed.id);saveTpls();ed=null;xsClose();renderStrHome();toast('Malen er slettet')}},
+        const t={id:ed.id,name:ed.name.trim()||'Min mal',...(ed.note?{note:ed.note}:{}),...(ed.opt?{opt:true}:{}),items:ed.items.map(x=>({ex:x.ex,...(x.tip?{tip:x.tip}:{}),sets:Math.max(1,Math.min(12,+x.sets||3)),v:Math.max(1,+x.v||tgV(defTg(exOfItem(x)))||8),rest:Math.max(0,Math.min(600,+x.rest||0)),...(x.kg?{kg:x.kg}:{})})),...(ed.tags?{tags:ed.tags}:{})};
+        ed=null;xsClose();malNy(t);toast('Malen er lagret')}
+      else if(x==='del')malSlett(ed.id,()=>{ed=null;xsClose()})},
     ()=>{ed=null;xsClose()},
-    el=>{if(el.id==='edN')ed.name=el.value;else if(el.dataset.t){const r=el.closest('.ted');ed.items[+r.dataset.k][el.dataset.t]=Math.round(pn(el.value)??0)}},false,()=>!!ed&&JSON.stringify(ed)!==ed0);
+    el=>{if(el.id==='edN')ed.name=el.value;else if(el.dataset.t){const r=el.closest('.ted');const x=ed.items[+r.dataset.k],v=pn(el.value)??0;x[el.dataset.t]=el.dataset.t==='kg'?v*(exOfItem(x).as?-1:1):Math.round(v)}},false,()=>!!ed&&JSON.stringify(ed)!==ed0);
 }
 
 /* ---- hente inn tidligere økter fra tekst ----
@@ -3662,8 +3662,8 @@ function impPreview(p){
 async function impSave(p){
   if(p.add.length){myEx.push(...p.add);store.set('strEx',myEx)}
   const same=(a,b)=>a.toLowerCase()===b.toLowerCase(),fresh=[];
-  p.t.forEach((t,k)=>{const old=tpls.find(y=>same(y.name,t.name));if(old)old.items=t.items;else fresh.push({id:'t'+Date.now().toString(36)+k,name:t.name,items:t.items})});
-  if(p.t.length){tpls.unshift(...fresh);saveTpls()}
+  p.t.forEach((t,k)=>{const old=tpls.find(y=>same(y.name,t.name));if(old){old.items=t.items;old.ny=Date.now();delete old.sec;delete old.her}else fresh.push({id:'t'+Date.now().toString(36)+k,name:t.name,items:t.items,ny:Date.now()})});
+  if(p.t.length){tpls.unshift(...fresh);saveTpls();pullMal(true)}
   for(const x of p.s){
     let k=0;const items=x.items.map(it=>({...it,sets:it.sets.map(s=>({...s,t1:x.id+ ++k*1000}))})),tpl=tpls.find(t=>same(t.name,x.name));
     await saveRide({id:x.id,sport:'str',imp:1,start:x.id,end:x.id,name:x.name,eventId:null,tpl:tpl?tpl.id:null,rpe:x.rpe,items,samples:[],up:{state:'no'},dist:0,kj:0,dur:0,nSets:k,vol:Math.round(volOf(items)),avgH:0,maxH:0});
@@ -3678,7 +3678,7 @@ async function impDrop(){
 }
 function importStr(){
   let p=readStr('');const n=hist.filter(m=>m.imp).length;
-  xsOpen('Importer økter','<p class="xsum">Lim inn øktene som tekst, eller velg en tekstfil. Alt blir på denne enheten.</p><textarea class="imt" id="imT" aria-label="Øktene som tekst" autocomplete="off" spellcheck="false" placeholder="3.2.2025 Styrke A&#10;Knebøy: 60 kg × 8, 8, 6&#10;Armhevinger: 12, 10&#10;Planke: 1:20"></textarea><div id="imP" role="status"></div>',
+  xsOpen('Importer økter','<p class="xsum">Lim inn øktene som tekst, eller velg en tekstfil. Øktene blir på denne enheten.</p><textarea class="imt" id="imT" aria-label="Øktene som tekst" autocomplete="off" spellcheck="false" placeholder="3.2.2025 Styrke A&#10;Knebøy: 60 kg × 8, 8, 6&#10;Armhevinger: 12, 10&#10;Planke: 1:20"></textarea><div id="imP" role="status"></div>',
     `<button class="btn" data-x="save" disabled>Legg inn</button><button class="btn sec" data-x="file">Velg fil</button>${n?`<button class="btn del" data-x="drop">Fjern ${n===1?'importert økt':n+' importerte økter'}</button>`:''}`,
     async(x,b)=>{
       if(x==='file')return $('fImp').click();
@@ -3848,6 +3848,142 @@ function strVis(ids){
   if(ny){renderQ();qSaveSoon()}
 }
 
+/* ---- de samme malene på alle enhetene ----
+   Malene du lager eller endrer, ligger som styrkeøkter i mappa «Tråkk» i biblioteket på intervals.icu, én linje per øvelse. De tre som følger med, sendes bare hvis du endrer dem.
+   På malen: wid er nummeret økta har der, r er den slik den sto da vi sist så den, ny er når den ble endret her og ikke er sendt, fra: den er hentet hit, her: den blir bare på denne enheten til du endrer den.
+   Det du har laget av egne øvelser, står i beskrivelsen av mappa, så type og muskler er like overalt.
+   trakk.malUte: {del: maler som skal slettes på intervals.icu, bort: maler som bare er tatt bort her}. trakk.strAndre: styrkeøkter fra de andre mappene dine */
+const MALF='Tråkk',EGNE='Egne øvelser i Tråkk:',malUte=()=>({del:[],bort:[],...store.get('malUte',{})});
+let malAt=0,malGen=0,malBusy=null,malMer=false,malFeil=false,malN=0,malT=null,andre=store.get('strAndre',[]);const malRort=new Map(),malVekk=new Set();
+const likt=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
+const malSek=t=>{const L=t.items.map(x=>[x,exById(x.ex)]);return L.length?300+Math.round(L.reduce((a,[x,e])=>a+(+x.sets||0)*((e&&e.k==='t'?x.v:x.v*4)*(e&&e.sd?2:1)+ +x.rest),0)/300)*300:0};
+/* malen som tekst. kort: pausen skrives bare når den er en annen enn den du ellers har */
+function malTxt(t,kort){return [...(t.note?[t.note.trim()]:[]),...t.items.map(x=>[x,exById(x.ex)]).filter(x=>x[1]).map(([x,e])=>'- '+e.n+' '+x.sets+'x'+x.v+(e.k==='t'?'s':'')+(x.kg?' '+String(Math.abs(x.kg)).replace('.',',')+' kg':'')+(kort&&+x.rest===defRest(e)?'':' pause '+(+x.rest||0)+' s')+(x.tip?' ('+x.tip+')':''))].join('\n')}
+const MAL_L=/^- (.+?) (\d{1,2})x(\d{1,4})(s)?(?: (\d+(?:,\d+)?) kg)?(?: pause (\d{1,3}) s)?(?: \((.*)\))?$/;
+/* teksten → {items, rest: linjene som ikke er øvelser, add: øvelser som må lages}. egen: teksten er fra mappa vår, så en ukjent øvelse der er laget på en annen enhet */
+function malLes(txt,egen){
+  const names=exNames(),items=[],rest=[],add=[];
+  for(const l of String(txt||'').split(/\r?\n/)){
+    const s=l.trim();if(!s)continue;const m=s.match(MAL_L);let x=null,e=m&&+m[2]<=12&&(exFind(m[1])||add.find(y=>likt(y.n,m[1])));
+    if(!e){x=planLine(s,names);if(!x&&m&&egen){e={id:nameId(m[1]),n:m[1],k:m[4]?'t':'w',g:m[4]?'c':'s',sd:false,wt:!!(m[4]&&m[5]),as:false,f:[m[4]?5:65534,null],a:'',c:1};add.push(e)}}
+    if(e)x={e,sets:+m[2],v:+m[3],kg:m[5]?+m[5].replace(',','.')*(e.as?-1:1):null,rest:m[6]!=null?+m[6]:null,tail:m[7]||''};
+    if(!x||!x.sets||!x.v){rest.push(s);continue}
+    const tip=x.tail.replace(/^\(([^()]*)\)$/,'$1').trim();
+    items.push({ex:x.e.id,sets:x.sets,v:x.v,rest:Math.min(600,x.rest??defRest(x.e)),...(x.kg?{kg:x.kg}:{}),...(tip?{tip}:{})});
+  }
+  return {items,rest,add};
+}
+const innebygd=t=>{const o=TPL0.find(x=>x.id===t.id),b=o&&tplOf(o);return !!o&&b.name===t.name&&malTxt(b)===malTxt(t)};
+const malUsendt=t=>t.wid?!!t.ny:!t.her&&!innebygd(t)&&t.items.length>0,malVent=()=>!!S.key&&(tpls.some(malUsendt)||malUte().del.length>0||myEx.some(e=>e.ny));
+/* en mal er laget eller endret her. før: den den erstatter */
+function malNy(t){const i=tpls.findIndex(y=>y.id===t.id),o=i>=0?tpls[i]:{};t={...t,...(o.wid?{wid:o.wid,r:o.r}:{}),...(o.fra?{fra:1}:{}),ny:Date.now()};if(i>=0)tpls[i]=t;else tpls.unshift(t);saveTpls();malVis();pullMal(true);return t}
+/* en styrkeøkt fra Planlegg blir en mal. false når det ikke er øvelser i den */
+function malAv(p,id){
+  const x=malLes(p.desc);if(!x.items.length)return false;const o=id&&tpls.find(t=>t.id===id),t={id:o?o.id:'t'+Date.now().toString(36),name:(p.name||'').trim()||'Min mal',...(x.rest.length?{note:x.rest.join('\n')}:{}),...(o&&o.opt?{opt:true}:{}),items:x.items,...(p.tags&&p.tags.length?{tags:p.tags}:{})};
+  if(p.sec&&p.sec!==malSek(t))t.sec=p.sec;malNy(t);return true}
+/* sletting: ligger malen også på intervals.icu, velger du om den skal bort der */
+function malSlett(id,ferdig){
+  const t=tpls.find(x=>x.id===id);if(!t)return;
+  const bort=her=>{tpls=tpls.filter(x=>x.id!==id);if(t.wid){const u=malUte();(her?u.bort:u.del).push(t.wid);store.set('malUte',u);if(!her)malVekk.add(t.wid)}saveTpls();malVis();if(ferdig)ferdig();toast('Malen er slettet');if(t.wid&&!her)pullMal(true)};
+  if(t.wid&&S.key)sheet({title:'Slette malen overalt?',text:'«'+t.name+'» ligger også i mappa «Tråkk» på intervals.icu, og er med på alle enhetene dine.',ok:'Slett overalt',red:'ok',alt:'Bare på denne enheten',no:'Avbryt',onOk:()=>bort(false),onAlt:()=>bort(true)});
+  else sheet({title:'Slette malen?',text:'«'+t.name+'» fjernes fra denne enheten.',ok:'Slett',red:'ok',no:'Avbryt',onOk:()=>bort(true)});
+}
+function malVis(){renderStrHome();if(PL&&inPlan())PL.mal()}
+/* ny nøkkel: malene som er hentet med den forrige, fjernes. Det du har laget her, blir, men sendes ikke til en annen konto uten at du endrer det */
+function malGlem(){malGen++;malAt=0;malFeil=false;malRort.clear();andre=[];for(const k of ['strAndre','malUte'])localStorage.removeItem('trakk.'+k);
+  for(const e of myEx)delete e.sky;store.set('strEx',myEx);if(!tpls.some(t=>t.wid))return;
+  tpls=tpls.filter(t=>!t.fra||t.ny).map(t=>{if(!t.wid)return t;const {wid,r,ny,fra,...o}=t;return {...o,her:1}});saveTpls();renderStrHome()}
+
+/* egne øvelser: «- Kabeldrag: smal: vekt · per side · øver rygg+skulder · figur som Sittende roing» */
+const gjettet=e=>e.id===nameId(e.n)&&!e.ny&&!e.lik&&!(e.mu&&e.mu.length);          // laget av et navn i en tekst: typen er bare antatt
+const exUsendt=e=>!!e.ny||!e.sky&&!gjettet(e);                                                          // laget før Tråkk delte dem, eller tatt ut av mappa
+function exLinje(e){const l=e.lik&&STR_EX.find(x=>x.id===e.lik);return '- '+e.n+': '+[{w:'vekt',b:'kroppsvekt',t:'tid'}[e.k],e.wt?'med vekt':'',e.as?'avlastning':'',e.sd?'per side':'',e.g==='c'?'kjerne':'styrke',e.mu&&e.mu.length?'øver '+e.mu.join('+'):'',l?'figur som '+l.n:''].filter(Boolean).join(' · ')}
+function exLes(l){
+  const i=l.lastIndexOf(': '),n=l.slice(2,i).trim(),T=l.slice(i+2).split('·').map(x=>x.trim()),k={vekt:'w',kroppsvekt:'b',tid:'t'}[T[0]];if(!/^- /.test(l)||i<3||!n||!k)return null;
+  const g=T.includes('kjerne')?'c':'s',mu=T.find(x=>/^øver /.test(x)),fig=T.find(x=>/^figur som /.test(x)),s=fig&&STR_EX.find(x=>likt(x.n,fig.slice(10)));
+  return {n,k,g,sd:T.includes('per side'),wt:T.includes('med vekt'),as:T.includes('avlastning'),f:[g==='c'?5:65534,null],...(mu?{mu:mu.slice(5).split('+').map(x=>x.trim()).filter(x=>/^[a-z]+$/.test(x))}:{}),...(s?{lik:s.id}:{})};
+}
+/* beskrivelsen av mappa → [teksten foran, linjene våre, teksten etter] */
+function exDel(desc){const L=String(desc||'').split(/\r?\n/),i=L.findIndex(l=>l.trim()===EGNE);if(i<0)return [L.join('\n').trim(),[],''];let j=i+1;while(j<L.length&&/^- /.test(L[j].trim()))j++;return [L.slice(0,i).join('\n').trim(),L.slice(i+1,j).map(l=>l.trim()),L.slice(j).join('\n').trim()]}
+function exInn(desc){
+  const her=new Set();let nytt=false;
+  for(const l of exDel(desc)[1]){const x=exLes(l);if(!x)continue;her.add(x.n.toLowerCase());
+    const e=myEx.find(y=>likt(y.n,x.n));if(e&&e.ny)continue;if(e&&e.sky&&exLinje(e)===exLinje(x))continue;nytt=true;
+    if(!e){if(!STR_EX.some(y=>likt(y.n,x.n)))myEx.push({id:nameId(x.n),a:'',c:1,...x,sky:1});continue}
+    delete e.mu;delete e.lik;Object.assign(e,x,{n:e.n,sky:1})}
+  for(const e of myEx)if(e.sky&&!her.has(e.n.toLowerCase())){delete e.sky;nytt=true}
+  if(nytt)store.set('strEx',myEx);
+}
+/* ny beskrivelse av mappa, eller null når det ikke er noe nytt */
+function exUt(desc){
+  const ut=myEx.filter(exUsendt);if(!ut.length)return null;const [a,L,b]=exDel(desc),nm=l=>l.slice(2,l.lastIndexOf(': ')).trim().toLowerCase();
+  for(const e of ut){const i=L.findIndex(l=>nm(l)===e.n.toLowerCase());if(i>=0)L[i]=exLinje(e);else L.push(exLinje(e))}
+  return {txt:[a||'Økter lagret fra Tråkk',EGNE+'\n'+L.join('\n'),b].filter(Boolean).join('\n\n'),ut:ut.map(e=>[e,e.ny])};
+}
+
+const malStr=c=>!!c&&!!c.id&&/weight|strength/i.test(c.type||''),malSig=c=>[(c.name||'').trim(),String(c.description||'').replace(/\r/g,'').trim(),c.moving_time||0,(c.tags||[]).join()].join('\n');
+const malTid=c=>{const u=c.updated;return u?Date.parse(u+(/Z$|[+-]\d\d:?\d\d$/.test(u)?'':'Z')):0};
+/* økta der → malen her */
+const malFra=(c,x,o={})=>{const t={id:o.id||'w'+c.id,name:(c.name||'').trim()||'Styrkeøkt',...(x.rest.length?{note:x.rest.join('\n')}:{}),...(o.opt?{opt:true}:{}),items:x.items,...(c.tags&&c.tags.length?{tags:c.tags}:{}),wid:String(c.id),r:malSig(c),...(o.fra||!o.id?{fra:1}:{})};if(c.moving_time&&c.moving_time!==malSek(t))t.sec=c.moving_time;return t};
+/* henter og sender. nå: med en gang, ellers høyst hvert femte minutt. F, t0: mappene er alt hentet (av Planlegg), og når */
+function pullMal(nå,F,t0){
+  if(!S.key)return Promise.resolve();if(malBusy){if(nå)malMer=true;return malBusy}if(!nå&&Date.now()-malAt<3e5)return Promise.resolve();
+  const g=malGen;clearTimeout(malT);
+  return malBusy=(async()=>{
+    const slipp=await laas('trakk-mal');if(!slipp){malT=setTimeout(()=>{if(malVent())pullMal(true)},6000);return}          // et annet vindu holder på
+    try{const t=t0||Date.now(),L=F||await icu('/folders')||[];if(g!==malGen)return;await malSynk(L,t,g);if(g===malGen){malAt=Date.now();malFeil=false;malN=0}}
+    catch(e){log('Styrkemaler: '+e.message);if(g===malGen){malFeil=true;if(e.status!==401&&e.status!==403&&malN<20)malT=setTimeout(()=>pullMal(true),[15,60,300,900][Math.min(malN++,3)]*1000)}}
+    finally{slipp()}
+  })().finally(()=>{malBusy=null;malVis();if(malMer){malMer=false;pullMal(true)}});
+}
+const malReq=(p,m,b)=>icu(p,{method:m,...(b?{body:JSON.stringify(b),headers:{'Content-Type':'application/json'}}:{})}),nektet=e=>e.status>=400&&e.status<500&&![401,403,429].includes(e.status);
+async function malSynk(L,t0,g){
+  tpls=store.get('strTpl',null)||tpls;
+  const egne=L.filter(f=>f&&f.type==='FOLDER'&&!f.owner),M=egne.filter(f=>f.name===MALF),C=new Map(M.flatMap(f=>f.children||[]).filter(malStr).map(c=>[String(c.id),c])),ferskt=w=>(malRort.get(w)||0)>=t0;let u=malUte();
+  for(const w of u.del){
+    let her=false;if(C.has(w))try{await malReq('/workouts/'+w,'DELETE')}catch(e){if(!nektet(e))throw e;her=e.status!==404;if(her){malVekk.delete(w);log('Sletting av mal: '+e.message)}}
+    if(g!==malGen)return;C.delete(w);malRort.set(w,Date.now());u=malUte();u.del=u.del.filter(x=>x!==w);if(her)u.bort.push(w);store.set('malUte',u);
+  }
+  if(!M[0]){for(const e of myEx)delete e.sky}else if(!ferskt('mappa'))exInn(M[0].description);
+  /* det som er endret eller borte på intervals.icu */
+  const les=c=>{const x=malLes(c.description,true);if(x.items.length&&x.add.length){myEx.push(...x.add);store.set('strEx',myEx)}return x},ut=[],ny=[],før=JSON.stringify(tpls);
+  for(const t of tpls){
+    if(!t.wid||ferskt(t.wid)){ut.push(t);C.delete(t.wid);continue}
+    const c=C.get(t.wid);C.delete(t.wid);
+    if(!c){const {wid,r,...o}=t;if(!M.length)ut.push({...o,her:1});else if(t.ny)ut.push(o);continue}      // hele mappa er borte: malene blir her. Bare denne er borte: den slettes her også, men ikke hvis du har endret den siden
+    if(malSig(c)===t.r||t.ny&&!(malTid(c)>t.ny)){ut.push(t);continue}                                     // endret begge steder: det som er gjort sist, gjelder
+    const x=les(c);if(x.items.length)ut.push(malFra(c,x,t));
+  }
+  tpls=ut;
+  /* det som er nytt der */
+  for(const [w,c] of C){
+    if(ferskt(w)||u.bort.includes(w))continue;const x=les(c);if(!x.items.length)continue;
+    const n=malFra(c,x),i=tpls.findIndex(t=>!t.wid&&likt(t.name,n.name)&&(innebygd(t)||malTxt(t)===malTxt(n)));if(i>=0){tpls[i]=malFra(c,x,tpls[i]);continue}
+    const d=tpls.find(t=>!t.wid&&likt(t.name,n.name));if(d){let k=2;while(tpls.some(t=>likt(t.name,d.name+' '+k)))k++;d.name+=' '+k}      // to ulike maler med samme navn: begge blir med
+    ny.push(n);
+  }
+  tpls.unshift(...ny);if(JSON.stringify(tpls)!==før)saveTpls();
+  andre=egne.filter(f=>f.name!==MALF).flatMap(f=>(f.children||[]).filter(malStr).map(c=>{const x=malLes(c.description);return x.items.length&&!x.rest.length?{id:'b'+c.id,name:(c.name||'').trim()||'Styrkeøkt',mappe:f.name,items:x.items}:null}).filter(Boolean));store.set('strAndre',andre);
+  malVis();if(ny.length&&STR()&&!isHome()&&!Q)toast(ny.length+(ny.length===1?' mal er':' maler er')+' hentet fra intervals.icu');
+  /* det som er nytt her */
+  const send=tpls.filter(malUsendt).map(t=>t.id),ex=M[0]||send.length||myEx.some(e=>e.ny)?exUt(M[0]&&M[0].description):null;if(!send.length&&!ex)return;
+  let f=M[0];
+  if(!f){f=await malReq('/folders','POST',{type:'FOLDER',name:MALF,description:ex?ex.txt:'Økter lagret fra Tråkk'});if(!f||!f.id)throw new Error('intervals.icu lagde ikke mappa til malene')}
+  else if(ex)await malReq('/folders/'+f.id,'PUT',{name:MALF,description:ex.txt});
+  if(g!==malGen)return;
+  if(ex){for(const [e,n] of ex.ut){e.sky=1;if(e.ny===n)delete e.ny}store.set('strEx',myEx);malRort.set('mappa',Date.now())}
+  for(const id of send){
+    const t=tpls.find(x=>x.id===id);if(!t||!malUsendt(t))continue;const n=t.ny,w=t.wid,b={name:t.name,description:malTxt(t),moving_time:t.sec||malSek(t),...(w||t.tags?{tags:t.tags||[]}:{})};let c;
+    try{c=w?await malReq('/workouts/'+w,'PUT',b):[].concat(await malReq('/workouts/bulk','POST',[{folder_id:f.id,type:'WeightTraining',...b}]))[0]}
+    catch(e){if(!nektet(e))throw e;log('Malen «'+t.name+'» ble ikke tatt imot: '+e.message);const x=tpls.find(y=>y.id===id);if(x&&e.status===404&&w){delete x.wid;delete x.r;saveTpls();malMer=true}continue}
+    if(g!==malGen)return;const nr=w||c&&c.id&&String(c.id);if(!nr)throw new Error('intervals.icu ga ikke malen et nummer');malRort.set(nr,Date.now());
+    const x=tpls.find(y=>y.id===id);if(!x){if(!w){const u=malUte();u.del.push(nr);store.set('malUte',u);malMer=true}continue}           // slettet her imens
+    x.wid=nr;x.r=malSig(c&&c.description!=null?c:b);if(x.ny===n)delete x.ny;else malMer=true;saveTpls();
+    const fv=store.get('fav',[]),k=fv.indexOf('m-'+id);if(k>=0){fv[k]='w'+nr;store.set('fav',fv)}
+  }
+}
+addEventListener('storage',e=>{if(e.key==='trakk.strTpl'&&e.newValue){tpls=store.get('strTpl',tpls);malVis()}else if(e.key==='trakk.strEx'&&e.newValue)myEx=store.get('strEx',myEx)});
+
 /* ---- rette en lagret økt ---- */
 let fx=null;
 $('bFix').addEventListener('click',()=>{if(!done||done.sport!=='str')return;
@@ -3907,8 +4043,8 @@ async function pushEd(id){
 $('bRepeat').addEventListener('click',()=>{if(!done||done.sport!=='str')return;if(Q){toast('Du har allerede en styrkeøkt i gang');return}
   strStart({name:done.name,tpl:done.tpl||null,items:done.items.map(it=>qItem(exOfItem(it),{sets:it.sets.filter(s=>!s.w).length||it.sets.length,v:tgV(it.tg),rest:it.rest}))})});
 $('bMkTpl').addEventListener('click',()=>{if(!done||done.sport!=='str')return;
-  tpls.unshift({id:'t'+Date.now().toString(36),name:done.name,items:done.items.map(it=>({ex:it.ex,sets:it.sets.filter(s=>!s.w).length||it.sets.length,v:tgV(it.tg)||tgV(defTg(exOfItem(it))),rest:it.rest??defRest(exOfItem(it))}))});
-  saveTpls();renderStrHome();toast('Lagret som mal: '+done.name)});
+  malNy({id:'t'+Date.now().toString(36),name:done.name,items:done.items.map(it=>({ex:it.ex,sets:it.sets.filter(s=>!s.w).length||it.sets.length,v:tgV(it.tg)||tgV(defTg(exOfItem(it))),rest:it.rest??defRest(exOfItem(it))}))});
+  toast('Lagret som mal: '+done.name)});
 
 /* ---------- faner ---------- */
 /* ruller fanene opp under topplinja, så innholdet i fanen er det du ser */

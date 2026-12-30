@@ -8,7 +8,7 @@ module.exports=({open,ok,txt,settle,waitFor,decodeFit,saveDownload})=>({
       '3.2.2023 Helkropp B','Knebøy: oppv. 40 kg x 8; 80 kg x 5, 5','Pull-ups med avlastning: −20 kg × 6, 5','Landmineroing: 35 kg × 12, 10','Hofteløft: 12, 11 per side','Planke: 0:50, 1:05','',
       '10.02.23 Helkropp B','Knebøy: 82,5 kg × 5, 4 (med belte)','pull-ups med avlastning: 15 kg * 6','Planke: 70 s','3 sett · 700 kg · RPE 8',
       '2023-02-17','Bench: +60 kg × 5'].join('\r\n');
-    const posts=p=>p.icu.filter(x=>x.method!=='GET');
+    const posts=p=>p.icu.filter(x=>x.method!=='GET'&&!/\/(folders|workouts)\b/.test(x.url));   // malen i teksten lagres i biblioteket, øktene sendes ikke
     const p=await open(browser,srv.url,{settings:{key:'testkey'},icu:(i,q)=>q.method()==='GET'?{status:200,body:'[]'}:{status:201,body:JSON.stringify({id:'i7',activities:[{id:'i7'}]})}});
     const tx=async s=>(await p.textContent(s)).trim(),prev=async()=>(await p.innerText('#imP')).replace(/\s+/g,' ').trim(),rides=async()=>(await dbGet(p,'rides',null)).sort((a,b)=>a.start-b.start);
     const row=(i,j)=>`.qrow[data-i="${i}"][data-j="${j}"]`,vals=it=>it.sets.map(s=>[s.kg,s.reps??s.secs]);
@@ -46,7 +46,7 @@ module.exports=({open,ok,txt,settle,waitFor,decodeFit,saveDownload})=>({
     ok(await txt(p,'doneInfo')==='fredag 3. februar 2023'&&(await p.innerText('#hist .hrow:last-child .d'))==='3. feb. 2023'&&!/Tid|puls/i.test(await p.innerText('#doneGrid')),'gamle økter vises med år og uten oppdiktet klokkeslett',await txt(p,'doneInfo'));
     ok(!(await p.isVisible('#bUp'))&&!(await p.isVisible('#bFit'))&&/lastes ikke opp/.test(await txt(p,'upStat')),'importerte økter kan ikke lastes opp',await txt(p,'upStat'));
     await p.evaluate(()=>dispatchEvent(new Event('online')));await settle(p);
-    ok(!posts(p).length,'og ingenting sendes til intervals.icu');
+    ok(!posts(p).length,'og øktene sendes ikke til intervals.icu');
 
     /* linjer som ikke er forstått */
     await paste('Knebøy: 50 kg × 8\n31.2.2024 Feil dato\nKnebøy: 50 kg × 8\n1.1.2999 Fram i tid\nKnebøy: 50 kg × 8\n5.5.2023 Test\nMarkløft 50 kg × 8\nMarkløft: åtte\nMarkløft: 1:20\nMarkløft: -50 kg × 8\nMarkløft: 60 kg × 8\n6.5.2023 Tom');
