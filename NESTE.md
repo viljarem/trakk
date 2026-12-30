@@ -59,6 +59,17 @@ Ting som dukker opp underveis.
 - Lab (beta): finne lignende økter på intervals.icu og sammenligne dem, og senere følge utviklingen ved fast watt eller fart, med puls, VE og løpsøkonomi. Regelbasert, og sier fra når det er for få økter
 - Laktat per drag: intervals.icu kan ha egne felt på intervaller. Sjekke om verdiene kan ligge der
 
+### Kjente småting
+
+Funnet i gjennomgangen til 1.1.10 og ikke rettet. Ingen av dem gjør at en gjennomført økt går tapt.
+
+- Kjappskriving med både prosent og watt på samme drag («10 min 80 % 250 W») bruker prosenten og sier ikke fra om watten
+- Angrer du en plan som er delvis sendt, blir den tomme mappa liggende på intervals.icu uten beskjed
+- Legges to planer med samme navn i kalenderen, vises de som én i «Se over»
+- Endres samme mal eller økt på to enheter uten nett, gjelder det som ble gjort sist
+- Byttes API-nøkkelen før en sletting eller et merke er sendt, blir det ikke sendt
+- En planlagt styrkeøkt med en egen variant av en øvelse, som startes og forkastes, lar varianten ligge blant egne øvelser
+
 ## Venter
 
 - Dagsform underveis i økta
