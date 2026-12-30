@@ -277,7 +277,7 @@ Ruter testes mot liksomtjenester (`tests/ruter.js`) som kan være trege, opptatt
 
 `tests/flyt.js` lar to enheter dele styrkeøkter: henting, retting, sletting, brudd, og 300 tilfeldige økter som skrives som tekst og leses tilbake.
 
-`tests/styrke.js` tar måtene en øvelse kan skrives på, forslagene, strekfigurene og planlegging av styrke. Hver figur prøves gjennom hele bevegelsen: at armer og bein er like lange hele veien, og at ingen går gjennom gulvet.
+`tests/styrke.js` tar måtene en øvelse kan skrives på, forslagene, strekfigurene og planlegging av styrke. Hver figur prøves gjennom hele bevegelsen: at armer og bein er like lange hele veien, at hender og føtter når fram dit de skal, at stanga går rett opp i markløft, og at ingen går gjennom gulvet.
 
 `tests/ettersyn.js` holder på plass det som ble rettet i 1.1.10: opplasting når intervals.icu er nede lenge, full lagring, flere faner, planer som er halvt sendt, og tastatur i ark.
 

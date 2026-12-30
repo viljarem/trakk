@@ -83,6 +83,11 @@ module.exports=({open,ok,txt,settle,waitFor})=>({
     /* arm og bein er like lange hele veien: det er en kropp, ikke gummi */
     const L=O.L,D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),gummi=[];for(const id in O.EX){const e=O.EX[id];if(e.v==='f')continue;for(let i=0;i<e.p.length;i++)for(const k of [0,.25,.5,.75]){const q=O.still(e,i,k),B=O.kropp(e,q);if(e.am!=='r'&&(q.a||[]).length===2&&Math.abs(D(B.sn,B.aln)-L.u)+Math.abs(D(B.aln,B.han)-L.f)>4)gummi.push(id+' arm');if(e.lm!=='r'&&(q.l||[]).length===2&&Math.abs(D(B.hn,B.kn)-L.th)+Math.abs(D(B.kn,B.an)-L.s)>4)gummi.push(id+' bein')}}
     ok(!gummi.length,'armer og bein har samme lengde i hele bevegelsen',[...new Set(gummi)].join());
+    /* hender og føtter når fram dit de skal, og stanga går rett opp og ned når den løftes fra gulvet */
+    const feilp=[];for(const id in O.EX){const e=O.EX[id],hx=[];for(let i=0;i<e.p.length;i++)for(const k of [0,.2,.4,.6,.8]){const B=O.kropp(e,O.still(e,i,k));hx.push(B.han[0]);
+      for(const [n,a,b,l] of [['arm',B.sn,B.han,L.u+L.f],['bakre arm',B.sf,B.haf,L.u+L.f],['bein',B.hn,B.an,L.th+L.s],['bakre bein',B.hf,B.af,L.th+L.s]])if(D(a,b)>l+1.5)feilp.push(id+' '+n+' '+D(a,b).toFixed(1))}
+      if(/^(deadlift|rdl)$/.test(id)&&Math.max(...hx)-Math.min(...hx)>2.5)feilp.push(id+' stanga svinger '+(Math.max(...hx)-Math.min(...hx)).toFixed(1))}
+    ok(!feilp.length,'ingen arm eller fot er strukket for langt, og stanga går rett i markløft',[...new Set(feilp)].join());
 
     await p.click('#home [data-s=str]');await p.click('#slist [data-st="t1"]');await p.waitForSelector('#qList .qfig svg');
     ok((await p.$$('#qList .qfig svg.ov')).length===5,'hver øvelse i økta har et lite bilde');

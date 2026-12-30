@@ -112,7 +112,7 @@ module.exports=({open,ok,txt,settle,waitFor,dbGet})=>{
     ok(in1&&await p.isVisible('#home')&&p.url()===u0,'Tilbake i nettleseren går til forsiden, ikke ut av Tråkk',p.url());
     await p.click('#home [data-s=bike]');await p.click('#bHome');await settle(p);const hs=await p.evaluate(()=>history.state);
     ok(await p.isVisible('#home')&&!hs,'og forsideknappen rydder etter seg i historikken',JSON.stringify(hs));
-    ok(/^1\.1\.11( · |$)/.test(await txt(p,'ver')),'versjonen står under Innstillinger',await txt(p,'ver'));
+    ok(/^1\.1\.12( · |$)/.test(await txt(p,'ver')),'versjonen står under Innstillinger',await txt(p,'ver'));
     /* forsideknappen og rett inn igjen, uten å vente: du blir der du gikk inn, og Tilbake virker fortsatt */
     await p.evaluate(()=>{document.querySelector('#home [data-s=run]').click();document.getElementById('bHome').click();document.querySelector('#home [data-s=bike]').click()});await settle(p);await p.clock.runFor(300);await settle(p);
     const in2=!(await p.isVisible('#home')),st2=await p.evaluate(()=>history.state);await p.goBack();await settle(p);

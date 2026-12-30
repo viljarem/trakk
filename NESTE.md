@@ -1,6 +1,6 @@
 # Neste versjon
 
-Samleliste for det som skal gjøres etter 1.1.11. Nye ting legges til under «Innboks» og flyttes når de er avklart.
+Samleliste for det som skal gjøres etter 1.1.12. Nye ting legges til under «Innboks» og flyttes når de er avklart.
 
 ## Skal gjøres
 
@@ -18,7 +18,7 @@ Prøves på ekte rulle, med Zwift Click eller Shimano Di2.
 
 Testes av brukeren. Rettes når svaret er kommet.
 
-### Se over i 1.1.8 til 1.1.11
+### Se over i 1.1.8 til 1.1.12
 
 - [ ] Teknikken i strekfigurene: si fra om noe ser feil ut
 - [ ] En mal laget på én enhet kommer fram på en annen
@@ -67,6 +67,15 @@ Ting som dukker opp underveis.
 - Planer som tilpasser seg form, søvn og HRV
 - Innlogging og sikkerhetskopi
 - Ferie fra midt i en uke til midt i neste, i en plan som er lagt inn delvis: «Skyv alt» flytter bare ukedagene du går glipp av. Legger du inn resten av planen etterpå, kan to like økter havne på samme dag. Avventer: tilpassing dag for dag dekker det meste
+
+## Ferdig i 1.1.12
+
+Alle de 89 strekfigurene er gått gjennom, bilde for bilde.
+
+- Armene har fått riktig lengde. Hendene når midt på låret når figuren står, og markløft, roing, heng, planke og armhevinger har fått riktig høyde
+- Pull-ups og nedtrekk vises forfra med bredt grep, så de skiller seg fra chin-ups
+- Rettet: beinpress strekker beina nesten ut, magehjulet ender med rett kropp, goblet squat holder vekta under haka, sidegang med strikk løfter foten, og stanga går rett opp i markløft og rumensk markløft
+- Bicepscurl og omvendt curl viser om stanga ligger over eller under hånda
 
 ## Ferdig i 1.1.11
 
