@@ -59,12 +59,6 @@ Ting som dukker opp underveis.
 - Lab (beta): finne lignende økter på intervals.icu og sammenligne dem, og senere følge utviklingen ved fast watt eller fart, med puls, VE og løpsøkonomi. Regelbasert, og sier fra når det er for få økter
 - Laktat per drag: intervals.icu kan ha egne felt på intervaller. Sjekke om verdiene kan ligge der
 
-### Kjente småting
-
-Funnet i gjennomgangen til 1.1.10. De andre er rettet i 1.1.11.
-
-- Endres samme mal eller økt på to enheter uten nett, gjelder det som ble gjort sist. Venter på et valg: la det være slik, eller behold begge utgavene
-
 ## Venter
 
 - Dagsform underveis i økta
@@ -83,6 +77,7 @@ Småtingene som sto igjen etter 1.1.10. Skal noe rulles tilbake, er 1.1.10 commi
 - To planer med samme navn i kalenderen står hver for seg i «Se over», og kan angres hver for seg
 - Byttes API-nøkkelen før en slettet mal eller merket «Tråkk» er sendt, sendes det med den nye nøkkelen
 - Forkaster du en planlagt styrkeøkt, blir ikke en variant av en øvelse liggende blant dine egne
+- Bestemt: endres samme mal eller økt på to enheter uten nett, gjelder det som ble gjort sist, som før
 
 ## Ferdig i 1.1.10
 
