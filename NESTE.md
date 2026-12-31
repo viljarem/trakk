@@ -1,6 +1,6 @@
 # Neste versjon
 
-Samleliste for det som skal gjøres etter 1.1.12. Nye ting legges til under «Innboks» og flyttes når de er avklart.
+Samleliste for det som skal gjøres etter 1.1.13. Nye ting legges til under «Innboks» og flyttes når de er avklart.
 
 ## Skal gjøres
 
@@ -18,8 +18,9 @@ Prøves på ekte rulle, med Zwift Click eller Shimano Di2.
 
 Testes av brukeren. Rettes når svaret er kommet.
 
-### Se over i 1.1.8 til 1.1.12
+### Se over i 1.1.8 til 1.1.13
 
+- [ ] Android-nettbrett: skjermen holder seg våken fra pulsbeltet er koblet til, også før start
 - [ ] Teknikken i strekfigurene: si fra om noe ser feil ut
 - [ ] En mal laget på én enhet kommer fram på en annen
 - [ ] «Rett økta» på en ekte økt: rettelsen kommer fram på intervals.icu
@@ -67,6 +68,11 @@ Ting som dukker opp underveis.
 - Planer som tilpasser seg form, søvn og HRV
 - Innlogging og sikkerhetskopi
 - Ferie fra midt i en uke til midt i neste, i en plan som er lagt inn delvis: «Skyv alt» flytter bare ukedagene du går glipp av. Legger du inn resten av planen etterpå, kan to like økter havne på samme dag. Avventer: tilpassing dag for dag dekker det meste
+
+## Ferdig i 1.1.13
+
+- Rettet: skjermen kunne slukne før økta var startet, selv om pulsbeltet var koblet til og fullskjerm var på. Nå holdes den våken i et kvarter etter siste trykk mens du gjør deg klar
+- Slipper systemet skjermlåsen under økta, tar Tråkk den igjen av seg selv
 
 ## Ferdig i 1.1.12
 

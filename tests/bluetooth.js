@@ -97,6 +97,24 @@ module.exports=({open,ok,txt,settle})=>{
     await clean(p);
   },
 
+  async skjerm({browser,srv}){
+    console.log('Skjermen holdes våken');
+    const p=await start(browser,srv,'run'),A=()=>p.evaluate(()=>__laas.filter(x=>!x.released).length),min=async n=>{await p.clock.fastForward(n*60000);await p.clock.runFor(1500)};
+    /* låser som systemet kan slippe eller nekte, som i Chrome */
+    await p.evaluate(()=>{window.__laas=[];window.__nei=false;navigator.wakeLock.request=async()=>{if(__nei)throw new DOMException('Nektet','NotAllowedError');const x=new EventTarget();x.released=false;x.release=async()=>{if(!x.released){x.released=true;x.dispatchEvent(new Event('release'))}};__laas.push(x);return x}});
+    await p.clock.runFor(1500);ok(await A()===0,'løpeskjermen alene holder ikke skjermen våken');
+    await con(p,'cHr');await p.clock.runFor(1500);ok(await A()===1,'pulsbelte koblet til: våken før økta er startet');
+    await min(10);await p.evaluate(()=>dispatchEvent(new Event('pointerdown')));await min(10);ok(await A()===1,'et trykk gir et nytt kvarter');
+    await min(6);ok(await A()===0,'slipper et kvarter etter siste trykk når økta ikke er startet');
+    await p.click('#bStart');await p.clock.runFor(1500);for(let i=0;i<20;i++)await min(1);ok(await A()===1,'under økta: våken i tjue minutter uten et trykk');
+    await p.evaluate(()=>__laas.at(-1).release());await p.clock.runFor(1500);ok(await A()===1,'slipper systemet låsen, tas den igjen');
+    await p.evaluate(()=>{__nei=true;__laas.at(-1).release()});await p.clock.runFor(5000);const n=await A();await p.evaluate(()=>{__nei=false});await p.clock.runFor(12000);ok(n===0&&await A()===1,'sier systemet nei, prøves det igjen');
+    await p.click('#bStop');await p.click('#shOk');await settle(p);await min(16);ok(await A()===0,'etter økta får skjermen slukne');
+    await clean(p);
+    const v=await start(browser,srv,'run');await v.click('#bView');await v.clock.runFor(1500);const g=await v.evaluate(()=>__awake);await v.click('#bFull');await v.waitForFunction(()=>document.fullscreenElement);await v.clock.runFor(1500);const f=await v.evaluate(()=>__awake);await v.click('#bView');await v.clock.runFor(1500);
+    ok(g&&f&&!await v.evaluate(()=>__awake),'øktvisningen og fullskjerm uten sensor: våken til du lukker den');await clean(v);
+  },
+
   async rulle({browser,srv}){
     console.log('9. Rulla og wattkilden');
     const W=p=>D(p,'tr','watts'),writes=p=>bt(p,()=>__bt.dev.tr.writes.map(w=>w.b.join(' ')).join(' | '));

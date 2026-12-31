@@ -1467,7 +1467,7 @@ const VALHALLA='https://valhalla1.openstreetmap.de/',KARTVERKET='https://ws.geon
 /* satt sammen her, så den ikke står klar til bruk for dem som samler adresser fra åpen kode */
 document.querySelectorAll('.mail').forEach(a=>{const m=['viljarersland','gmail.com'].join('@');a.textContent=m;a.href='mailto:'+m});
 /* versjonen, og når denne utgaven av siden ble lagt ut */
-const VER='1.1.12';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
+const VER='1.1.13';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
 const GONE=new Error('Trengs ikke lenger'),calcHint='Beregner rute … Du kan tegne videre.',calcNote=t=>{const h=$('rHint');if(h.textContent===calcHint)h.textContent=t};
 let vQ=Promise.resolve(),vT=0,vNow=null;
 const vRest=()=>vT+1100-Date.now(),vWait=(ms,alive)=>new Promise(r=>{if(ms<=0)return r();const t=setTimeout(r,ms);if(alive)vNow={alive,stop:()=>{clearTimeout(t);r()}}});
@@ -2387,14 +2387,25 @@ function repaint(){paintLive();paintTarget();draw();drawRide()}
 function dataIn(){phys();if(pump()){if(!document.hidden)repaint()}else if(!document.hidden)paintLive()}
 setInterval(()=>{if(pump()&&!document.hidden)repaint()},250);
 
-/* hold skjermen våken mens økta går, og et kvarter inn i en pause. Slukner den, kan nettbrettet miste sensorene */
-let wl=null,wlT=null;
-function stayAwake(){clearTimeout(wlT);wake(true);if(!R.running)wlT=setTimeout(()=>{if(paused())wake(false)},9e5)}
-async function wake(on){
-  try{if(on){if(!wl&&'wakeLock' in navigator&&!document.hidden){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}
-    else if(wl){const x=wl;wl=null;await x.release()}}catch(e){log('Skjermlås: '+e.message)}
+/* Skjermen holdes våken mens økta går. Den holdes også våken et kvarter etter siste trykk i en pause, og før start når du gjør deg klar:
+   en sensor er koblet til, eller øktvisningen eller fullskjerm er på. Slukner den, kan nettbrettet miste sensorene.
+   Sjekkes hvert sekund, for systemet kan slippe låsen selv, og en sensor kan komme til uten et trykk. */
+let wl=null,wlBusy=false,wlAt=0,wlNei=-1e9,wlFeil='';
+const klar=()=>!isHome()&&!inPlan()&&!STR()&&(inView()||!!document.fullscreenElement||Object.values(BT).some(s=>s.st)),
+  skalVaake=()=>!!Q||R.running||performance.now()-wlAt<9e5&&(R.started||klar());
+function stayAwake(){wlAt=performance.now();wake()}
+async function wake(){
+  if(wlBusy||document.hidden||!('wakeLock' in navigator))return;
+  const on=skalVaake();if(on===!!wl||on&&performance.now()-wlNei<1e4)return;      // sa systemet nei, prøves det igjen etter ti sekunder
+  wlBusy=true;
+  try{if(on){const x=await navigator.wakeLock.request('screen');wlFeil='';if(!x.released){wl=x;x.addEventListener('release',()=>{if(wl===x)wl=null})}}
+    else{const x=wl;wl=null;await x.release()}}
+  catch(e){if(on)wlNei=performance.now();if(e.message!==wlFeil)log('Skjermlås: '+(wlFeil=e.message))}
+  wlBusy=false;
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){saveCurrent();if(Q)qSave()}else{if(R.started)stayAwake();else if(Q)wake(true);else if(!oktLaas&&!oktV)hentOkt().catch(()=>{});pump();repaint();if(Q)paintQ();pullIcu()}});
+setInterval(wake,1000);
+for(const t of ['pointerdown','keydown'])addEventListener(t,()=>{wlAt=performance.now()},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){saveCurrent();if(Q)qSave()}else{stayAwake();if(!R.started&&!Q&&!oktLaas&&!oktV)hentOkt().catch(()=>{});pump();repaint();if(Q)paintQ();pullIcu()}});
 addEventListener('pagehide',()=>{saveCurrent();if(Q)qSave()});
 
 /* pågående økt lagres hvert 5. sekund, så den kan hentes fram etter krasj eller omlasting */
@@ -2758,7 +2769,7 @@ async function eierOkt(){
   if(!R.started&&!Q){slippOkt();return}
   if(l&&!(sq&&!(Q&&Q.id===sq.id))&&!(cur&&!(R.started&&R.startTime.getTime()===cur.startTime))){if(Q)qSave();return}
   if(Q){Q=null;live(false);renderStrHome()}
-  else{Object.assign(R,{started:false,running:false,el:0,samples:[],dist:0,kj:0,v:0,spd5:[],agg:aggNew()});if(R.wo){R.woStart=0;R.segI=-1}if(R.tm0!=null){S.tmSpd=R.tm0;R.tm0=null}clearTimeout(wlT);wake(false);setPlay(false);$('bStop').disabled=true;viewOff=false;setView(false);applyTrainer();repaint()}
+  else{Object.assign(R,{started:false,running:false,el:0,samples:[],dist:0,kj:0,v:0,spd5:[],agg:aggNew()});if(R.wo){R.woStart=0;R.segI=-1}if(R.tm0!=null){S.tmSpd=R.tm0;R.tm0=null}wake();setPlay(false);$('bStop').disabled=true;viewOff=false;setView(false);applyTrainer();repaint()}
   if(l)hentOkt();else{toast('En økt går alt i en annen fane. Avslutt den der først');ventOkt(()=>hentOkt())}
 }
 /* det som ligger igjen etter en økt som ikke ble avsluttet: [styrkeøkt, sykling eller løp] */
@@ -2786,7 +2797,7 @@ async function hentOkt(first){
 }
 /* forkaster økta som pågår: ingenting lagres, og ingenting lastes opp */
 async function discardRide(quiet){
-  if(!R.started)return;R.running=false;clearTimeout(wlT);wake(false);resetRide();repaint();
+  if(!R.started)return;R.running=false;wake();resetRide();repaint();
   try{await DB.del('kv','current')}catch(e){log('Forkasting: '+e.message)}
   oktFerdig();
   if(!quiet)toast('Økta er forkastet');
@@ -2795,7 +2806,7 @@ async function discardRide(quiet){
 function ulagret(r,e){log('Lagring feilet: '+e.message);toast('Kunne ikke lagre i nettleseren. Filen lastes ned i stedet.');download(r,'fit');r.ul=true;if(!hist.some(x=>x.id===r.id)){hist.unshift(r);renderPlans()}}
 async function finishRide(){
   if(!R.samples.length)return;
-  R.running=false;clearTimeout(wlT);wake(false);
+  R.running=false;wake();
   const ride={id:R.startTime.getTime(),sport:S.sport,start:R.startTime.getTime(),samples:R.samples.slice(),dist:R.dist,kj:R.kj,splits:R.splits.slice(),segs:R.segMap,eventId:R.woInfo?evId(R.woInfo):null,...(R.woInfo&&R.woInfo.evUid?{evUid:R.woInfo.evUid}:{}),up:{state:S.auto&&S.key?'wait':'no'},
     name:R.woInfo?R.woInfo.name:RUN()?'Løping (mølle)':R.route?R.route.name:(R.routeName&&R.samples.some(x=>x.la!=null)?R.routeName:'Fri sykling')};
   Object.assign(ride,stats(ride));
@@ -3373,7 +3384,7 @@ function startPlanned(id){const p=plannedStr.find(x=>x.id===id);if(p)strStart({n
 
 /* ---- økta som pågår ---- */
 let Q=null,qSaveT=null,qHrN=0,barKey='',barK='',barAt=0,spOn=0;
-const live=on=>{document.body.classList.toggle('live',on);wake(on);scrollTo(0,0)};
+const live=on=>{document.body.classList.toggle('live',on);stayAwake();scrollTo(0,0)};
 function unlockAudio(){if(!S.speak)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume()}catch{}   // iPhone gir også «interrupted» etter skjermlås
   if(!spOn&&'speechSynthesis' in window){spOn=1;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch{}}}   // og slipper ikke fram tale fra en klokke før ett trykk har startet en
 function strStart(o){

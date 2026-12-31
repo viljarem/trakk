@@ -46,7 +46,7 @@ Trykk på en sensor øverst, og velg den i listen nettleseren viser. Nettleseren
 - Under «Ruter» ligger tolv kjente ruter klare, fra Atlanterhavsveien til Stelvio. Tiden regnes ut fra FTP og vekten din. Veiene og høydene ligger i Tråkk, så ingen karttjeneste må beregne dem. Kartbildet hentes fra OpenStreetMap. Høydene i Norge er Kartverkets. I utlandet er de grovere, så korte, bratte kneiker blir slakere enn i virkeligheten.
 - Slutter en rute der den starter, velger du antall runder ved profilen. Du kan legge til og ta bort runder underveis.
 - I pause og når økta er over, går rulla i ERG ned til høyst halvparten av FTP. I Stigning og på ruter blir det flatt. Når du fortsetter, får den målet tilbake.
-- Skjermen holdes våken mens økta går, og et kvarter inn i en pause.
+- Skjermen holdes våken mens økta går. Den holdes også våken i et kvarter etter siste trykk i en pause, og før start når en sensor er koblet til, eller øktvisningen eller fullskjerm er på.
 - Click v1 er én knapp. Kobler den til uten å sende trykk, er fastvaren trolig eldre enn 1.1.0, og oppdateres i Zwift Companion. Click v2 er to løse knapper: Tråkk bruker den høyre, der + øker og B senker. Den venstre er låst av Zwift, og vises ikke i listen.
 - Trykk på «Click» øverst når den er tilkoblet, så ser du om trykkene kommer fram, og hva du kan gjøre hvis de ikke gjør det.
 - Med Click eller Di2 girer du i Stigning, på ruter og i frie steg. I ERG endrer knappene watt, og i en økt intensiteten.
