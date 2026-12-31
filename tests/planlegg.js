@@ -356,6 +356,8 @@ module.exports=({ok})=>{
     ok(/Mine økter|Favoritter/.test(await p.innerText('#plB'))&&/5 × 3 min I4/.test(await p.innerText('#plB')),'nye økter legges i biblioteket');
     await h.a('review');await h.x('send');await p.waitForSelector('#xs .tip.w');await h.x('send');await h.sent();await h.x('ok');
     const T=s.fold.filter(f=>f.name==='Tråkk');ok(T.length===1&&T[0].type==='FOLDER'&&T[0].children.length===1&&T[0].children[0].name==='5 × 3 min I4','og lagres én gang i mappa «Tråkk» på intervals.icu',J(T.map(f=>f.children.map(c=>c.name))));
+    s.fold.push({id:98001,type:'FOLDER',name:'Tråkk sykkel',description:'',owner:null,children:[]});await h.a('newlib');await h.x('s:ride');await p.fill('#obQ','10 min rolig, 4 x 8 min I3 p 2 min, 10 min rolig');await h.a('quick');await h.save();await w(80);await h.a('review');await h.x('send');await h.sent();await h.x('ok');
+    ok(s.fold.find(f=>f.id===98001).children.length===1&&s.fold.filter(f=>f.name==='Tråkk').length===1&&T[0].children.length===1&&/Mine økter|Favoritter/.test(await p.innerText('#plB')),'har du en egen mappe for idretten, som «Tråkk sykkel», lagres økta der',J(s.fold.filter(f=>/^Tråkk/.test(f.name)).map(f=>[f.name,f.children.length])));
     await p.locator('.lr',{hasText:'5 × 3 min I4'}).click();await h.x('put');await h.x('d:2027-01-15');ok((await h.names('2027-01-15')).includes('5 × 3 min I4'),'økta kan legges rett i kalenderen');
 
     // soner

@@ -6,7 +6,7 @@ module.exports=({open,ok,txt,settle,waitFor})=>({
   async maler({browser,srv}){
     console.log('Styrkemaler i biblioteket på intervals.icu');
     const sky={fold:[],nr:5000,log:[],syk:0,taus:0,tid:0,liste:0};
-    const naa=()=>new Date(Date.now()+sky.tid).toISOString().replace(/\.\d+Z$/,''),barn=()=>sky.fold.filter(f=>f.name==='Tråkk'&&!f.owner).flatMap(f=>f.children),ok1=(f,b)=>{const w={id:++sky.nr,days:null,tags:null,moving_time:null,indoor:false,...b,updated:naa()};delete w.folder_id;f.children.push(w);return w};
+    const naa=()=>new Date(Date.now()+sky.tid).toISOString().replace(/\.\d+Z$/,''),barn=()=>sky.fold.filter(f=>/^Tråkk( styrke)?$/.test(f.name)&&!f.owner).flatMap(f=>f.children),ok1=(f,b)=>{const w={id:++sky.nr,days:null,tags:null,moving_time:null,indoor:false,...b,updated:naa()};delete w.folder_id;f.children.push(w);return w};
     const mappe=(name,children,x={})=>{const f={id:++sky.nr,type:'FOLDER',name,description:'',owner:null,children:[],...x};sky.fold.push(f);for(const c of children)ok1(f,{type:'WeightTraining',...c});return f};
     const icu=(n,q)=>{const p=new URL(q.url()).pathname.replace(/^\/api\/v1\/athlete\/[^/]+/,''),m=q.method(),B=/^\/(folders|workouts)/.test(p)&&q.postData()?q.postDataJSON():null,j=(status,b)=>({status,body:b===undefined?'':JSON.stringify(b)});let x;
       if(!/^\/(folders|workouts)/.test(p))return j(200,[]);
@@ -94,6 +94,11 @@ module.exports=({open,ok,txt,settle,waitFor})=>({
     /* hele mappa slettes på intervals.icu */
     const fTr=sky.fold.find(f=>f.name==='Tråkk'&&!f.owner);sky.fold.splice(sky.fold.indexOf(fTr),1);const n1=sky.log.length;await hent(A);await hent(A);ok((await navn(A)).includes('Fra vindu en')&&sky.log.length===n1,'slettes hele mappa, blir malene her, og de sendes ikke på nytt av seg selv');
     sky.fold.push(fTr);await hent(A);ok((await navn(A)).filter(n=>n==='Fra vindu en').length===1&&sky.log.length===n1,'og kommer mappa tilbake, kobles de igjen');
+
+    /* mappa får nytt navn på intervals.icu */
+    const i0=(await tpl(A)).map(t=>t.wid).join(),b0=barn().length;fTr.name='Tråkk styrke';await hent(A);ok((await tpl(A)).map(t=>t.wid).join()===i0&&sky.log.length===n1,'heter mappa «Tråkk styrke», er malene de samme, og ingenting sendes på nytt');
+    await A.click('#bNewTpl');await A.fill('#edN','Etter nytt navn');await A.click('#xs [data-x=add]');await A.locator('#xs .pk',{hasText:/^Dips/}).click();await A.click('#xs [data-x=save]');await ro(A);
+    ok(fTr.children.some(c=>c.name==='Etter nytt navn')&&barn().length===b0+1&&fTr.name==='Tråkk styrke'&&!sky.fold.some(f=>f.name==='Tråkk'&&!f.owner),'nye maler legges der, og det lages ingen ny mappe «Tråkk»',J(sky.fold.map(f=>f.name)));
 
     /* to ulike maler med samme navn */
     await styrke(B);await hent(B);sky.syk=1;for(const [p,o] of [[A,'Dips'],[B,'Step-up']]){await styrke(p);await p.click('#bNewTpl');await p.fill('#edN','Ny');await p.click('#xs [data-x=add]');await p.locator('#xs .pk',{hasText:new RegExp('^'+o)}).click();await p.click('#xs [data-x=save]');await ro(p)}

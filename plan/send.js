@@ -106,8 +106,8 @@ async function sendLib(){
   const D=st.D;
   /* kom en ny økt fram uten svar, og er den endret siden, er det den som ligger der, som skal endres */
   if(D.libTry&&Object.values(D.lib||{}).some(x=>x.prv&&!x.wid)){
-    await folders();const f=P.homeF(),had=f?await req('/folders/'+f.id+'/workouts')||[]:[];
-    for(const x of Object.values(D.lib))if(x.prv&&!x.wid&&wsum(K.toWorkout({cat:'WORKOUT',...x},f&&f.id))!==x.prv){const i=had.findIndex(w=>wsum(w)===x.prv);if(i>=0)x.wid=had.splice(i,1)[0].id}P.keep();
+    await folders();const had=[];for(const f of P.homes())had.push(...await req('/folders/'+f.id+'/workouts')||[]);
+    for(const x of Object.values(D.lib))if(x.prv&&!x.wid&&wsum(K.toWorkout({cat:'WORKOUT',...x}))!==x.prv){const i=had.findIndex(w=>wsum(w)===x.prv);if(i>=0)x.wid=had.splice(i,1)[0].id}P.keep();
   }
   const E=Object.entries(D.lib||{}),add=E.filter(([,x])=>!x.wid&&!x.del);
   for(const [k,x] of E)if(x.wid){
@@ -117,11 +117,16 @@ async function sendLib(){
   }
   if(add.length){
     await folders();
-    let f=P.homeF();if(!f)f=await req('/folders',{method:'POST',body:{type:'FOLDER',name:P.HOME,description:'Økter lagret fra Tråkk'}});
-    if(!f||!f.id)throw new Error('intervals.icu lagde ikke mappa til øktene');
-    const again=D.libTry,W=add.map(([,x])=>K.toWorkout({cat:'WORKOUT',...x},f.id));D.libTry=true;add.forEach(([,x],i)=>{x.prv=wsum(W[i])});P.keep();const out=await addTo(f.id,W,again),ok=add.filter((x,i)=>!out.includes(W[i]));
+    /* hver idrett for seg, for de kan ha hver sin mappe */
+    const again=D.libTry,by=new Map();let ny=null;
+    for(const a of add){let f=P.homeF(K.sportOf(a[1].type))||ny;if(!f)f=ny=await req('/folders',{method:'POST',body:{type:'FOLDER',name:P.HOME,description:'Økter lagret fra Tråkk'}});
+      if(!f||!f.id)throw new Error('intervals.icu lagde ikke mappa til øktene');by.set(f.id,[...(by.get(f.id)||[]),a])}
+    for(const [fid,L] of by){
+    const W=L.map(([,x])=>K.toWorkout({cat:'WORKOUT',...x},fid));D.libTry=true;L.forEach(([,x],i)=>{x.prv=wsum(W[i])});P.keep();const out=await addTo(fid,W,again),ok=L.filter((x,i)=>!out.includes(W[i]));
     const stars=ok.filter(([k])=>P.isFav(k)).map(([,x])=>({name:x.name,type:x.type||'Workout'}));if(stars.length)P.C.store.set('favNy',[...P.C.store.get('favNy',[]),...stars].slice(-40));
-    for(const [k] of ok){P.setFav(k,false);delete D.lib[k]}delete D.libTry;P.keep();tick(ok.length);
+    for(const [k] of ok){P.setFav(k,false);delete D.lib[k]}P.keep();tick(ok.length);
+    }
+    delete D.libTry;P.keep();
   }else delete D.libTry;
 }
 /* en plan du har på intervals.icu: bare det som er endret i den, sendes. Det som er framme, tas ut av utkastet underveis */

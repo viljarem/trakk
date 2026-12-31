@@ -197,7 +197,7 @@ Med API-nøkkelen lagt inn hentes styrkeøktene Tråkk har lastet opp, tilbake f
 
 ### Malene dine i biblioteket på intervals.icu
 
-Malene du lager eller endrer, lagres som styrkeøkter i mappa «Tråkk» i biblioteket på intervals.icu, og finnes derfor i Styrke på alle enhetene. De tre som følger med, sendes bare hvis du endrer dem. Malene er de samme i Styrke og under «Bibliotek» i Planlegg, og kan endres og slettes begge steder.
+Malene du lager eller endrer, lagres som styrkeøkter i mappa «Tråkk» i biblioteket på intervals.icu (eller «Tråkk styrke», hvis du har en mappe med det navnet), og finnes derfor i Styrke på alle enhetene. De tre som følger med, sendes bare hvis du endrer dem. Malene er de samme i Styrke og under «Bibliotek» i Planlegg, og kan endres og slettes begge steder.
 
 - Hver øvelse står på sin egen linje: `- Knebøy 3x8 60 kg pause 120 s (rolig ned)`. Retter du økta på intervals.icu, følger malen etter. Linjer over øvelsene vises som merknad øverst i økta, og overskrifter mellom dem beholder plassen.
 - Sletter du en mal, spør Tråkk om den skal bort overalt eller bare på denne enheten. Slettes økta på intervals.icu, blir malen borte på alle.
