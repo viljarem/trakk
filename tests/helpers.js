@@ -79,7 +79,7 @@ function mockDevices(){
     di(...a){bt.emit('di',DI,DC,a)},
     vp(a){bt.emit('vp',VP(0),VP(4),a)}};
   for(const [key,def] of Object.entries(DEF)){
-    /* up = tilkoblet, range = i nærheten, failN = så mange tilkoblinger som feiler, hang = svarer aldri, live = antall connect() som venter samtidig */
+    /* up = tilkoblet, range = i nærheten, failN = så mange tilkoblinger som feiler, hang = svarer aldri, seig = en tilkobling som venter, lar seg ikke avbryte (som i eldre Chrome), tyst = tjenestene kommer aldri, live = antall connect() som venter samtidig */
     const D=bt.dev[key]={key,def,up:false,link:0,range:true,failN:0,hang:false,n:0,live:0,maxLive:0,opMs:4,ackMs:20,timers:[],chars:{},writes:[],overlap:0,ctl:'ok',owned:false,pending:false,allowed:new Set(),silent:false,mode:'mac'};
     const dev=D.dev=Object.assign(new EventTarget(),{id:'id-'+key,name:def.name});
     D.cut=()=>{if(!D.up)return;D.up=false;dev.gatt.connected=false;D.link++;D.owned=D.pending=false;D.timers.forEach(clearInterval);D.timers=[];D.chars={};dev.dispatchEvent(new Event('gattserverdisconnected'))};
@@ -93,9 +93,9 @@ function mockDevices(){
             const go=()=>{if(D.hang||!D.range)return;setTimeout(()=>{if(D.failN>0){D.failN--;rej(err('NetworkError','Connection Error: Connection attempt failed.'))}else res()},30)};D.wake=go;go()});
           D.up=true;this.connected=true;D.link++;return this;
         }finally{D.live--;D.abort=D.wake=null}},
-      disconnect(){D.offs=(D.offs||0)+1;if(D.up)D.cut();else if(D.abort)D.abort()},
+      disconnect(){D.offs=(D.offs||0)+1;if(D.up)D.cut();else if(D.abort&&!D.seig)D.abort()},
       async getPrimaryService(u){
-        const s=hex(u);if(!D.up)throw GONE('retrieve services');await wait(D.opMs);if(!D.up)throw GONE('retrieve services');
+        const s=hex(u);if(!D.up)throw GONE('retrieve services');if(D.tyst>0){D.tyst--;await new Promise(r=>dev.addEventListener('gattserverdisconnected',r,{once:true}))}await wait(D.opMs);if(!D.up)throw GONE('retrieve services');
         if(!D.allowed.has(s))throw err('SecurityError','Origin is not allowed to access the service. Tip: Add the service UUID to \'optionalServices\' in requestDevice() options.');
         if(!def.svc[s]||D.noSvc===s)throw err('NotFoundError','No Services matching UUID '+s+' found in Device.');
         const link=D.link;
@@ -105,12 +105,12 @@ function mockDevices(){
   }
   const hit=(D,f)=>(!f.services||f.services.every(u=>(D.def.adv||[]).includes(hex(u))))&&(!f.namePrefix||D.def.name.startsWith(f.namePrefix))&&(!f.manufacturerData||f.manufacturerData.some(m=>m.companyIdentifier===D.def.mfr&&[...(m.dataPrefix||[])].every((x,i)=>(D.def.ad||[])[i]===x)));
   Object.defineProperty(navigator,'bluetooth',{configurable:true,value:{getAvailability:async()=>true,async requestDevice(o){
-    bt.asked.push(o);if(bt.hold)await bt.hold;
+    bt.asked.push(o);bt.open=(bt.open||0)+1;bt.maxOpen=Math.max(bt.maxOpen||0,bt.open);try{if(bt.hold)await bt.hold;
     if(bt.fail){const e=bt.fail;bt.fail=null;throw err(e[0],e[1])}
     const shown=Object.values(bt.dev).filter(D=>o.filters.some(f=>hit(D,f))&&!(o.exclusionFilters||[]).some(f=>hit(D,f))),D=bt.pick?shown.find(x=>x.key===bt.pick):shown[0];
     bt.shown=shown.map(x=>x.key);if(bt.cancel||!D)throw err('NotFoundError','User cancelled the requestDevice() chooser.');
     for(const u of [...(o.optionalServices||[]),...o.filters.flatMap(f=>f.services||[])])D.allowed.add(hex(u));
-    return D.dev}}});
+    return D.dev}finally{bt.open--}}}});
 }
 
 /* Leser en verdi rett fra appens database i siden. */

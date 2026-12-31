@@ -1033,7 +1033,9 @@ const BT={},nap=ms=>new Promise(r=>setTimeout(r,ms));
 function within(ms,p,msg,stop){let t;return Promise.race([p,new Promise((_,no)=>{t=setTimeout(()=>{no(new Error(msg));stop&&stop()},ms)})]).finally(()=>clearTimeout(t))}
 /* aldri to tilkoblinger samtidig til samme enhet, heller ikke når to plasser deler den (rulla valgt som wattmåler i tillegg) */
 const linking=new Map();
-function link(dev){let p=linking.get(dev);if(!p){p=dev.gatt.connect().finally(()=>linking.delete(dev));linking.set(dev,p)}return p}
+/* I eldre Chrome lar en tilkobling som venter, seg ikke avbryte. Går den gjennom etter at vi har gitt oss, slippes den med en gang.
+   Ellers står enheten opptatt uten at noen bruker den, og dukker ikke opp når du søker igjen */
+function link(dev){let p=linking.get(dev);if(!p){p=dev.gatt.connect().then(srv=>{hangUp(dev);return srv}).finally(()=>linking.delete(dev));linking.set(dev,p)}return p}
 const hangUp=(dev,but)=>{if(!Object.values(BT).some(x=>x!==but&&x.dev===dev))try{dev.gatt.disconnect()}catch{}};
 
 function sensor(id,o){
@@ -1062,12 +1064,12 @@ async function listen(cx,ch,fn){
 }
 
 /* ett forsøk: koble til og sett opp. Feiler oppsettet, slippes enheten, så den ikke står opptatt for andre apper */
-async function attempt(s,gen,ms){
+async function attempt(s,gen,ms,msSetup){
   const dev=s.dev,srv=await within(ms,link(dev),'Fikk ikke svar',()=>{if(gen!==s.gen)return;if(dev.gatt.connected)hangUp(dev,s);else try{dev.gatt.disconnect()}catch{}});      // avbryter en tilkobling som henger, også når to plasser deler enheten
   if(gen!==s.gen)return hangUp(dev);
   const cx=s.cx={s};
   try{
-    await within(30000,s.setup(srv,cx),'Oppsettet tok for lang tid');
+    await within(msSetup,s.setup(srv,cx),'Oppsettet tok for lang tid');
     if(!dev.gatt.connected)throw new Error('Forbindelsen ble brutt under oppsettet');
   }catch(e){
     if(s.cx===cx){s.cx=null;s.lost()}
@@ -1077,13 +1079,14 @@ async function attempt(s,gen,ms){
 const rest=(s,ms)=>new Promise(r=>{const t=setTimeout(()=>s.kick(),ms);s.kick=()=>{clearTimeout(t);s.kick=null;r()}});
 const nudge=()=>{for(const s of Object.values(BT))s.kick?.()};     // prøv igjen nå, ikke når pausen er over
 /* kobler til. first gir seg etter tre forsøk eller et halvt minutt og gir feilen tilbake, ellers prøver den til det går.
+   Første gang ventes det kort på hvert forsøk: på Android kan både tilkoblingen og oppsettet henge, og da hjelper det å begynne på nytt.
    Gir true når sensoren er oppe, og null når noe annet har tatt over plassen imens. */
 async function linkUp(s,first){
   const gen=++s.gen,t0=Date.now();s.kick?.();mark(s,first?'new':'wait');
   if(!first){await rest(s,1000*2**s.flaps);if(gen!==s.gen)return null}
   for(let n=1;;n++){
     const t1=Date.now();
-    try{await attempt(s,gen,first?Math.max(10000,Math.min(20000,31000-(t1-t0))):60000);if(gen!==s.gen)return null;s.seen=s.since=Date.now();s.worked=true;mark(s,'on');return true}
+    try{await attempt(s,gen,first?10000:60000,first?15000:30000);if(gen!==s.gen)return null;s.seen=s.since=Date.now();s.worked=true;mark(s,'on');return true}
     catch(e){
       if(gen!==s.gen)return null;
       if(n<4||n%10===0)log(s.name+', forsøk '+n+': '+e.message);
@@ -1121,12 +1124,14 @@ function why(e,s){
   return s.tip;
 }
 const ask=o=>{if($('sheet').hidden){$('toast').classList.remove('show');return sheet(o)}toast(o.title);return ()=>{}};
+let sokT=0;                                          // når søkelisten sist ble bedt om, eller 0 når den er lukket
 async function pick(s){
   if(!navigator.bluetooth)return toast('Bluetooth virker i Chrome eller Edge på Mac, PC eller Android');
-  const t=Date.now(),again={ok:'Søk igjen',no:'Lukk',onOk:()=>pick(s)};let dev;
-  try{dev=await navigator.bluetooth.requestDevice({filters:s.find,...(s.skip?{exclusionFilters:s.skip}:{}),optionalServices:s.use})}
+  if(Date.now()-sokT<3000)return;                    // et trykk til før listen er oppe skal ikke åpne to
+  const t=sokT=Date.now(),again={ok:'Søk igjen',no:'Lukk',onOk:()=>pick(s)};let dev;
+  try{dev=await navigator.bluetooth.requestDevice({filters:s.find,...(s.skip?{exclusionFilters:s.skip}:{}),optionalServices:s.use});sokT=0}
   catch(e){
-    nudge();
+    sokT=0;nudge();
     if(!/cancel/i.test(e.message)){log(s.name+': '+e.message);ask({title:'Fikk ikke søkt etter '+s.the,text:why(e,s),...again})}
     else if(!s.dev&&Date.now()-t>8000)ask({title:'Fant du ikke '+s.the+'?',text:s.tip,...again});      // lette en stund og lukket listen
     return}

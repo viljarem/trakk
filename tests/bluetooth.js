@@ -71,6 +71,20 @@ module.exports=({open,ok,txt,settle})=>{
     ok(await pill(p,'cHr')==='på'&&await txt(p,'vH')==='142','en tilkobling som har hengt seg opp, avbrytes og prøves på nytt',await D(p,'hr','n')+' forsøk');
     await clean(p);
 
+    /* Android: en tilkobling som ikke lar seg avbryte, og som går gjennom etter at Tråkk har gitt seg. Blir den stående, er beltet opptatt og borte fra søket */
+    p=await start(browser,srv);await bt(p,()=>Object.assign(__bt.dev.hr,{hang:true,seig:true}));await p.click('#cHr');await p.clock.runFor(50000);
+    const gav=await sheet(p);await bt(p,()=>{const d=__bt.dev.hr;d.hang=false;d.wake()});await p.clock.runFor(1000);
+    ok(/^Fikk ikke koblet til pulsbeltet/.test(gav)&&!await D(p,'hr','up')&&await D(p,'hr','live')===0,'kommer tilkoblingen etter at Tråkk har gitt seg, slippes beltet, så det kan finnes igjen',gav.slice(0,40));
+    await p.click('#shOk');await p.clock.runFor(1000);ok(await pill(p,'cHr')==='på'&&await txt(p,'vH')==='142','og «Søk igjen» kobler til');
+    await clean(p);
+    p=await start(browser,srv);await bt(p,()=>Object.assign(__bt.dev.hr,{hang:true}));await p.click('#cHr');await p.clock.runFor(5000);await bt(p,()=>{__bt.dev.hr.hang=false});await p.clock.runFor(7000);
+    ok(await pill(p,'cHr')==='på','henger det første forsøket, er et nytt i gang etter ti sekunder',await D(p,'hr','n')+' forsøk');await clean(p);
+    p=await start(browser,srv);await bt(p,()=>{__bt.dev.hr.tyst=1});await p.click('#cHr');await p.clock.runFor(18000);
+    ok(await pill(p,'cHr')==='på'&&await txt(p,'vH')==='142','kobler beltet til uten å vise tjenestene sine, prøver Tråkk på nytt av seg selv',await D(p,'hr','n')+' forsøk');await clean(p);
+    /* to trykk før listen er oppe */
+    p=await start(browser,srv);await bt(p,()=>{__bt.hold=new Promise(r=>setTimeout(r,3000));document.getElementById('cHr').click();document.getElementById('cHr').click();document.getElementById('cPm').click()});await p.clock.runFor(4000);
+    ok(await bt(p,()=>__bt.maxOpen===1&&__bt.asked.length===1)&&await pill(p,'cHr')==='på','flere raske trykk åpner bare én søkeliste',await bt(p,()=>__bt.asked.length)+' søk');await clean(p);
+
     /* Android glemmer enheter som har vært borte en stund, og finner dem igjen når du søker */
     p=await start(browser,srv);await con(p,'cHr');await bt(p,()=>{const d=__bt.dev.hr;d.mode='android';__bt.drop('hr')});await p.clock.runFor(3000);
     const gone=await txt(p,'toast');await bt(p,()=>{__bt.dev.hr.range=true;__bt.cancel=true});await p.click('#cPm');await p.clock.runFor(300);
