@@ -864,7 +864,7 @@ let toastT;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('s
 /* ---------- filer som hentes først når de trengs ----------
    Tallet etter fila er en kontrollsum (SHA-256) av innholdet, så nettleseren aldri blander gammelt og nytt: en fil med annet innhold enn det siden er laget for, kjøres ikke.
    Det skjer når siden har stått åpen mens Tråkk ble oppdatert. Da får du beskjed om å laste siden på nytt. «npm run sum» oppdaterer summene, og npm test sjekker at de stemmer. */
-const FILES={'plan/stil.css':'6f47b275a3d5495f831d797edc3d393a00a99d9ccc2203aa595959ccc12a81e3','plan/ovelse.js':'5fb88804dab8bf44fb856da841392cbd6f265318881a8fa0e812e7c5c1b53ab7','plan/figur.js':'9d024bdd70f34d5a27994dad5b8be96393dc51ea93eec301daf034f6a9790985','plan/kjerne.js':'21f1ff45acd0899b1adb4178a90b2e56ef1c902c91adf0c7da8cc33accab7efb','plan/felles.js':'79e5908fa6a0bcd1c95eaf995c73c9b39315ebda4ec23a954ea070ba5147d159','plan/okt.js':'fa847363b6345b5a7b589c6c6008c6b90a2e18266f5adacc079a768c871f4054','plan/skjerm.js':'737c1e2788f2558754f64dbbe8d2c5365297c928a23d2259019db96d956befb8','plan/ark.js':'98755c7be1027c11e0db61771aeaf97e65e6cb2917d6da608b9169bfaff8298f','plan/planer.js':'e3c833fa34f6869a990962fd24bfc99f86e208f181548c9435400332ed4850ee','plan/ctl.js':'f2350afee8a38aa4a12af21b76ae089d5ed81d0a59c34c649daa44e22dc8380b','plan/gang.js':'ba5d104301b6869fdeaa80e4e0bef1200b702636df63db76e175cbff056cb01a','plan/notat.js':'cfa8a7100d95a3d500e6300fc8c28ed6079465be038e5e15fe1d69a544380c2f','plan/send.js':'c310bbd226fca7ccff14a771c6af7487284ef88f65478da48b74b290339a6dc3','plan/claude.js':'a97af1302ceb53df5a0baac09f0bbac22c3009ce1b84a7d9c80dfcb45b23126f','plan/start.js':'60aa13b64207a68a9ca105c791b76225c58b248921e87939d875c3b0cf830197','plan/ruter.js':'0817895419e1f70e58f223abb58b2bdcc1a9a6f02edeb0f2c480425775f48063','plan/tyme.js':'3661362396dfbbbdb09041ced2f3e2adbac5ba325125508819909826bb1a12b1'};
+const FILES={'plan/stil.css':'6f47b275a3d5495f831d797edc3d393a00a99d9ccc2203aa595959ccc12a81e3','plan/ovelse.js':'5fb88804dab8bf44fb856da841392cbd6f265318881a8fa0e812e7c5c1b53ab7','plan/figur.js':'9d024bdd70f34d5a27994dad5b8be96393dc51ea93eec301daf034f6a9790985','plan/kjerne.js':'21f1ff45acd0899b1adb4178a90b2e56ef1c902c91adf0c7da8cc33accab7efb','plan/felles.js':'79e5908fa6a0bcd1c95eaf995c73c9b39315ebda4ec23a954ea070ba5147d159','plan/okt.js':'fa847363b6345b5a7b589c6c6008c6b90a2e18266f5adacc079a768c871f4054','plan/skjerm.js':'236d9883e001148315605dd5b82f4e6c96a56b0136084afc15b4c9c05d960f54','plan/ark.js':'98755c7be1027c11e0db61771aeaf97e65e6cb2917d6da608b9169bfaff8298f','plan/planer.js':'e3c833fa34f6869a990962fd24bfc99f86e208f181548c9435400332ed4850ee','plan/ctl.js':'f2350afee8a38aa4a12af21b76ae089d5ed81d0a59c34c649daa44e22dc8380b','plan/gang.js':'ba5d104301b6869fdeaa80e4e0bef1200b702636df63db76e175cbff056cb01a','plan/notat.js':'cfa8a7100d95a3d500e6300fc8c28ed6079465be038e5e15fe1d69a544380c2f','plan/send.js':'e45fedea52b913f83dfb5d1295639ff3992242023825a9d1d19fa0fc88896418','plan/claude.js':'a97af1302ceb53df5a0baac09f0bbac22c3009ce1b84a7d9c80dfcb45b23126f','plan/start.js':'60aa13b64207a68a9ca105c791b76225c58b248921e87939d875c3b0cf830197','plan/ruter.js':'0817895419e1f70e58f223abb58b2bdcc1a9a6f02edeb0f2c480425775f48063','plan/tyme.js':'3661362396dfbbbdb09041ced2f3e2adbac5ba325125508819909826bb1a12b1'};
 const got={};
 const hent=f=>got[f]||(got[f]=new Promise((res,rej)=>{
   const css=f.endsWith('.css'),e=document.createElement(css?'link':'script'),h=FILES[f],u=f+'?v='+h.slice(0,10);
@@ -1484,7 +1484,7 @@ const VALHALLA='https://valhalla1.openstreetmap.de/',KARTVERKET='https://ws.geon
 /* satt sammen her, så den ikke står klar til bruk for dem som samler adresser fra åpen kode */
 document.querySelectorAll('.mail').forEach(a=>{const m=['viljarersland','gmail.com'].join('@');a.textContent=m;a.href='mailto:'+m});
 /* versjonen, og når denne utgaven av siden ble lagt ut */
-const VER='1.1.16';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
+const VER='1.1.17';{const d=new Date(document.lastModified);$('ver').textContent=VER+(isNaN(d)?'':' · '+d.toLocaleDateString('no',{day:'numeric',month:'short',year:'numeric'}))}
 const GONE=new Error('Trengs ikke lenger'),calcHint='Beregner rute … Du kan tegne videre.',calcNote=t=>{const h=$('rHint');if(h.textContent===calcHint)h.textContent=t};
 let vQ=Promise.resolve(),vT=0,vNow=null;
 const vRest=()=>vT+1100-Date.now(),vWait=(ms,alive)=>new Promise(r=>{if(ms<=0)return r();const t=setTimeout(r,ms);if(alive)vNow={alive,stop:()=>{clearTimeout(t);r()}}});
@@ -4128,11 +4128,11 @@ function strVis(ids){
 }
 
 /* ---- de samme malene på alle enhetene ----
-   Malene du lager eller endrer, ligger som styrkeøkter i mappa «Tråkk» i biblioteket på intervals.icu, én linje per øvelse. De tre som følger med, sendes bare hvis du endrer dem.
+   Malene du lager eller endrer, ligger som styrkeøkter i mappa «Tråkk styrke» i biblioteket på intervals.icu, eller i «Tråkk» når den ikke finnes, én linje per øvelse. De tre som følger med, sendes bare hvis du endrer dem.
    På malen: wid er nummeret økta har der, r er den slik den sto da vi sist så den, ny er når den ble endret her og ikke er sendt, fra: den er hentet hit, her: den blir bare på denne enheten til du endrer den.
    Det du har laget av egne øvelser, står i beskrivelsen av mappa, så type og muskler er like overalt.
    trakk.malUte: {del: maler som skal slettes på intervals.icu, bort: maler som bare er tatt bort her}. trakk.strAndre: styrkeøkter fra de andre mappene dine */
-const MALF='Tråkk',EGNE='Egne øvelser i Tråkk:',malUte=()=>({del:[],bort:[],...store.get('malUte',{})});
+const MALF=['Tråkk styrke','Tråkk'],EGNE='Egne øvelser i Tråkk:',malUte=()=>({del:[],bort:[],...store.get('malUte',{})});
 let malAt=0,malGen=0,malBusy=null,malMer=false,malFeil=false,malN=0,malT=null,andre=store.get('strAndre',[]);for(const t of andre)for(const e of t.add||[])varEx.set(e.id,e);      // varianter av øvelsene, som blir dine når økta startes
 const malRort=new Map(),malVekk=new Set(),malNei=new Set();
 const likt=(a,b)=>a.trim().toLowerCase()===b.trim().toLowerCase();
@@ -4177,7 +4177,7 @@ function malBort(id,her){const t=tpls.find(x=>x.id===id);tpls=tpls.filter(x=>x.i
 function malSlett(id,ferdig){
   const t=tpls.find(x=>x.id===id),der=!!(t&&t.wid);if(!t)return;
   const bort=her=>{malBort(id,her);malVis();if(ferdig)ferdig();toast('Malen er slettet');if(!her)pullMal(true)};
-  if(t.wid&&S.key)sheet({title:'Slette malen overalt?',text:'«'+t.name+'» ligger også i mappa «Tråkk» på intervals.icu, og er med på alle enhetene dine.',ok:'Slett overalt',red:'ok',alt:'Bare på denne enheten',no:'Avbryt',onOk:()=>bort(false),onAlt:()=>bort(true)});
+  if(t.wid&&S.key)sheet({title:'Slette malen overalt?',text:'«'+t.name+'» ligger også i biblioteket på intervals.icu, og er med på alle enhetene dine.',ok:'Slett overalt',red:'ok',alt:'Bare på denne enheten',no:'Avbryt',onOk:()=>bort(false),onAlt:()=>bort(true)});
   else sheet({title:'Slette malen?',text:'«'+t.name+'» fjernes fra denne enheten.',ok:'Slett',red:'ok',no:'Avbryt',onOk:()=>bort(der)});       // sendes malen mens arket er åpent, slettes den der også
 }
 function malVis(){renderStrHome();if(PL&&inPlan())PL.mal()}
@@ -4234,7 +4234,7 @@ function pullMal(nå,F,t0){
 const malReq=(p,m,b)=>icu(p,{method:m,...(b?{body:JSON.stringify(b),headers:{'Content-Type':'application/json'}}:{})}),nektet=e=>e.status>=400&&e.status<500&&![401,403,429].includes(e.status);
 async function malSynk(L,t0,g){
   if(!malFull)tpls=store.get('strTpl',null)||tpls;
-  const egne=L.filter(f=>f&&f.type==='FOLDER'&&!f.owner),M=egne.filter(f=>f.name===MALF),C=new Map(M.flatMap(f=>f.children||[]).filter(malStr).map(c=>[String(c.id),c])),ferskt=w=>(malRort.get(w)||0)>=t0;let u=malUte();
+  const egne=L.filter(f=>f&&f.type==='FOLDER'&&!f.owner),M=MALF.flatMap(n=>egne.filter(f=>f.name===n)),C=new Map(M.flatMap(f=>f.children||[]).filter(malStr).map(c=>[String(c.id),c])),ferskt=w=>(malRort.get(w)||0)>=t0;let u=malUte();
   for(const w of u.del){
     let her=false;const c0=C.get(w);if(c0&&u.r&&u.r[w]&&malSig(c0)!==u.r[w]){u=malUte();u.del=u.del.filter(x=>x!==w);delete (u.r||{})[w];store.set('malUte',u);malVekk.delete(w);toast('«'+c0.name+'» er endret på en annen enhet, og er beholdt');continue}
     if(c0)try{await malReq('/workouts/'+w,'DELETE')}catch(e){if(!nektet(e)&&e.status!==403)throw e;her=e.status!==404;if(her){malVekk.delete(w);log('Sletting av mal: '+e.message)}}
@@ -4260,13 +4260,13 @@ async function malSynk(L,t0,g){
     ny.push(n);
   }
   tpls.unshift(...ny);if(JSON.stringify(tpls)!==før)saveTpls();
-  andre=egne.filter(f=>f.name!==MALF).flatMap(f=>(f.children||[]).filter(malStr).map(c=>{const x=malLes(c.description);return x.items.length&&!x.alt.length?{id:'b'+c.id,name:(c.name||'').trim()||'Styrkeøkt',mappe:f.name,items:x.items,...(x.add.length?{add:x.add.map(({ny,...e})=>e)}:{})}:null}).filter(Boolean));store.set('strAndre',andre);
+  andre=egne.filter(f=>!MALF.includes(f.name)).flatMap(f=>(f.children||[]).filter(malStr).map(c=>{const x=malLes(c.description);return x.items.length&&!x.alt.length?{id:'b'+c.id,name:(c.name||'').trim()||'Styrkeøkt',mappe:f.name,items:x.items,...(x.add.length?{add:x.add.map(({ny,...e})=>e)}:{})}:null}).filter(Boolean));store.set('strAndre',andre);
   malVis();if(ny.length&&STR()&&!isHome()&&!Q)toast(ny.length+(ny.length===1?' mal er':' maler er')+' hentet fra intervals.icu');
   /* det som er nytt her */
   let feil=null,ex=null;const send=tpls.filter(malUsendt).map(t=>t.id);ex=M[0]||send.length||myEx.some(e=>e.ny)?exUt(M[0]&&M[0].description):null;if(!send.length&&!ex)return;
   let f=M[0];
-  if(!f){f=await malReq('/folders','POST',{type:'FOLDER',name:MALF,description:ex?ex.txt:'Økter lagret fra Tråkk'});if(!f||!f.id)throw new Error('intervals.icu lagde ikke mappa til malene')}
-  else if(ex)try{await malReq('/folders/'+f.id,'PUT',{name:MALF,description:ex.txt})}catch(e){if(!nektet(e))throw e;ex=null;log('Egne øvelser: '+e.message)}
+  if(!f){f=await malReq('/folders','POST',{type:'FOLDER',name:MALF[1],description:ex?ex.txt:'Økter lagret fra Tråkk'});if(!f||!f.id)throw new Error('intervals.icu lagde ikke mappa til malene')}
+  else if(ex)try{await malReq('/folders/'+f.id,'PUT',{name:f.name,description:ex.txt})}catch(e){if(!nektet(e))throw e;ex=null;log('Egne øvelser: '+e.message)}
   if(g!==malGen)return;
   if(ex){for(const [e,n] of ex.ut){e.sky=1;if(e.ny===n)delete e.ny}store.set('strEx',myEx);malRort.set('mappa',Date.now())}
   for(const id of send){

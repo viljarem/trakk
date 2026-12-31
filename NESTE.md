@@ -1,6 +1,6 @@
 # Neste versjon
 
-Samleliste for det som skal gjøres etter 1.1.16. Nye ting legges til under «Innboks» og flyttes når de er avklart.
+Samleliste for det som skal gjøres etter 1.1.17. Nye ting legges til under «Innboks» og flyttes når de er avklart.
 
 ## Skal gjøres
 
@@ -18,9 +18,10 @@ Prøves på ekte rulle, med Zwift Click eller Shimano Di2.
 
 Testes av brukeren. Rettes når svaret er kommet.
 
-### Se over i 1.1.8 til 1.1.16
+### Se over i 1.1.8 til 1.1.17
 
 - [ ] Android-nettbrett: pulsbelte og Tyme kobler til uten å henge, også flere ganger på rad
+- [ ] Styrkemalene er på plass etter at mappa er omdøpt til «Tråkk styrke»
 - [ ] Løpeøkt med pulsmål og Stryd: watten er lett å lese på nettbrettet
 - [ ] Android-nettbrett: skjermen holder seg våken fra pulsbeltet er koblet til, også før start
 - [ ] Teknikken i strekfigurene: si fra om noe ser feil ut
@@ -71,11 +72,15 @@ Ting som dukker opp underveis.
 - Innlogging og sikkerhetskopi
 - Ferie fra midt i en uke til midt i neste, i en plan som er lagt inn delvis: «Skyv alt» flytter bare ukedagene du går glipp av. Legger du inn resten av planen etterpå, kan to like økter havne på samme dag. Avventer: tilpassing dag for dag dekker det meste
 
-## Ferdig i 1.1.16
+## Ferdig i 1.1.17
 
 - Henger tilkoblingen til en sensor, prøver Tråkk på nytt etter ti sekunder, og etter femten når sensoren er koblet til uten å svare
 - Kommer tilkoblingen først etter at Tråkk har gitt opp, slippes sensoren, så den kan finnes igjen
 - Raske trykk på sensorene åpner bare én søkeliste
+
+## Ferdig i 1.1.16
+
+- Tråkk kjenner mappene «Tråkk styrke», «Tråkk løping» og «Tråkk sykkel» på intervals.icu. Finnes mappa for idretten, lagres nye maler og økter der, ellers i «Tråkk» som før
 
 ## Ferdig i 1.1.15
 
