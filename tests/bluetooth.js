@@ -102,6 +102,12 @@ module.exports=({open,ok,txt,settle})=>{
     ok(await pill(p,'cPm')==='av'&&await pill(p,'cTr')==='på'&&await txt(p,'vW')==='210','kobler du fra wattmåleren, beholder rulla forbindelsen de deler');
     await clean(p);
 
+    /* løp med pulsmål: Stryd skal synes selv om målet er puls */
+    p=await start(browser,srv,'run');await con(p,'cSt','cHr');
+    await bt(p,()=>loadWorkout({id:'puls',name:'Puls',sport:'run',segs:[{dur:600,lo:.8,hi:.85,kind:'hr',label:'Rolig'}]}));await p.click('#bStart');await p.clock.runFor(20000);
+    ok(await txt(p,'lblW')==='Tempo · Stryd'&&await txt(p,'vW')==='5:00'&&await p.isVisible('#unitW b')&&await p.innerText('#unitW b')==='270 W'&&await p.isVisible('#vDelta')&&await txt(p,'vC')==='176','med pulsmål vises tempo, watt og kadens fra Stryd',await txt(p,'lblW')+' · '+await txt(p,'unitW'));
+    await clean(p);
+
     /* løp: Stryd faller ut */
     p=await start(browser,srv,'run');await con(p,'cSt','cHr');await p.click('#bStart');await p.clock.runFor(20000);await bt(p,()=>__bt.drop('st'));await p.clock.runFor(60000);
     s=(await samples(p)).slice(-50);

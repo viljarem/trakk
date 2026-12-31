@@ -1,6 +1,6 @@
 # Neste versjon
 
-Samleliste for det som skal gjøres etter 1.1.14. Nye ting legges til under «Innboks» og flyttes når de er avklart.
+Samleliste for det som skal gjøres etter 1.1.15. Nye ting legges til under «Innboks» og flyttes når de er avklart.
 
 ## Skal gjøres
 
@@ -18,8 +18,9 @@ Prøves på ekte rulle, med Zwift Click eller Shimano Di2.
 
 Testes av brukeren. Rettes når svaret er kommet.
 
-### Se over i 1.1.8 til 1.1.14
+### Se over i 1.1.8 til 1.1.15
 
+- [ ] Løpeøkt med pulsmål og Stryd: watten er lett å lese på nettbrettet
 - [ ] Android-nettbrett: skjermen holder seg våken fra pulsbeltet er koblet til, også før start
 - [ ] Teknikken i strekfigurene: si fra om noe ser feil ut
 - [ ] En mal laget på én enhet kommer fram på en annen
@@ -68,6 +69,10 @@ Ting som dukker opp underveis.
 - Planer som tilpasser seg form, søvn og HRV
 - Innlogging og sikkerhetskopi
 - Ferie fra midt i en uke til midt i neste, i en plan som er lagt inn delvis: «Skyv alt» flytter bare ukedagene du går glipp av. Legger du inn resten av planen etterpå, kan to like økter havne på samme dag. Avventer: tilpassing dag for dag dekker det meste
+
+## Ferdig i 1.1.15
+
+- Watten fra Stryd står stort under tempoet i alle løpeøkter, også når målet er puls. Øverst i ringen står det at tempoet kommer fra Stryd
 
 ## Ferdig i 1.1.14
 
