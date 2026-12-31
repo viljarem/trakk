@@ -1,6 +1,6 @@
 # Neste versjon
 
-Samleliste for det som skal gjøres etter 1.1.13. Nye ting legges til under «Innboks» og flyttes når de er avklart.
+Samleliste for det som skal gjøres etter 1.1.14. Nye ting legges til under «Innboks» og flyttes når de er avklart.
 
 ## Skal gjøres
 
@@ -18,7 +18,7 @@ Prøves på ekte rulle, med Zwift Click eller Shimano Di2.
 
 Testes av brukeren. Rettes når svaret er kommet.
 
-### Se over i 1.1.8 til 1.1.13
+### Se over i 1.1.8 til 1.1.14
 
 - [ ] Android-nettbrett: skjermen holder seg våken fra pulsbeltet er koblet til, også før start
 - [ ] Teknikken i strekfigurene: si fra om noe ser feil ut
@@ -68,6 +68,10 @@ Ting som dukker opp underveis.
 - Planer som tilpasser seg form, søvn og HRV
 - Innlogging og sikkerhetskopi
 - Ferie fra midt i en uke til midt i neste, i en plan som er lagt inn delvis: «Skyv alt» flytter bare ukedagene du går glipp av. Legger du inn resten av planen etterpå, kan to like økter havne på samme dag. Avventer: tilpassing dag for dag dekker det meste
+
+## Ferdig i 1.1.14
+
+- Forsiden sier fra når det finnes en ny versjon, og «Oppdater» henter den. `npm run -s sum` skriver versjonen til `versjon.txt`, som appen sjekker mot. Kjør den ved hver utgivelse
 
 ## Ferdig i 1.1.13
 

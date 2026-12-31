@@ -29,7 +29,7 @@ Legg inn FTP og intervals.icu API-nøkkel under Innstillinger, som ligger inne i
 - Tråkk kan stå åpen i flere faner. En endring i innstillingene i den ene gjelder også i den andre.
 - Tilbake-knappen i nettleseren, og på Android, går til forsiden og ikke ut av Tråkk. Mens en økt går, blir du stående i økta.
 - Et tallfelt tar bare imot tall som gir mening. Skriver du noe annet, sier Tråkk hva feltet tåler, og det gamle tallet blir stående.
-- Versjonen står under Innstillinger. Har siden stått åpen mens Tråkk ble oppdatert, sier Tråkk fra når du åpner Planlegg: last siden på nytt, så er alt på plass.
+- Versjonen står under Innstillinger. Finnes det en nyere versjon, står det på forsiden: trykk «Oppdater», så lastes den. Alt som er lagret på enheten, blir liggende.
 
 Tastatur: ↑/↓ juster, shift for større steg, mellomrom start/pause, V øktvisning av/på.
 

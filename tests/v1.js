@@ -11,6 +11,23 @@ module.exports=({open,ok,txt,settle,waitFor,dbGet})=>{
   const posts=p=>p.icu.filter(x=>x.method==='POST');
 
   return {
+  async nyversjon({browser,srv}){
+    console.log('Beskjed på forsiden om ny versjon');
+    const p=await open(browser,srv.url,{settings:{ftp:250}}),vis=()=>p.isVisible('#hNy');let ute='9.0.0',side=null,laster=0;
+    const har=(await txt(p,'ver')).split(' ')[0];
+    ok(!await vis(),'samme versjon: ingen beskjed');
+    await p.route('**/versjon.txt',r=>ute===null?r.abort():ute===404?r.fulfill({status:404,body:'9.0.0'}):r.fulfill({body:ute}));
+    await p.route(srv.url,r=>{if(r.request().isNavigationRequest())laster++;return side?r.fulfill({contentType:'text/html',body:side}):r.continue()});
+    const senere=async()=>{await p.clock.runFor(361000);await settle(p)};
+    for(const [v,t] of [['1.0.99','eldre versjon'],['<html>','noe annet enn et versjonsnummer'],[404,'fila mangler'],[null,'uten nett']]){ute=v;await senere();ok(!await vis(),t+': ingen beskjed')}
+    ute='9.0.0';await p.click('#home [data-s=run]');await senere();await p.click('#bHome');await settle(p);
+    ok(await vis()&&(await txt(p,'hNyV'))==='9.0.0 er klar. Du har '+har+'.','nyere versjon ute: beskjed på forsiden',await txt(p,'hNyV'));
+    await p.click('#home [data-s=run]');ok(!await vis(),'og bare der');await p.click('#bHome');
+    await p.click('#bNy');await settle(p);ok(laster===0&&/ikke helt klar/.test(await txt(p,'toast')),'er siden selv ikke kommet ut ennå, lastes ingenting på nytt',await txt(p,'toast'));
+    await p.evaluate(()=>localStorage.setItem('prove','1'));side="<!doctype html><script>const VER='9.0.0'</script><p id=ny>ny</p>";
+    await p.click('#bNy');await p.waitForSelector('#ny');ok(laster===1&&await p.evaluate(()=>localStorage.getItem('prove')==='1'&&!!localStorage.getItem('trakk.settings')),'«Oppdater» laster den nye, og det som er lagret, blir liggende');
+    ok(!p.errs.length,'ingen feil i nettleseren',p.errs.join(' | '));await p.context().close();
+  },
   async ramme({browser,srv}){
     console.log('Rammen: økt uten data, forkast ved oppstart, tallfelt, nøkkelsjekk, snarveier, Planlegg på tregt nett og opplasting som ble avbrutt');
     let p=await open(browser,srv.url,{settings:{ftp:250}});
@@ -112,7 +129,7 @@ module.exports=({open,ok,txt,settle,waitFor,dbGet})=>{
     ok(in1&&await p.isVisible('#home')&&p.url()===u0,'Tilbake i nettleseren går til forsiden, ikke ut av Tråkk',p.url());
     await p.click('#home [data-s=bike]');await p.click('#bHome');await settle(p);const hs=await p.evaluate(()=>history.state);
     ok(await p.isVisible('#home')&&!hs,'og forsideknappen rydder etter seg i historikken',JSON.stringify(hs));
-    ok(/^1\.1\.13( · |$)/.test(await txt(p,'ver')),'versjonen står under Innstillinger',await txt(p,'ver'));
+    ok(/^1\.1\.14( · |$)/.test(await txt(p,'ver')),'versjonen står under Innstillinger',await txt(p,'ver'));
     /* forsideknappen og rett inn igjen, uten å vente: du blir der du gikk inn, og Tilbake virker fortsatt */
     await p.evaluate(()=>{document.querySelector('#home [data-s=run]').click();document.getElementById('bHome').click();document.querySelector('#home [data-s=bike]').click()});await settle(p);await p.clock.runFor(300);await settle(p);
     const in2=!(await p.isVisible('#home')),st2=await p.evaluate(()=>history.state);await p.goBack();await settle(p);

@@ -25,6 +25,7 @@ module.exports=({ok})=>({
   async kjerne(){
     console.log('10. Planlegg, kjernen: øktspråk, soner, regler og planer');
     ok(!require('./versjon').stale().length,'kontrollsummene i index.html stemmer med filene i plan/ (npm run sum)',require('./versjon').stale().map(x=>x[0]).join(', '));
+    ok(require('./versjon').verOk(),'versjon.txt har samme versjon som index.html (npm run sum)');
     const eq=(a,b,w)=>ok(a===b,w,a===b?'':JSON.stringify(a)+' ≠ '+JSON.stringify(b));
 
     /* datoer: over sommertid, årsskifte og skuddår */
