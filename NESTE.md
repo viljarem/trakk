@@ -71,6 +71,7 @@ Ting som dukker opp underveis.
 
 ## Ferdig i 1.1.14
 
+- Tannhjul på forsiden åpner Innstillinger, med valg mellom Sykkel, Løp og Styrke øverst. Fanen inne i hver idrett er der som før
 - Forsiden sier fra når det finnes en ny versjon, og «Oppdater» henter den. `npm run -s sum` skriver versjonen til `versjon.txt`, som appen sjekker mot. Kjør den ved hver utgivelse
 
 ## Ferdig i 1.1.13

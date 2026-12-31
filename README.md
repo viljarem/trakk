@@ -24,7 +24,7 @@ Treningsapp for sykkelrulle, tredemølle og styrketrening som kjører rett i net
 
 Åpne siden i Chrome eller Edge. Safari og Firefox støtter ikke Web Bluetooth. Styrkemodusen trenger ikke Bluetooth og virker i alle nettlesere.
 Velg sykkel, løp, styrke eller Planlegg på forsiden. «‹ Tråkk» øverst tar deg tilbake dit, når ingen økt pågår.
-Legg inn FTP og intervals.icu API-nøkkel under Innstillinger, som ligger inne i Sykkel, Løp og Styrke. Nøkkelen kan også legges inn med «Legg inn nøkkel» i Planlegg. Nøkkelen lagres bare lokalt i nettleseren. Under feltet står det om intervals.icu godtok den.
+Legg inn FTP og intervals.icu API-nøkkel under Innstillinger. De åpnes med tannhjulet på forsiden, eller som fane inne i Sykkel, Løp og Styrke. Nøkkelen kan også legges inn med «Legg inn nøkkel» i Planlegg. Nøkkelen lagres bare lokalt i nettleseren. Under feltet står det om intervals.icu godtok den.
 
 - Tråkk kan stå åpen i flere faner. En endring i innstillingene i den ene gjelder også i den andre.
 - Tilbake-knappen i nettleseren, og på Android, går til forsiden og ikke ut av Tråkk. Mens en økt går, blir du stående i økta.

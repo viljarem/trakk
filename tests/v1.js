@@ -11,6 +11,22 @@ module.exports=({open,ok,txt,settle,waitFor,dbGet})=>{
   const posts=p=>p.icu.filter(x=>x.method==='POST');
 
   return {
+  async tannhjul({browser,srv}){
+    console.log('Innstillinger fra forsiden');
+    const p=await open(browser,srv.url,{settings:{ftp:250,sport:'bike'}}),vis=s=>p.isVisible(s),u0=p.url();
+    await p.click('#bInnst');await settle(p);
+    ok(await vis('#p-innst')&&await vis('#sFtp')&&!await vis('#home')&&!await vis('.dock')&&!await vis('.tabs')&&!await vis('#cHr')&&!await vis('#bInnst'),'tannhjulet åpner bare innstillingene');
+    await p.keyboard.press('Space');await p.clock.runFor(500);ok(await label(p)==='Start','mellomrom starter ingen økt herfra');
+    await set(p,'sFtp','260');await p.click('#inHd [data-s=run]');ok(await vis('#sTp')&&!await vis('#sFtp'),'Løp viser innstillingene for løp');
+    await p.click('#inHd [data-s=str]');ok(await vis('#sRestS')&&!await vis('#sTp')&&await vis('#sKey'),'Styrke viser innstillingene for styrke');
+    await p.goBack();await settle(p);ok(await vis('#home')&&!await vis('#p-innst')&&p.url()===u0,'Tilbake går til forsiden');
+    await p.click('#bInnst');await p.click('#bWipe');await p.goBack();await settle(p);ok(await vis('#p-innst'),'med et spørsmål oppe blir du stående');
+    await p.click('#shNo');await p.click('#bHome');await settle(p);ok(await vis('#home')&&!await p.evaluate(()=>history.state),'«‹ Tråkk» går til forsiden og rydder i historikken');
+    await p.evaluate(()=>{document.getElementById('bInnst').click();document.getElementById('bHome').click();document.getElementById('bInnst').click()});await settle(p);await p.goBack();await settle(p);ok(await vis('#home')&&p.url()===u0,'også når du går raskt ut og inn');
+    await p.click('#home [data-s=bike]');ok(!await vis('#p-innst')&&!await vis('#bInnst')&&await vis('.dock'),'økta åpnes som før');
+    await p.click('.tabs [data-t=innst]');ok(await vis('#sFtp')&&await p.inputValue('#sFtp')==='260'&&!await vis('#inHd'),'fanen inne i Sykkel er der fortsatt, med det du endret');
+    ok(!p.errs.length,'ingen feil i nettleseren',p.errs.join(' | '));await p.context().close();
+  },
   async nyversjon({browser,srv}){
     console.log('Beskjed på forsiden om ny versjon');
     const p=await open(browser,srv.url,{settings:{ftp:250}}),vis=()=>p.isVisible('#hNy');let ute='9.0.0',side=null,laster=0;

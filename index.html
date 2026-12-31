@@ -366,11 +366,15 @@ kbd{font:600 11px var(--font);background:var(--card2);border-radius:5px;padding:
 /* forside: tre valg, og «‹ Tråkk» tilbake dit */
 #bHome{font:inherit;letter-spacing:inherit;color:inherit;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 4px 0 0;border-radius:10px}
 #bHome svg{width:11px;height:19px;color:var(--blue);display:none}
-body:not(.home) #bHome svg{display:block}
-body.home #bHome{cursor:default}body.home #bHome:active{transform:none}
+body:not(.home) #bHome svg,body.innst #bHome svg{display:block}
+body.home:not(.innst) #bHome{cursor:default}body.home:not(.innst) #bHome:active{transform:none}
 #home{display:none}
 body.home #home{display:block;width:100%}
-body.home main>:not(#home),body.home .dock,body.home .top .in>:not(h1){display:none!important}
+body.home:not(.innst) main>:not(#home),body.home .dock,body.home .top .in>:not(h1):not(#bInnst){display:none!important}
+/* innstillingene åpnet fra forsiden: samme side som fanen inne i hver idrett, med valg av idrett øverst */
+body.innst main>:not(#p-innst){display:none!important}body.innst #p-innst{display:block;width:100%}
+#bInnst{display:none;width:44px;height:44px;margin:-4px -10px -4px 0;border-radius:22px;place-items:center;color:var(--blue)}#bInnst svg{width:25px;height:25px}body.home:not(.innst) #bInnst{display:grid}
+#inHd{display:none;max-width:720px;margin:0 auto}body.innst #inHd{display:block}#inHd .segc{display:flex;margin:0 0 20px;padding:3px;border-radius:11px}#inHd .segc button{flex:1;height:38px;font-size:15px}
 body.plan main>:not(#plan),body.plan .dock,body.plan .top .in>:not(h1){display:none!important}
 .hhead{margin:6px 4px 18px}
 #hDate{margin:0;font-size:13px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.03em}
@@ -600,6 +604,7 @@ body.live #strBar{display:flex}
 <body class="home">
 <nav class="top"><div class="in">
 <h1><button id="bHome" aria-label="Til forsiden"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M9.5 2 2.5 10l7 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Tråkk</button></h1>
+<button id="bInnst" aria-label="Innstillinger" title="Innstillinger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-2.9-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.17-2.8l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 <button class="pill bikeonly" id="cTr" aria-label="Koble til rulle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M15 6h2l1.5 11M5.5 17 9 9h7l-4.5 8H5.5M9 9 8 6.5"/></svg>Rulle<span class="st" id="dTr"></span></button>
 <button class="pill" id="cHr" aria-label="Koble til pulsbelte"><svg viewBox="0 0 24 24" fill="currentColor" style="color:var(--pink)"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg>Puls<span class="st" id="dHr"></span></button>
 <button class="pill bikeonly" id="cPm" aria-label="Koble til wattmåler"><svg viewBox="0 0 24 24" fill="currentColor" style="color:var(--yellow)"><path d="M13.5 2 4 14h7l-1.5 8L19 10h-7z"/></svg>Wattmåler<span class="st" id="dPm"></span></button>
@@ -720,6 +725,7 @@ body.live #strBar{display:flex}
 </section>
 
 <section class="panel" id="p-innst">
+<div id="inHd"><div class="hhead"><h2>Innstillinger</h2></div><div class="segc" role="group" aria-label="Innstillinger for"><button data-s="bike">Sykkel</button><button data-s="run">Løp</button><button data-s="str">Styrke</button></div></div>
 <div class="bikeonly">
 <div class="gh">Utøver</div>
 <div class="group">
@@ -2278,10 +2284,10 @@ function setSport(sp,init,quiet){
 }
 
 /* forside: tre valg. «‹ Tråkk» øverst fører tilbake, men ikke mens en økt pågår. */
-const isHome=()=>document.body.classList.contains('home'),inPlan=()=>document.body.classList.contains('plan'),modal=()=>!$('sheet').hidden||!$('xs').hidden;
+const isHome=()=>document.body.classList.contains('home'),forside=()=>isHome()&&!document.body.classList.contains('innst'),inPlan=()=>document.body.classList.contains('plan'),modal=()=>!$('sheet').hidden||!$('xs').hidden;
 function showHome(on){
   if(on&&(R.started||Q)){toast('Avslutt økta først');return}
-  document.body.classList.toggle('home',on);document.body.classList.remove('plan');$('plan').hidden=true;if(on){renderHome();pullIcu();seNy()}scrollTo(0,0);
+  document.body.classList.toggle('home',on);document.body.classList.remove('plan','innst');$('plan').hidden=true;if(on){renderHome();pullIcu();seNy()}scrollTo(0,0);
   if(on)navOut();else navIn();
 }
 /* Tilbake-knappen i nettleseren og på Android: inne i en del av appen går den til forsiden, ikke ut av Tråkk. På forsiden virker den som vanlig.
@@ -2290,11 +2296,11 @@ const navIn=()=>{try{if(!(history.state&&history.state.trakk))history.pushState(
 let navBack=0;
 const navOut=()=>{try{if(history.state&&history.state.trakk){navBack++;history.back()}}catch{}};
 addEventListener('popstate',()=>{
-  if(navBack){navBack--;if(!isHome())navIn();return}                      // vår egen opprydding etter forsideknappen. Har du rukket å gå inn igjen, legges trinnet tilbake
-  if(isHome())return;
+  if(navBack){navBack--;if(!forside())navIn();return}                      // vår egen opprydding etter forsideknappen. Har du rukket å gå inn igjen, legges trinnet tilbake
+  if(forside())return;
   if(modal()){navIn();if($('sheet').hidden)xsBack();return}
   if(inPlan()&&PL&&!PL.leave(()=>showHome(true))){navIn();return}         // planleggeren spør først om økta du holder på med
-  showHome(true);if(!isHome())navIn();                                    // en økt som går, forlates ikke
+  showHome(true);if(!forside())navIn();                                   // en økt som går, forlates ikke
 });
 function renderHome(){
   $('hDate').textContent=new Date().toLocaleDateString('no',{weekday:'long',day:'numeric',month:'long'});
@@ -2310,7 +2316,7 @@ $('home').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!
 let nyAt=-1e9,nyV='';
 const nyere=(a,b)=>{const x=a.split('.'),y=b.split('.');for(let i=0;i<3;i++)if(+x[i]!==+y[i])return +x[i]>+y[i];return false};
 async function seNy(){
-  if(!isHome()||document.hidden||performance.now()-nyAt<3e5)return;
+  if(!forside()||document.hidden||performance.now()-nyAt<3e5)return;
   nyAt=performance.now();
   try{const r=await fetch('versjon.txt',{cache:'no-store'}),v=r.ok?(await r.text()).trim():'';
     if(/^\d+\.\d+\.\d+$/.test(v)&&nyere(v,VER)){nyV=v;$('hNyV').textContent=v+' er klar. Du har '+VER+'.';$('hNy').hidden=false}}
@@ -2327,7 +2333,12 @@ $('bNy').addEventListener('click',async()=>{
   finally{b.disabled=false}
 });
 document.addEventListener('visibilitychange',seNy);setInterval(seNy,6e4);seNy();
-$('bHome').addEventListener('click',()=>{if(isHome())return;if(inPlan()&&PL&&!PL.leave(()=>showHome(true)))return;showHome(true)});
+$('bHome').addEventListener('click',()=>{if(forside())return;if(inPlan()&&PL&&!PL.leave(()=>showHome(true)))return;showHome(true)});
+
+/* Innstillinger fra forsiden. «home» blir stående, så snarveier og knapper på styret er av her også */
+const inSp=()=>{for(const b of document.querySelectorAll('#inHd [data-s]')){const a=b.dataset.s===S.sport;b.classList.toggle('act',a);b.setAttribute('aria-pressed',a)}};
+$('bInnst').addEventListener('click',()=>{if(R.started||Q||!forside())return;document.body.classList.add('innst');inSp();scrollTo(0,0);navIn()});
+$('inHd').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){setSport(b.dataset.s,false,true);inSp()}});
 
 /* ---------- Planlegg ----------
    Planleggeren ligger i egne filer (plan/), som hentes første gang den åpnes. Den får bare det den trenger herfra. */
@@ -2337,7 +2348,7 @@ async function openPlan(){
   if(R.started||Q)return toast('Avslutt økta først');
   const b=$('bPlan');if(b.classList.contains('wait'))return;b.classList.add('wait');
   try{await hentPlan()}catch(e){return toast(e.message)}finally{b.classList.remove('wait')}
-  if(R.started||Q||!isHome())return;                    // filene kom sent, og du har gått videre imens
+  if(R.started||Q||!forside())return;                    // filene kom sent, og du har gått videre imens
   if(!PL)PL=TraakkPlan.start({root:$('plan'),S,saveS,store,DB,laas,toast,log,sheet,xsOpen,xsClose,xsBody:$('xsB'),pickEx,exById,exAll,exOfItem,defTg,defRest,tgV,planLine,lastFor,setsTxt,auth,
     tpls:()=>tpls,hist:()=>hist,run:runEvent,
     malTxt,malSek,muOf,perSide,malAv,malSlett,malVekk:w=>{const u=malUte();return malVekk.has(w)||u.del.includes(w)||u.bort.includes(w)},ps,pn,malInn:(F,t0)=>pullMal(true,F,t0),
